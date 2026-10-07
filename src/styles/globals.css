@@ -1,0 +1,189 @@
+@import 'tailwindcss';
+
+/* Ties Tailwind's `dark:` variant to our ThemeProvider's data-theme attribute
+   (src/providers/ThemeProvider.jsx) instead of the OS `prefers-color-scheme`
+   default — so the manual toggle actually controls `dark:` utilities. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* ==========================================================================
+   Design System — Tailwind v4 CSS-first theme
+   Every token here generates real utility classes automatically:
+   --color-primary  ->  bg-primary / text-primary / border-primary / ring-primary
+   --radius-lg      ->  rounded-lg
+   --breakpoint-xs  ->  xs:*  (new responsive variant, additive to defaults)
+   ========================================================================== */
+@theme {
+  /* ---- Typography ---- */
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  /* Elegant high-contrast serif from the salon's own artwork — headings and
+     brand moments. --font-script keeps its name (existing components use
+     `font-script` for the hero's highlighted word) but is now Playfair italic. */
+  --font-display: 'Playfair Display', ui-serif, Georgia, serif;
+  --font-script: 'Playfair Display', ui-serif, Georgia, serif;
+
+  /* ---- Brand palette: Trending Nail Bar by Layb's ----
+     Sampled from the salon's anniversary artwork: hot magenta on white with
+     a blush tint, plus a deep berry for dark sections. Byte-identical with the
+     admin panel and POS app tokens. The legacy --color-brand-* names are kept
+     (mapped onto the new palette) so nothing that still references them breaks. */
+  --color-brand-pink: #e6007e;
+  --color-brand-blush: #fedef3;
+  --color-brand-berry: #2a0a1e;
+  --color-brand-greige: #f6d3e6; /* surfaces, borders, dividers ONLY */
+  --color-brand-taupe: #c4006b;
+  --color-brand-brown: #e6007e;
+  --color-brand-choco: #2a0a1e;
+
+  /* ---- Brand roles ----
+     #e6007e carries white text at 4.50:1 (AA). Small pink TEXT on white uses
+     --color-primary-text (6.97:1) instead. */
+  --color-primary: #e6007e; /* CTAs, active states, links */
+  --color-primary-hover: #c4006b;
+  --color-primary-tint: #fde8f3; /* blush — badge/pill backgrounds */
+  --color-primary-text: #b0005f; /* small brand-coloured text */
+  --color-accent: #b0005f; /* sparing use: promo tags, highlights */
+  --color-accent-hover: #8e004c;
+
+  /* "Black" is the brand's deep berry — 16.9:1 on white, so headings and dark
+     bands stay just as readable while sitting in the pink family. */
+  --color-black: #2a0a1e;
+  --color-white: #ffffff;
+  --color-background: #fffafc;
+  --color-background-alt: #fdf0f6;
+
+  /* Full-bleed dark sections (promo/offer bands). White text = 15.8:1. */
+  --color-surface-dark: #3a0d28;
+
+  --color-text-secondary: #5e4a56;
+  --color-text-muted: #7a6f75;
+
+  --color-border: #f1dbe7;
+
+  /* ---- Rose-neutral ramp ----
+     OVERRIDES Tailwind's stock `neutral-*` so the ~130 existing `text-neutral-500`,
+     `border-neutral-200`, ... usages pick up the brand tint automatically. 500
+     sits at 4.82:1 on white so muted body text clears AA. */
+  --color-neutral-50: #fbf9fa;
+  --color-neutral-100: #f5f1f3;
+  --color-neutral-200: #eae4e7;
+  --color-neutral-300: #d9d1d5;
+  --color-neutral-400: #aca2a7;
+  --color-neutral-500: #7a6f75;
+  --color-neutral-600: #5e545a;
+  --color-neutral-700: #463e43;
+  --color-neutral-800: #30292e;
+  --color-neutral-900: #221c20;
+  --color-neutral-950: #160f13;
+
+  /* ---- Semantic / feedback colors (forms, alerts, toasts) ---- */
+  --color-success: #2e7d32;
+  --color-success-tint: #eaf4ea;
+  --color-error: #c81e3c;
+  --color-error-tint: #fdebef;
+  --color-warning: #b45309;
+  --color-warning-tint: #fdf3e2;
+
+  /* ---- Radius ---- */
+  --radius-lg: 16px; /* project default — cards, buttons, inputs */
+
+  /* ---- Shadows (soft, low-opacity) — tinted berry/pink, not neutral black. */
+  --shadow-soft: 0 4px 16px rgb(42 10 30 / 0.07);
+  --shadow-soft-lg: 0 16px 48px rgb(42 10 30 / 0.13);
+  --shadow-brand: 0 8px 24px rgb(230 0 126 / 0.3);
+
+  /* ---- Responsive breakpoints ----
+     Tailwind v4 defaults are kept (sm 640 / md 768 / lg 1024 / xl 1280 / 2xl 1536).
+     These two are additive project-specific breakpoints:            */
+  --breakpoint-xs: 30rem; /* 480px — small phones */
+  --breakpoint-3xl: 100rem; /* 1600px — large desktop / marketing sections */
+}
+
+/* ==========================================================================
+   Self-hosted fonts (optional)
+   Drop .woff2 files into src/assets/fonts/ and uncomment to use instead of
+   the Google Fonts <link> tags in index.html.
+   ========================================================================== */
+/*
+@font-face {
+  font-family: 'Poppins';
+  src: url('../assets/fonts/Poppins-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+*/
+
+/* ==========================================================================
+   Base element defaults
+   ========================================================================== */
+:root {
+  --color-canvas: var(--color-background);
+  --color-canvas-fg: var(--color-black);
+}
+
+/* Scoped: only the page canvas flips here. Individual components (Card,
+   sections, etc.) opt into dark styling with `dark:` utilities as they're
+   updated — see the Navbar for a fully dark-aware component. */
+:root[data-theme='dark'] {
+  /* Berry-tinted, matching the brand — a neutral #0b0b0c canvas reads cold
+     next to the pink surfaces sitting on top of it. */
+  --color-canvas: #1a0712;
+  --color-canvas-fg: #fbf2f7;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    color: var(--color-canvas-fg);
+    background: var(--color-canvas);
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  img,
+  picture,
+  video {
+    max-width: 100%;
+    display: block;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  /* Card sliders (Services, Team) need real native scroll for touch/trackpad
+     swipe, but the scrollbar itself is a visual redundancy next to the arrow
+     buttons — hidden cross-browser while scroll behavior stays intact. */
+  .scrollbar-hide {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}

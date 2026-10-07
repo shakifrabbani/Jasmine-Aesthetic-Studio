@@ -1,0 +1,353 @@
+[
+  {
+    "name": "Express Manicure",
+    "description": "Shape, file, cuticle tidy and a classic polish — a quick refresh between appointments.",
+    "price": 1200,
+    "duration_minutes": 30,
+    "is_featured": false,
+    "category": "Manicures",
+    "gender": "female"
+  },
+  {
+    "name": "Classic Manicure",
+    "description": "Warm soak, shaping, cuticle care, a relaxing hand massage and your choice of polish.",
+    "price": 1800,
+    "duration_minutes": 45,
+    "is_featured": false,
+    "category": "Manicures",
+    "gender": "female"
+  },
+  {
+    "name": "Spa Manicure",
+    "description": "Our classic manicure plus an exfoliating scrub, hydrating mask and hot-towel wrap for visibly softer hands.",
+    "price": 2800,
+    "duration_minutes": 60,
+    "is_featured": false,
+    "category": "Manicures",
+    "gender": "female"
+  },
+  {
+    "name": "Paraffin Manicure",
+    "description": "A full manicure finished with a warm paraffin wax treatment that locks in moisture for silky hands.",
+    "price": 3200,
+    "duration_minutes": 60,
+    "is_featured": false,
+    "category": "Manicures",
+    "gender": "female"
+  },
+  {
+    "name": "French Manicure",
+    "description": "Timeless crisp white tips over a natural nude base, with full cuticle care.",
+    "price": 2200,
+    "duration_minutes": 45,
+    "is_featured": false,
+    "category": "Manicures",
+    "gender": "female"
+  },
+  {
+    "name": "Kids' Manicure",
+    "description": "Gentle shaping and a fun, kid-safe polish for little ones (under 12).",
+    "price": 900,
+    "duration_minutes": 20,
+    "is_featured": false,
+    "category": "Manicures",
+    "gender": "female"
+  },
+  {
+    "name": "Express Pedicure",
+    "description": "Soak, shape, cuticle tidy and polish — quick, neat and fresh.",
+    "price": 1500,
+    "duration_minutes": 30,
+    "is_featured": false,
+    "category": "Pedicures",
+    "gender": "female"
+  },
+  {
+    "name": "Classic Pedicure",
+    "description": "Foot soak, shaping, cuticle care, heel buffing, a foot massage and polish.",
+    "price": 2200,
+    "duration_minutes": 45,
+    "is_featured": false,
+    "category": "Pedicures",
+    "gender": "female"
+  },
+  {
+    "name": "Spa Pedicure",
+    "description": "A deeply relaxing pedicure with exfoliating scrub, mask, hot-towel wrap and an extended foot & calf massage.",
+    "price": 3200,
+    "duration_minutes": 60,
+    "is_featured": true,
+    "category": "Pedicures",
+    "gender": "female"
+  },
+  {
+    "name": "Paraffin Pedicure",
+    "description": "Our spa pedicure finished with a warm paraffin treatment for cracked, dry heels.",
+    "price": 3800,
+    "duration_minutes": 75,
+    "is_featured": false,
+    "category": "Pedicures",
+    "gender": "female"
+  },
+  {
+    "name": "Jelly Detox Pedicure",
+    "description": "Feet soaked in a soothing jelly bath, then scrubbed, masked and massaged — our most indulgent pedicure.",
+    "price": 4500,
+    "duration_minutes": 75,
+    "is_featured": false,
+    "category": "Pedicures",
+    "gender": "female"
+  },
+  {
+    "name": "Callus Treatment Pedicure",
+    "description": "A targeted treatment that softens and removes hard skin and calluses, finished with polish.",
+    "price": 3500,
+    "duration_minutes": 60,
+    "is_featured": false,
+    "category": "Pedicures",
+    "gender": "female"
+  },
+  {
+    "name": "Gel Polish — Hands",
+    "description": "Chip-resistant gel colour that stays glossy for up to three weeks.",
+    "price": 2500,
+    "duration_minutes": 45,
+    "is_featured": false,
+    "category": "Gel Polish",
+    "gender": "female"
+  },
+  {
+    "name": "Gel Polish — Feet",
+    "description": "Long-lasting, high-shine gel colour on the toes.",
+    "price": 2500,
+    "duration_minutes": 45,
+    "is_featured": false,
+    "category": "Gel Polish",
+    "gender": "female"
+  },
+  {
+    "name": "French Gel",
+    "description": "Classic French tips in gel for a polished look that lasts.",
+    "price": 3000,
+    "duration_minutes": 60,
+    "is_featured": false,
+    "category": "Gel Polish",
+    "gender": "female"
+  },
+  {
+    "name": "Gel Manicure",
+    "description": "Full manicure with cuticle care, finished in long-wear gel polish.",
+    "price": 3500,
+    "duration_minutes": 60,
+    "is_featured": true,
+    "category": "Gel Polish",
+    "gender": "female"
+  },
+  {
+    "name": "Gel Pedicure",
+    "description": "Full pedicure with heel care and massage, finished in long-wear gel polish.",
+    "price": 4200,
+    "duration_minutes": 75,
+    "is_featured": false,
+    "category": "Gel Polish",
+    "gender": "female"
+  },
+  {
+    "name": "Gel Removal",
+    "description": "Safe, gentle gel removal that protects your natural nails.",
+    "price": 800,
+    "duration_minutes": 20,
+    "is_featured": false,
+    "category": "Gel Polish",
+    "gender": "female"
+  },
+  {
+    "name": "Acrylic Full Set",
+    "description": "Durable acrylic extensions shaped to your preferred length and style, finished in gel colour.",
+    "price": 6000,
+    "duration_minutes": 90,
+    "is_featured": true,
+    "category": "Nail Extensions",
+    "gender": "female"
+  },
+  {
+    "name": "Gel Extensions (Hard Gel)",
+    "description": "Lightweight, flexible hard-gel extensions with a natural look and a glass-like finish.",
+    "price": 7000,
+    "duration_minutes": 100,
+    "is_featured": false,
+    "category": "Nail Extensions",
+    "gender": "female"
+  },
+  {
+    "name": "Polygel Full Set",
+    "description": "The strength of acrylic with the flexibility of gel — comfortable, odour-free extensions.",
+    "price": 6500,
+    "duration_minutes": 90,
+    "is_featured": true,
+    "category": "Nail Extensions",
+    "gender": "female"
+  },
+  {
+    "name": "Soft Gel Tips (Gel-X)",
+    "description": "Pre-shaped soft gel tips for flawless, even extensions in a fraction of the time.",
+    "price": 7500,
+    "duration_minutes": 90,
+    "is_featured": false,
+    "category": "Nail Extensions",
+    "gender": "female"
+  },
+  {
+    "name": "Builder Gel Overlay (BIAB)",
+    "description": "Strengthens and protects your natural nails so they can grow out long and healthy.",
+    "price": 4500,
+    "duration_minutes": 60,
+    "is_featured": false,
+    "category": "Nail Extensions",
+    "gender": "female"
+  },
+  {
+    "name": "Extension Refill / Infill",
+    "description": "Fill in the regrowth on your existing set to keep it looking freshly done.",
+    "price": 3500,
+    "duration_minutes": 60,
+    "is_featured": false,
+    "category": "Nail Extensions",
+    "gender": "female"
+  },
+  {
+    "name": "Extension Removal",
+    "description": "Careful removal of acrylic, gel or polygel extensions without damaging the natural nail.",
+    "price": 1200,
+    "duration_minutes": 30,
+    "is_featured": false,
+    "category": "Nail Extensions",
+    "gender": "female"
+  },
+  {
+    "name": "Simple Nail Art (per nail)",
+    "description": "Dots, lines, stripes or a single accent — a little detail on any nail.",
+    "price": 200,
+    "duration_minutes": 5,
+    "is_featured": false,
+    "category": "Nail Art",
+    "gender": "female"
+  },
+  {
+    "name": "Chrome / Mirror Finish",
+    "description": "Ultra-reflective chrome powder for a high-shine metallic look.",
+    "price": 1500,
+    "duration_minutes": 20,
+    "is_featured": true,
+    "category": "Nail Art",
+    "gender": "female"
+  },
+  {
+    "name": "Cat-Eye Magnetic Gel",
+    "description": "Shimmering magnetic gel shaped into a mesmerising cat-eye shine.",
+    "price": 1500,
+    "duration_minutes": 20,
+    "is_featured": false,
+    "category": "Nail Art",
+    "gender": "female"
+  },
+  {
+    "name": "Ombré / Baby Boomer",
+    "description": "A soft, seamless fade from nude to white (or any colours you love).",
+    "price": 2000,
+    "duration_minutes": 30,
+    "is_featured": false,
+    "category": "Nail Art",
+    "gender": "female"
+  },
+  {
+    "name": "French Tips Design",
+    "description": "Modern French — coloured, double-line, V-cut or micro tips.",
+    "price": 1200,
+    "duration_minutes": 20,
+    "is_featured": false,
+    "category": "Nail Art",
+    "gender": "female"
+  },
+  {
+    "name": "Hand-Painted Design (full set)",
+    "description": "Custom freehand art on every nail — florals, abstracts, characters, you name it.",
+    "price": 3000,
+    "duration_minutes": 45,
+    "is_featured": false,
+    "category": "Nail Art",
+    "gender": "female"
+  },
+  {
+    "name": "3D Art, Charms & Rhinestones",
+    "description": "Raised 3D designs, charms, pearls and crystals for a statement set.",
+    "price": 2500,
+    "duration_minutes": 40,
+    "is_featured": false,
+    "category": "Nail Art",
+    "gender": "female"
+  },
+  {
+    "name": "Bridal Nail Art",
+    "description": "Intricate, made-to-match bridal designs to complete your wedding look.",
+    "price": 5000,
+    "duration_minutes": 60,
+    "is_featured": true,
+    "category": "Nail Art",
+    "gender": "female"
+  },
+  {
+    "name": "Nail Repair (per nail)",
+    "description": "Fix a broken, cracked or lifted nail so your set stays perfect.",
+    "price": 300,
+    "duration_minutes": 10,
+    "is_featured": false,
+    "category": "Nail Care & Add-ons",
+    "gender": "female"
+  },
+  {
+    "name": "Cuticle Treatment",
+    "description": "Nourishing oil and cuticle care for healthier-looking nails.",
+    "price": 800,
+    "duration_minutes": 15,
+    "is_featured": false,
+    "category": "Nail Care & Add-ons",
+    "gender": "female"
+  },
+  {
+    "name": "Nail Strengthening Treatment",
+    "description": "A fortifying treatment for weak, peeling or brittle nails.",
+    "price": 1500,
+    "duration_minutes": 20,
+    "is_featured": false,
+    "category": "Nail Care & Add-ons",
+    "gender": "female"
+  },
+  {
+    "name": "Hand & Arm Massage (15 min)",
+    "description": "Add a relaxing 15-minute hand and arm massage to any service.",
+    "price": 1000,
+    "duration_minutes": 15,
+    "is_featured": false,
+    "category": "Nail Care & Add-ons",
+    "gender": "female"
+  },
+  {
+    "name": "Foot & Leg Massage (15 min)",
+    "description": "Add a relaxing 15-minute foot and leg massage to any service.",
+    "price": 1200,
+    "duration_minutes": 15,
+    "is_featured": false,
+    "category": "Nail Care & Add-ons",
+    "gender": "female"
+  },
+  {
+    "name": "Paraffin Add-on",
+    "description": "Add a warm paraffin wax treatment to any manicure or pedicure.",
+    "price": 1500,
+    "duration_minutes": 20,
+    "is_featured": false,
+    "category": "Nail Care & Add-ons",
+    "gender": "female"
+  }
+]

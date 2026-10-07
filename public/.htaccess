@@ -1,0 +1,15 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Let real files/folders (the built JS/CSS/images, and the /admin-panel
+  # and /backend subpaths) through untouched.
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Everything else is a client-side route (react-router) — always hand
+  # back index.html and let the SPA resolve it, otherwise a direct visit or
+  # refresh on e.g. /services or /book 404s on a plain Apache static host.
+  RewriteRule ^ index.html [L]
+</IfModule>

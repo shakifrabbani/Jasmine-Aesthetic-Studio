@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\User;
+
+use App\Enums\UserRole;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+
+class StoreUserRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'phone' => $this->phone === '' ? null : $this->phone,
+            'branch_uuid' => $this->branch_uuid === '' ? null : $this->branch_uuid,
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
+            'phone' => ['nullable', 'string', 'max:32'],
+            'role' => ['required', Rule::in(UserRole::values())],
+            // The Super Admin picks the branch for a branch account; a Branch
+            // Admin's POS logins always go to their own branch (service-side).
+            'branch_uuid' => [
+                'nullable',
+                Rule::requiredIf(fn () => $this->user()?->isSuperAdmin() && in_array($this->input('role'), [UserRole::BranchAdmin->value, UserRole::PosUser->value], true)),
+                'uuid',
+                Rule::exists('branches', 'uuid')->whereNull('deleted_at'),
+            ],
+            'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()],
+            'is_active' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'branch_uuid.required' => 'Choose the branch this account belongs to.',
+        ];
+    }
+}

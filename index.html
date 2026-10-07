@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#e6007e" />
+
+    <!-- These static defaults are the fallback social/search crawlers that
+         don't execute JavaScript will actually see (Facebook/Twitter/
+         LinkedIn/WhatsApp link-preview bots read raw HTML only). The Seo
+         component (src/components/seo/Seo.jsx) overrides title/description/
+         canonical per route for the browser tab and JS-executing crawlers
+         like Googlebot — but this baseline must stay accurate on its own.
+         Domain: replace trendingnailbar.com here, in public/sitemap.xml and
+         public/robots.txt (or set VITE_SITE_URL) if the live domain differs. -->
+    <title>Trending Nail Bar by Layb's | Manicure, Pedicure, Gel &amp; Nail Art in Pakistan</title>
+    <meta
+      name="description"
+      content="Trending Nail Bar by Layb's — manicures, pedicures, gel polish, acrylic and gel extensions and hand-painted nail art across our branches in Pakistan. Book online in a minute."
+    />
+    <meta
+      name="keywords"
+      content="nail bar, nail salon Pakistan, manicure, pedicure, gel nails, acrylic extensions, nail art, Trending Nail Bar, Layb's"
+    />
+    <meta name="author" content="Trending Nail Bar by Layb's" />
+    <meta name="robots" content="index, follow" />
+    <!-- No static canonical here — the Seo component renders the correct
+         per-route canonical once React mounts, and Google (unlike social
+         link-preview bots) reliably executes JS. A static one here would
+         conflict with it on every non-home route. -->
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Trending Nail Bar by Layb's" />
+    <meta
+      property="og:title"
+      content="Trending Nail Bar by Layb's | Manicure, Pedicure, Gel &amp; Nail Art"
+    />
+    <meta
+      property="og:description"
+      content="Manicures, pedicures, gel, extensions and nail art across our branches in Pakistan. Book your appointment online."
+    />
+    <meta property="og:url" content="https://trendingnailbar.com/" />
+    <meta property="og:image" content="https://trendingnailbar.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Trending Nail Bar by Layb's" />
+    <meta property="og:locale" content="en_PK" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Trending Nail Bar by Layb's | Manicure, Pedicure, Gel &amp; Nail Art"
+    />
+    <meta
+      name="twitter:description"
+      content="Manicures, pedicures, gel, extensions and nail art across our branches in Pakistan. Book your appointment online."
+    />
+    <meta name="twitter:image" content="https://trendingnailbar.com/og-image.jpg" />
+    <meta name="twitter:image:alt" content="Trending Nail Bar by Layb's" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Poppins:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Organisation-level structured data. Branch addresses/phones live in
+         the database (admin -> Branches), so no street address is hardcoded
+         here; Google reads each branch from the rendered Branches section. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "NailSalon",
+        "name": "Trending Nail Bar by Layb's",
+        "image": "https://trendingnailbar.com/og-image.jpg",
+        "logo": "https://trendingnailbar.com/icon-512.png",
+        "url": "https://trendingnailbar.com/",
+        "email": "trendingnailbarbylaybs@gmail.com",
+        "priceRange": "₨₨",
+        "currenciesAccepted": "PKR",
+        "address": {
+          "@type": "PostalAddress",
+          "addressCountry": "PK"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

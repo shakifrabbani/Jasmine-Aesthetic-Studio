@@ -1,0 +1,13 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /admin-panel/
+
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Same SPA-fallback reasoning as the public site's public/.htaccess —
+  # matches this app's hardcoded /admin-panel/ base (vite.config.js) and
+  # react-router basename (AppProviders.jsx).
+  RewriteRule ^ index.html [L]
+</IfModule>

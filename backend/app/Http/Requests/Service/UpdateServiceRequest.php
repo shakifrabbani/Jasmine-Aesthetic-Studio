@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Service;
+
+use App\Enums\ServiceGender;
+use App\Enums\ServiceStatus;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class UpdateServiceRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * A multipart form has no way to send a literal `null` — an empty field
+     * arrives as `""`. Left as-is, `""` would fail the `numeric` rule on
+     * discount_price instead of being treated as "clear this field", and
+     * ServiceCatalogService::update() would then never see the key change,
+     * leaving the old value in place instead of clearing it.
+     */
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'slug' => $this->slug === '' ? null : $this->slug,
+            'gender' => $this->gender === '' ? null : $this->gender,
+            'description' => $this->description === '' ? null : $this->description,
+            'discount_price' => $this->discount_price === '' ? null : $this->discount_price,
+            'duration_minutes' => $this->duration_minutes === '' ? null : $this->duration_minutes,
+            'meta_title' => $this->meta_title === '' ? null : $this->meta_title,
+            'meta_description' => $this->meta_description === '' ? null : $this->meta_description,
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'slug' => [
+                'nullable', 'string', 'max:255', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/',
+                Rule::unique('services', 'slug')->ignore($this->route('service'), 'uuid'),
+            ],
+            'category' => ['required', 'string', 'max:255'],
+            'gender' => ['nullable', Rule::in(ServiceGender::values())],
+            'description' => ['nullable', 'string'],
+            'price' => ['required', 'numeric', 'min:0', 'max:99999.99'],
+            'discount_price' => ['nullable', 'numeric', 'min:0', 'lt:price'],
+            // Not every deal/package has a fixed length — left blank, the
+            // booking engine falls back to Service::DEFAULT_DURATION_MINUTES
+            // (see Service::durationForScheduling()) rather than requiring
+            // one here.
+            'duration_minutes' => ['nullable', 'integer', 'min:1', 'max:1440'],
+            'is_featured' => ['sometimes', 'boolean'],
+            'status' => ['required', Rule::in(ServiceStatus::values())],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:500'],
+            'image' => ['nullable', 'image', 'max:5120'],
+        ];
+    }
+}

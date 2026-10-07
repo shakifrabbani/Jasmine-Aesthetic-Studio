@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use App\Models\Branch;
+use App\Models\WebsiteSetting;
+
+/**
+ * The salon's display name for server-rendered output (emails, PDFs), read
+ * from Website Settings so a rename in the admin panel shows up everywhere
+ * without a deploy. Falls back to APP_NAME.
+ */
+final class Brand
+{
+    public static function name(): string
+    {
+        $name = WebsiteSetting::query()->value('salon_name');
+
+        return is_string($name) && $name !== '' ? $name : (string) config('app.name');
+    }
+
+    /** "Trending Nail Bar by Layb's — Gulberg Branch", or just the salon name. */
+    public static function withBranch(?Branch $branch): string
+    {
+        return $branch ? self::name().' — '.$branch->name : self::name();
+    }
+
+    /** One-line "where to find us" for a branch, or null if it has no address/phone yet. */
+    public static function branchLocation(?Branch $branch): ?string
+    {
+        if (! $branch) {
+            return null;
+        }
+
+        $parts = array_filter([$branch->address, $branch->city, $branch->phone]);
+
+        return $parts === [] ? null : implode(' · ', $parts);
+    }
+}

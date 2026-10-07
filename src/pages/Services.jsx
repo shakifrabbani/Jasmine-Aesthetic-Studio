@@ -1,0 +1,67 @@
+import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { PageHero } from '@/components/common/PageHero'
+import { ServicesSearchBar } from '@/components/common/ServicesSearchBar'
+import { ServicePriceList } from '@/components/common/ServicePriceList'
+import { Container, Skeleton, EmptyState } from '@/components/ui'
+import { Seo } from '@/components/seo'
+import { usePublicServices, useWebsiteSettings } from '@/hooks/usePublicContent'
+import { groupServicesByCategory } from '@/utils/groupServicesByCategory'
+import heroImg from '@/assets/images/nails/gel.webp'
+
+const DEALS_CATEGORY = 'Deals & Packages'
+
+export default function Services() {
+  // ?q= lets the navbar search deep-link straight into a filtered menu.
+  const [searchParams] = useSearchParams()
+  const [query, setQuery] = useState(() => searchParams.get('q') ?? '')
+
+  const { data: services, isLoading } = usePublicServices({ gender: 'female' })
+  const { data: settings } = useWebsiteSettings()
+  const categories = useMemo(
+    () =>
+      groupServicesByCategory(
+        (services ?? []).filter((s) => s.category !== DEALS_CATEGORY),
+        settings?.currency,
+      ),
+    [services, settings?.currency],
+  )
+
+  return (
+    <>
+      <Seo
+        title="Services & Price Guide"
+        description="The full Trending Nail Bar menu — manicures, pedicures, gel, extensions, nail art and add-ons, each with its price in PKR."
+        path="/services"
+      />
+      <PageHero
+        title="Services & Price Guide"
+        description="Manicures, pedicures, gel, extensions and nail art — every service with its price. Custom art is quoted at your appointment."
+        image={heroImg}
+        imageAlt="Gel nails at Trending Nail Bar"
+      />
+
+      <div className="bg-white pt-16">
+        <Container className="flex flex-col items-center gap-6">
+          <div className="w-full max-w-xl">
+            <ServicesSearchBar value={query} onChange={setQuery} placeholder="Search services..." />
+          </div>
+        </Container>
+      </div>
+
+      {isLoading ? (
+        <Container className="grid gap-x-16 gap-y-14 py-12 pb-24 lg:grid-cols-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-64 w-full" />
+          ))}
+        </Container>
+      ) : categories.length === 0 ? (
+        <Container className="pt-12 pb-24">
+          <EmptyState title="Menu is being updated" description="Please check back soon." />
+        </Container>
+      ) : (
+        <ServicePriceList categories={categories} query={query} />
+      )}
+    </>
+  )
+}

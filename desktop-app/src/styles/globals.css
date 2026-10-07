@@ -1,0 +1,164 @@
+@import 'tailwindcss';
+
+/* Trending Nail Bar brand tokens — byte-identical with the admin panel
+   (admin-panel/src/styles/globals.css) and the public site, copied rather
+   than shared, matching this project's three-independent-apps convention.
+   #e6007e carries white text at 4.50:1 (AA); use primary-text (6.97:1) for
+   small pink text on white. */
+@theme {
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: 'Playfair Display', ui-serif, Georgia, serif;
+
+  --color-brand-blush: #fedef3;
+  --color-brand-berry: #2a0a1e;
+
+  --color-primary: #e6007e;
+  --color-primary-hover: #c4006b;
+  --color-primary-tint: #fde8f3;
+  --color-primary-soft: #fbcfe6;
+  --color-primary-text: #b0005f;
+
+  --color-sidebar: #2a0a1e;
+  --color-sidebar-hover: #43112f;
+
+  --color-background: #fff7fb;
+  --color-surface: #ffffff;
+
+  /* Rose-neutral ramp (overrides Tailwind's neutral-*), same steps as the
+     admin panel's gray-*: every text-bearing step clears WCAG AA on white. */
+  --color-neutral-50: #fbf9fa;
+  --color-neutral-100: #f5f1f3;
+  --color-neutral-200: #eae4e7;
+  --color-neutral-300: #d9d1d5;
+  --color-neutral-400: #aca2a7;
+  --color-neutral-500: #7a6f75;
+  --color-neutral-600: #5e545a;
+  --color-neutral-700: #463e43;
+  --color-neutral-800: #30292e;
+  --color-neutral-900: #221c20;
+
+  --color-success: #15803d;
+  --color-success-tint: #e9f7ee;
+  --color-warning: #b45309;
+  --color-warning-tint: #fdf3e2;
+  --color-error: #c81e3c;
+  --color-error-tint: #fdebef;
+
+  --shadow-soft: 0 4px 16px rgb(42 10 30 / 0.06);
+  --shadow-soft-lg: 0 16px 48px rgb(42 10 30 / 0.12);
+  --shadow-brand: 0 10px 28px rgb(230 0 126 / 0.28);
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    color: var(--color-neutral-900);
+    background: var(--color-background);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    /* A till is mostly tapped, not read like a document — no accidental
+       text selection while tapping quickly. Inputs opt back in below. */
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  select {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  img,
+  video {
+    max-width: 100%;
+    display: block;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Number inputs: no spinners — prices are typed, not nudged. */
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}
+
+@layer utilities {
+  .scrollbar-hide {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-neutral-300) transparent;
+  }
+}
+
+/* ---- Receipt printing ------------------------------------------------------
+   Thermal printers are ~80mm wide. Only `.receipt` reaches paper; everything
+   else on screen is hidden while printing. */
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .receipt,
+  .receipt * {
+    visibility: visible;
+  }
+
+  /* fixed (not absolute) so a receipt inside a modal still lands at the top
+     left of the paper rather than wherever its dialog sits on screen. */
+  .receipt {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 80mm !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 4mm 3mm !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    color: #000 !important;
+    font-size: 11px;
+  }
+}

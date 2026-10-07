@@ -1,0 +1,134 @@
+import { useEffect, useState } from 'react'
+import { LogOut, Printer, RefreshCw } from 'lucide-react'
+import { useSession } from '../../providers/SessionContext'
+import { useCatalog } from '../../providers/CatalogContext'
+import { platform, isDesktop } from '../../lib/platform'
+import { env } from '../../config/env'
+import { Button } from '../ui/Button'
+import { Modal } from '../ui/Feedback'
+import { Receipt } from '../receipt/Receipt'
+
+/**
+ * The few things only this computer can set — its receipt printer and
+ * auto-print — plus reloading the menu and signing out. Everything else
+ * (sales history, invoices, expenses, team, branch details, POS logins) is
+ * the Branch Admin's, in the web admin panel.
+ */
+export function TillSettingsModal({ isOpen, onClose, prefs, onPrefsChange }) {
+  const { branch, user, settings, logout } = useSession()
+  const { reload: reloadCatalog } = useCatalog()
+  const [printers, setPrinters] = useState([])
+  const [appInfo, setAppInfo] = useState(null)
+  const [testing, setTesting] = useState(false)
+  const [testResult, setTestResult] = useState(null)
+  const [showTest, setShowTest] = useState(false)
+
+  useEffect(() => {
+    if (!isOpen) return
+    platform.printers().then(setPrinters).catch(() => setPrinters([]))
+    platform.appInfo().then(setAppInfo)
+  }, [isOpen])
+
+  const update = async (patch) => onPrefsChange(await platform.prefs.set(patch))
+
+  const testPrint = async () => {
+    setTesting(true)
+    setTestResult(null)
+    setShowTest(true)
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    const result = await platform.print()
+    setTesting(false)
+    setTestResult(result.success ? 'Test receipt sent to the printer.' : `Print failed${result.error ? `: ${result.error}` : ''}.`)
+    setTimeout(() => setShowTest(false), 1500)
+  }
+
+  const sampleInvoice = {
+    invoice_number: `${branch?.code ?? 'TEST'}-TEST-00000`,
+    created_at: new Date().toISOString(),
+    items: [{ description: 'Test print', quantity: 1, unit_price: 0, amount: 0 }],
+    subtotal: 0,
+    discount_amount: 0,
+    tax_amount: 0,
+    total: 0,
+    paid_amount: 0,
+    payment_method: 'cash',
+  }
+
+  return (
+    <>
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        title="Till settings"
+        width="max-w-md"
+        footer={
+          <div className="flex items-center justify-between gap-2">
+            <Button variant="outline" icon={LogOut} onClick={logout}>
+              Sign out of this till
+            </Button>
+            <Button onClick={onClose}>Done</Button>
+          </div>
+        }
+      >
+        <div className="space-y-5 text-sm">
+          <div className="rounded-xl bg-neutral-50 px-4 py-3">
+            <p className="font-semibold">{branch?.name}</p>
+            <p className="text-xs text-neutral-500">
+              {user?.email} · {user?.role_label}
+            </p>
+          </div>
+
+          <section>
+            <h3 className="mb-2 flex items-center gap-2 font-semibold">
+              <Printer size={16} className="text-primary" /> Receipt printer
+            </h3>
+            {isDesktop ? (
+              <select
+                value={prefs.printerName ?? ''}
+                onChange={(e) => update({ printerName: e.target.value || null })}
+                aria-label="Receipt printer"
+                className="h-11 w-full rounded-xl border border-neutral-200 bg-white px-3.5 text-sm focus:border-primary focus:outline-none"
+              >
+                <option value="">System default printer</option>
+                {printers.map((p) => (
+                  <option key={p.name} value={p.name}>
+                    {p.displayName}
+                    {p.isDefault ? ' (default)' : ''}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className="text-neutral-500">Running in a browser — receipts use the browser&apos;s print dialog.</p>
+            )}
+            <label className="mt-3 flex items-center gap-2.5">
+              <input type="checkbox" checked={Boolean(prefs.autoPrint)} onChange={(e) => update({ autoPrint: e.target.checked })} className="h-4 w-4 accent-primary" />
+              Print the receipt automatically after every sale
+            </label>
+            <Button variant="soft" icon={Printer} className="mt-3" onClick={testPrint} isLoading={testing}>
+              Print a test receipt
+            </Button>
+            {testResult && <p className="mt-2 text-neutral-600">{testResult}</p>}
+          </section>
+
+          <section className="flex items-center justify-between gap-3 border-t border-neutral-100 pt-4">
+            <div className="text-xs text-neutral-500">
+              <p>App version {appInfo?.version ?? '…'}</p>
+              <p>{env.apiUrl.replace(/\/api\/v1\/?$/, '')}</p>
+              <p>F11 full screen · Ctrl+Shift+Q quits</p>
+            </div>
+            <Button variant="outline" size="sm" icon={RefreshCw} onClick={reloadCatalog}>
+              Reload menu
+            </Button>
+          </section>
+        </div>
+      </Modal>
+
+      {/* Off-screen test receipt — the only thing that reaches the printer. */}
+      {showTest && (
+        <div className="fixed -left-[9999px] top-0">
+          <Receipt invoice={sampleInvoice} branch={branch} salonName={settings?.salon_name} cashierName={user?.name} currency={settings?.currency ?? 'PKR'} />
+        </div>
+      )}
+    </>
+  )
+}

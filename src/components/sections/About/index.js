@@ -1,0 +1,5 @@
+export { AboutIntro } from './AboutIntro'
+export { AboutFeatures } from './AboutFeatures'
+export { AboutMissionVision } from './AboutMissionVision'
+export { AboutTimeline } from './AboutTimeline'
+export { AboutAchievements } from './AboutAchievements'

@@ -1,0 +1,60 @@
+{
+  "name": "trending-nail-bar-pos",
+  "private": true,
+  "version": "1.4.0",
+  "type": "module",
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "concurrently -k \"vite\" \"wait-on -t 60000 http-get://localhost:5175/src/main.jsx && electron .\"",
+    "dev:vite": "vite",
+    "dev:electron": "electron .",
+    "build": "vite build",
+    "preview": "vite preview",
+    "dist": "vite build && electron-builder --win"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "axios": "^1.19.0",
+    "lucide-react": "^1.28.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-hook-form": "^7.84.0",
+    "tailwindcss": "^4.3.3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.0.4",
+    "concurrently": "^9.1.0",
+    "electron": "^43.4.0",
+    "electron-builder": "^26.0.12",
+    "vite": "^8.2.0",
+    "wait-on": "^8.0.1"
+  },
+  "build": {
+    "appId": "com.trendingnailbar.pos",
+    "productName": "Trending Nail Bar POS",
+    "compression": "store",
+    "icon": "build/icon.ico",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico",
+      "artifactName": "Trending-Nail-Bar-POS-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Trending Nail Bar POS"
+    }
+  },
+  "description": "Trending Nail Bar by Layb's — branch POS (desktop)",
+  "author": "Trending Nail Bar by Layb's"
+}

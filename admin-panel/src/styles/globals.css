@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+
+/* Ties Tailwind's `dark:` variant to a `data-theme` attribute instead of the
+   OS `prefers-color-scheme` default, so a manual theme toggle (added later)
+   can control `dark:` utilities directly. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  /* Brand moments only (logo, login, page-level hero numbers) — never dense UI. */
+  --font-display: 'Playfair Display', ui-serif, Georgia, serif;
+
+  /* ---- Brand palette: Trending Nail Bar by Layb's ----
+     Sampled from the salon's own artwork: hot magenta on white with a soft
+     blush tint. Kept byte-identical with the public site (src/styles/
+     globals.css) and the POS app (desktop-app/src/styles/globals.css) — one
+     product, one pink.
+
+     #e6007e carries white text at 4.50:1 (WCAG AA for normal text), so every
+     existing `bg-primary text-white` pairing stays accessible. For small
+     pink TEXT on white, use primary-text (6.97:1) rather than primary. */
+  --color-brand-pink: #e6007e;
+  --color-brand-blush: #fedef3;
+  --color-brand-berry: #2a0a1e;
+
+  --color-primary: #e6007e;
+  --color-primary-hover: #c4006b;
+  --color-primary-tint: #fde8f3;
+  --color-primary-soft: #fbcfe6;
+  --color-primary-text: #b0005f;
+
+  /* Deep berry rail — a neutral #111 sidebar reads as a different product
+     next to the magenta. White text on it is 17:1. */
+  --color-sidebar: #2a0a1e;
+  --color-sidebar-hover: #43112f;
+
+  /* ---- Rose-neutral grey ramp ----
+     OVERRIDES Tailwind's stock `gray-*` (slightly blue), which looks cold next
+     to the pink. ~1000 existing `bg-gray-100` / `text-gray-500` utilities pick
+     this up with no component edits. Tinted very gently — this is a dense data
+     UI — and every text-bearing step is no lighter than the Tailwind value it
+     replaces (500 sits at 4.82:1 on white), so all of them still clear AA. */
+  --color-gray-50: #fbf9fa;
+  --color-gray-100: #f5f1f3;
+  --color-gray-200: #eae4e7;
+  --color-gray-300: #d9d1d5;
+  --color-gray-400: #aca2a7;
+  --color-gray-500: #7a6f75;
+  --color-gray-600: #5e545a;
+  --color-gray-700: #463e43;
+  --color-gray-800: #30292e;
+  --color-gray-900: #221c20;
+}
+
+body {
+  @apply bg-gray-50 font-sans text-gray-900 antialiased;
+}

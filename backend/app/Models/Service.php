@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\ServiceGender;
+use App\Enums\ServiceStatus;
+use App\Traits\HasUuid;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Service extends Model
+{
+    use HasFactory, HasUuid, SoftDeletes;
+
+    /**
+     * Duration is optional (admin can leave it blank — not every deal or
+     * package has a fixed length) but the booking/availability engine
+     * still needs a concrete number of minutes to reserve a slot; this is
+     * that fallback, applied only at scheduling time, never persisted.
+     */
+    public const int DEFAULT_DURATION_MINUTES = 60;
+
+    protected $fillable = [
+        'branch_id', 'name', 'slug', 'category', 'gender', 'description', 'price', 'discount_price',
+        'duration_minutes', 'image_path', 'is_featured', 'meta_title', 'meta_description', 'status',
+    ];
+
+    protected $hidden = ['id'];
+
+    protected function casts(): array
+    {
+        return [
+            'price' => 'decimal:2',
+            'discount_price' => 'decimal:2',
+            'duration_minutes' => 'integer',
+            'is_featured' => 'boolean',
+            'status' => ServiceStatus::class,
+            'gender' => ServiceGender::class,
+        ];
+    }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+
+    /** Minutes to actually reserve for this service — see DEFAULT_DURATION_MINUTES. */
+    public function durationForScheduling(): int
+    {
+        return $this->duration_minutes ?? self::DEFAULT_DURATION_MINUTES;
+    }
+
+    public function staff(): BelongsToMany
+    {
+        return $this->belongsToMany(Staff::class, 'staff_service');
+    }
+
+    /** Set for a service/deal only one branch offers; null for the salon menu. */
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    public function isBranchOnly(): bool
+    {
+        return $this->branch_id !== null;
+    }
+
+    public function branchSettings(): HasMany
+    {
+        return $this->hasMany(BranchServiceSetting::class);
+    }
+
+    /**
+     * One branch's setting — only meaningful when eager-loaded constrained to
+     * that branch (BranchMenuService::scopeToBranch() does).
+     */
+    public function branchSetting(): HasOne
+    {
+        return $this->hasOne(BranchServiceSetting::class);
+    }
+
+    /** The branch setting eager-loaded for the current branch, if any. */
+    public function loadedBranchSetting(): ?BranchServiceSetting
+    {
+        return $this->relationLoaded('branchSetting') ? $this->getRelation('branchSetting') : null;
+    }
+
+    /*
+    | Prices at a branch. A branch that sets its own price replaces both the
+    | regular and the sale price; one that only hides an item keeps the salon
+    | prices. With no setting these are simply the salon prices.
+    */
+
+    public function listPrice(?BranchServiceSetting $setting = null): float
+    {
+        return (float) ($setting?->overridesPrice() && $setting->price !== null ? $setting->price : $this->price);
+    }
+
+    public function salePrice(?BranchServiceSetting $setting = null): ?float
+    {
+        $sale = $setting?->overridesPrice() ? $setting->discount_price : $this->discount_price;
+
+        return $sale !== null ? (float) $sale : null;
+    }
+
+    /** What a client actually pays. */
+    public function effectivePrice(?BranchServiceSetting $setting = null): float
+    {
+        return $this->salePrice($setting) ?? $this->listPrice($setting);
+    }
+}
