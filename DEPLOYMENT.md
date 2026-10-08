@@ -96,6 +96,16 @@ ln -s ~/laravel_backend/storage/app/public ~/public_html/backend/storage
 chmod -R 775 storage bootstrap/cache
 ```
 
+> **Cache store:** keep `CACHE_STORE=file` (the example's default). With
+> `database`, the API rate limiter's per-request writes deadlock in MySQL
+> when the till, admin panel and website are busy at once, and the losing
+> request fails with a 500. After any `.env` change: `php artisan config:cache`.
+>
+> **Stale pages after a deploy:** the `.htaccess` files send the HTML with
+> `Cache-Control: no-cache`, so a normal refresh always picks up the new
+> build. A tab left open across a deploy keeps the old build until it's
+> refreshed.
+
 ## 5. Seed the database
 
 Before seeding, fill in these values in the server's `.env`. Every one of them has a placeholder in `.env.production.example`:

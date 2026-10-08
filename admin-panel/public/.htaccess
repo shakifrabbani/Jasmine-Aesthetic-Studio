@@ -11,3 +11,12 @@
   # react-router basename (AppProviders.jsx).
   RewriteRule ^ index.html [L]
 </IfModule>
+
+# The HTML shell must never be served stale: it names the hashed JS/CSS of
+# the current build, so a cached copy keeps running the previous release
+# until someone hard-refreshes. The hashed assets themselves stay cacheable.
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+</IfModule>
