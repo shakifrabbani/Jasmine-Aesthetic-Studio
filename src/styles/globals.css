@@ -121,14 +121,17 @@
   --color-canvas-fg: var(--color-black);
 }
 
-/* Scoped: only the page canvas flips here. Individual components (Card,
-   sections, etc.) opt into dark styling with `dark:` utilities as they're
-   updated — see the Navbar for a fully dark-aware component. */
+/* Scoped: only the page canvas flips here. The content sections stay light
+   in both themes (the client's choice), so their inherited text stays the
+   berry ink too — flipping it to near-white made every section heading on a
+   white/blush band vanish in dark mode. The genuinely dark bands (hero,
+   navbar, footer, offer/promo, page heroes) set their own light text with
+   `dark:` utilities — see the Navbar for a fully dark-aware component. */
 :root[data-theme='dark'] {
   /* Berry-tinted, matching the brand — a neutral #0b0b0c canvas reads cold
      next to the pink surfaces sitting on top of it. */
   --color-canvas: #1a0712;
-  --color-canvas-fg: #fbf2f7;
+  --color-canvas-fg: var(--color-black);
 }
 
 @layer base {

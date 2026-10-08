@@ -40,7 +40,7 @@ export function Navbar({
   return (
     <header
       className={cn(
-        'sticky top-0 z-[100] transition-colors duration-300',
+        'sticky top-0 z-[100] text-black transition-colors duration-300 dark:text-white',
         isTransparent
           ? 'bg-transparent'
           : 'border-b border-neutral-100 bg-white/90 backdrop-blur dark:border-white/10 dark:bg-neutral-950/90',

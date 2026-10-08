@@ -27,7 +27,7 @@ export function NavMobileMenu({ links, actions, search, profile, onNavigate }) {
       animate={{ height: 'auto', opacity: 1 }}
       exit={{ height: 0, opacity: 0 }}
       transition={{ duration: 0.2 }}
-      className="overflow-hidden border-t border-neutral-100 bg-white lg:hidden dark:border-white/10 dark:bg-neutral-900"
+      className="overflow-hidden border-t border-neutral-100 bg-white text-black lg:hidden dark:border-white/10 dark:bg-neutral-900 dark:text-white"
     >
       <div className="flex flex-col gap-4 px-6 py-4">
         {search && (

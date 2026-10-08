@@ -62,7 +62,7 @@ export function NavMegaMenu({ label, categories, isTransparent }) {
         className={cn(
           'flex items-center gap-1 text-sm font-medium transition-colors',
           isTransparent
-            ? 'text-neutral-700 dark:text-white/90 hover:text-black dark:hover:text-white'
+            ? 'text-neutral-700 hover:text-black dark:text-white/90 dark:hover:text-white'
             : 'text-neutral-600 hover:text-black dark:text-white/70 dark:hover:text-white',
         )}
       >
@@ -77,7 +77,7 @@ export function NavMegaMenu({ label, categories, isTransparent }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.16 }}
-            className="shadow-soft-lg absolute top-full left-1/2 z-[200] mt-3 w-105 -translate-x-1/2 overflow-hidden rounded-lg border border-neutral-100 bg-white p-4 dark:border-white/10 dark:bg-neutral-900"
+            className="shadow-soft-lg absolute top-full left-1/2 z-[200] mt-3 w-105 -translate-x-1/2 overflow-hidden rounded-lg border border-neutral-100 bg-white p-4 text-black dark:border-white/10 dark:bg-neutral-900 dark:text-white"
           >
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-1">

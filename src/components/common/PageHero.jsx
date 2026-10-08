@@ -21,7 +21,7 @@ export function PageHero({ eyebrow = 'The Menu', title, description, image, imag
       <div className="absolute inset-0 bg-gradient-to-t from-white/95 dark:from-black via-white/60 dark:via-black/40 to-white/85 dark:to-black/70" />
 
       <div className="relative mx-auto w-full max-w-3xl px-6 py-24 text-center">
-        <span className="text-primary-text dark:text-primary text-xs font-semibold tracking-[0.2em] uppercase">
+        <span className="text-primary-text text-xs font-semibold tracking-[0.2em] uppercase dark:text-[#ff6db6]">
           {eyebrow}
         </span>
         <h1 className="mt-3 text-4xl font-semibold xl:text-5xl">{title}</h1>
