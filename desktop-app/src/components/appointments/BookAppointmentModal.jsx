@@ -35,9 +35,15 @@ export function BookAppointmentModal({ isOpen, onClose, defaultDate, onBooked })
     }
   }, [isOpen, defaultDate])
 
-  const menu = useMemo(() => {
+  // Packages can be booked too (e.g. a bridal package by phone), but under
+  // their own heading — never mixed into the services list.
+  const groups = useMemo(() => {
     const term = search.trim().toLowerCase()
-    return [...services, ...deals].filter((s) => !term || s.name.toLowerCase().includes(term) || (s.category ?? '').toLowerCase().includes(term))
+    const match = (s) => !term || s.name.toLowerCase().includes(term) || (s.category ?? '').toLowerCase().includes(term)
+    return [
+      { key: 'services', title: 'Services', items: services.filter(match) },
+      { key: 'deals', title: 'Deals & Packages', items: deals.filter(match) },
+    ].filter((group) => group.items.length > 0)
   }, [services, deals, search])
 
   const chosen = form.services.map((uuid) => [...services, ...deals].find((s) => s.uuid === uuid)).filter(Boolean)
@@ -131,21 +137,29 @@ export function BookAppointmentModal({ isOpen, onClose, defaultDate, onBooked })
             />
           </div>
           <div className="scrollbar-thin max-h-[22rem] space-y-1 overflow-y-auto rounded-xl border border-neutral-200 p-2">
-            {menu.map((service) => {
-              const checked = form.services.includes(service.uuid)
-              return (
-                <label key={service.uuid} className={`flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 ${checked ? 'bg-primary-tint' : 'hover:bg-neutral-50'}`}>
-                  <input type="checkbox" checked={checked} onChange={() => toggle(service.uuid)} className="h-4 w-4 accent-primary" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{service.name}</span>
-                    <span className="block text-[11px] text-neutral-400">
-                      {service.category} · {service.duration_minutes ?? 60} min
-                    </span>
-                  </span>
-                  <span className="text-sm font-semibold text-primary-text">{formatMoney(service.effective_price, currency)}</span>
-                </label>
-              )
-            })}
+            {groups.length === 0 && <p className="px-2.5 py-6 text-center text-sm text-neutral-400">Nothing matches “{search}”.</p>}
+            {groups.map((group) => (
+              <div key={group.key} className="space-y-1">
+                <p className="sticky top-0 z-10 bg-white/95 px-2.5 pb-1 pt-2 text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-400 backdrop-blur">
+                  {group.title}
+                </p>
+                {group.items.map((service) => {
+                  const checked = form.services.includes(service.uuid)
+                  return (
+                    <label key={service.uuid} className={`flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 ${checked ? 'bg-primary-tint' : 'hover:bg-neutral-50'}`}>
+                      <input type="checkbox" checked={checked} onChange={() => toggle(service.uuid)} className="h-4 w-4 accent-primary" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{service.name}</span>
+                        <span className="block text-[11px] text-neutral-400">
+                          {service.category} · {service.duration_minutes ?? 60} min
+                        </span>
+                      </span>
+                      <span className="text-sm font-semibold text-primary-text">{formatMoney(service.effective_price, currency)}</span>
+                    </label>
+                  )
+                })}
+              </div>
+            ))}
           </div>
         </div>
       </div>

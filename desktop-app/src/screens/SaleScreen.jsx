@@ -13,7 +13,9 @@ import { ErrorBanner, Spinner } from '../components/ui/Feedback'
 const freshPayment = { method: 'cash', tendered: '', reference: '' }
 
 /**
- * Ring up a sale: menu on the left, the bill on the right. Charging posts
+ * Ring up a sale: menu on the left, the bill on the right. The menu is the
+ * branch's services only — packages live on their own Deals & Packages
+ * screen (anything added there still lands on this bill). Charging posts
  * the cart to /pos/checkout — the server completes a booking per service
  * (for staff/service reports), issues the invoice under this branch's
  * numbering and records the payment — then the receipt prints from the
@@ -21,7 +23,7 @@ const freshPayment = { method: 'cash', tendered: '', reference: '' }
  */
 export function SaleScreen({ prefs, onSaleCompleted }) {
   const cart = useCart()
-  const { services, deals, isLoading, error, reload } = useCatalog()
+  const { services, isLoading, error, reload } = useCatalog()
   const { settings } = useSession()
   const [payment, setPayment] = useState(freshPayment)
   const [isCharging, setIsCharging] = useState(false)
@@ -29,7 +31,6 @@ export function SaleScreen({ prefs, onSaleCompleted }) {
   const [completed, setCompleted] = useState(null) // { invoice, tendered }
 
   const selectedUuids = useMemo(() => new Set(cart.lines.filter((l) => l.serviceUuid).map((l) => l.serviceUuid)), [cart.lines])
-  const menu = useMemo(() => [...services, ...deals], [services, deals])
 
   const charge = async () => {
     setChargeError(null)
@@ -72,7 +73,7 @@ export function SaleScreen({ prefs, onSaleCompleted }) {
           ) : isLoading ? (
             <Spinner label="Loading the menu…" />
           ) : (
-            <MenuGrid services={menu} selectedUuids={selectedUuids} onToggle={cart.toggleService} currency={settings?.currency ?? 'PKR'} />
+            <MenuGrid services={services} selectedUuids={selectedUuids} onToggle={cart.toggleService} currency={settings?.currency ?? 'PKR'} />
           )}
         </div>
       </div>
