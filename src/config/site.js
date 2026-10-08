@@ -22,9 +22,9 @@ export const SITE_CONFIG = {
   contact: {
     phone: '',
     email: 'trendingnailbarbylaybs@gmail.com',
-    address: 'Pakistan',
+    address: 'Shop No. 5-A, First Floor, Mall One, 94-D1, Gulberg III, Lahore',
     addressCountry: 'PK',
-    hours: 'Open daily — see branch hours',
+    hours: 'Open daily · 11 AM – 11 PM',
     // Digits only, no punctuation — required format for wa.me links.
     // Empty until the salon shares its WhatsApp number (or sets a phone in
     // admin -> Website Settings, which takes precedence).

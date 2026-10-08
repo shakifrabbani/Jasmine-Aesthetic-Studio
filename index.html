@@ -70,9 +70,10 @@
       rel="stylesheet"
     />
 
-    <!-- Organisation-level structured data. Branch addresses/phones live in
-         the database (admin -> Branches), so no street address is hardcoded
-         here; Google reads each branch from the rendered Branches section. -->
+    <!-- Organisation-level structured data: the flagship salon (Mall One,
+         Lahore), its hours and social profiles. Other branches' addresses and
+         phones live in the database (admin -> Branches) and render in the
+         site's Branches section. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -86,8 +87,24 @@
         "currenciesAccepted": "PKR",
         "address": {
           "@type": "PostalAddress",
+          "streetAddress": "Shop No. 5-A, First Floor, Mall One, 94-D1, Gulberg III",
+          "addressLocality": "Lahore",
+          "addressRegion": "Punjab",
           "addressCountry": "PK"
-        }
+        },
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+            "opens": "11:00",
+            "closes": "23:00"
+          }
+        ],
+        "sameAs": [
+          "https://www.instagram.com/trendingnailbarbylaybs/",
+          "https://www.facebook.com/people/Trending-Nail-Bar/61578178162861/",
+          "https://www.tiktok.com/@trendingnailbarbylaybs"
+        ]
       }
     </script>
   </head>

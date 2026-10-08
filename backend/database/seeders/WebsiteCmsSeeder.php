@@ -118,27 +118,28 @@ class WebsiteCmsSeeder extends Seeder
             'currency' => 'PKR',
             'timezone' => 'Asia/Karachi',
             'language' => 'en',
-            // Salon-wide contact shown on the site; each branch's own phone
-            // and address live on its Branch record (admin -> Branches).
+            // Salon-wide contact shown on the site (the flagship at Mall One,
+            // Lahore); each branch's own phone and address live on its Branch
+            // record (admin -> Branches).
             'phone' => null,
             'email' => 'trendingnailbarbylaybs@gmail.com',
-            'address' => null,
-            // Default opening hours for every branch that doesn't set its own.
+            'address' => 'Shop No. 5-A, First Floor, Mall One, 94-D1, Gulberg III, Lahore',
+            // Default opening hours for every branch that doesn't set its own —
+            // the salon's: every day, 11 AM to 11 PM.
             'business_hours' => [
-                'monday' => ['open' => '11:00', 'close' => '21:00', 'closed' => false],
-                'tuesday' => ['open' => '11:00', 'close' => '21:00', 'closed' => false],
-                'wednesday' => ['open' => '11:00', 'close' => '21:00', 'closed' => false],
-                'thursday' => ['open' => '11:00', 'close' => '21:00', 'closed' => false],
-                'friday' => ['open' => '11:00', 'close' => '21:00', 'closed' => false],
-                'saturday' => ['open' => '11:00', 'close' => '21:00', 'closed' => false],
-                'sunday' => ['open' => '12:00', 'close' => '20:00', 'closed' => false],
+                'monday' => ['open' => '11:00', 'close' => '23:00', 'closed' => false],
+                'tuesday' => ['open' => '11:00', 'close' => '23:00', 'closed' => false],
+                'wednesday' => ['open' => '11:00', 'close' => '23:00', 'closed' => false],
+                'thursday' => ['open' => '11:00', 'close' => '23:00', 'closed' => false],
+                'friday' => ['open' => '11:00', 'close' => '23:00', 'closed' => false],
+                'saturday' => ['open' => '11:00', 'close' => '23:00', 'closed' => false],
+                'sunday' => ['open' => '11:00', 'close' => '23:00', 'closed' => false],
             ],
-            // Fill in the real profiles from admin -> Website Settings.
             'social_media' => [
-                'facebook' => null,
-                'instagram' => null,
+                'facebook' => 'https://www.facebook.com/people/Trending-Nail-Bar/61578178162861/',
+                'instagram' => 'https://www.instagram.com/trendingnailbarbylaybs/',
                 'twitter' => null,
-                'tiktok' => null,
+                'tiktok' => 'https://www.tiktok.com/@trendingnailbarbylaybs',
             ],
             'google_maps_embed' => null,
             'booking_settings' => [

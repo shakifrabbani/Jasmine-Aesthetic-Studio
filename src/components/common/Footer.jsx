@@ -1,14 +1,11 @@
-import { ThumbsUp, Camera, Send, Music2, MapPin, Phone, Mail, Clock } from 'lucide-react'
+import { MapPin, Phone, Mail, Clock } from 'lucide-react'
 import { FooterShell, Logo } from '@/components/ui'
 import { SITE_CONFIG } from '@/config/site'
 import { ROUTES } from '@/constants/routes'
 import { useFooterContent, usePublicBranches, useWebsiteSettings } from '@/hooks/usePublicContent'
 import { getTodayHoursLabel } from '@/utils/businessHours'
+import { socialLinksFrom } from '@/utils/social'
 
-// lucide-react ships no brand/logo icons (dropped for trademark reasons) —
-// these are generic stand-ins, still driven by the real links in settings.
-const SOCIAL_ICONS = { facebook: ThumbsUp, instagram: Camera, twitter: Send, tiktok: Music2 }
-const SOCIAL_LABELS = { facebook: 'Facebook', instagram: 'Instagram', twitter: 'Twitter', tiktok: 'TikTok' }
 
 const FALLBACK_QUICK_LINKS = [
   { label: 'Home', to: ROUTES.HOME },
@@ -42,17 +39,7 @@ export function Footer() {
     ? footer.services_links.map((link) => ({ label: link.label, to: link.url }))
     : []
 
-  const socialEntries = Object.entries(footer?.social_media ?? {}).filter(([, url]) => url)
-  const socialLinks = socialEntries.map(([platform, url]) => ({
-    label: SOCIAL_LABELS[platform] ?? platform,
-    // The admin form (WebsiteSettingsPage.jsx) only hints "https://…" as a
-    // placeholder — it doesn't enforce it, so a handle typed without a
-    // protocol (e.g. "instagram.com/trendingnailbar" or just "trendingnailbar") would otherwise
-    // render as a relative <a href>, silently 404ing on this site itself
-    // instead of leaving it.
-    href: /^https?:\/\//i.test(url) ? url : `https://${url}`,
-    icon: SOCIAL_ICONS[platform] ?? Send,
-  }))
+  const socialLinks = socialLinksFrom(footer?.social_media)
 
   // Multi-branch: with no single salon-wide address set, list the branches
   // themselves (each one's full details live in the Contact section).

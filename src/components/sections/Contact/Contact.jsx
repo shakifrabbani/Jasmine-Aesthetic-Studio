@@ -6,6 +6,7 @@ import { ContactInfo } from './ContactInfo'
 import { ContactMap } from './ContactMap'
 import { BranchCard } from './BranchCard'
 import { branchMapQuery } from '@/utils/branches'
+import { socialLinksFrom } from '@/utils/social'
 import { fadeInUp, staggerContainer } from '@/animations/variants'
 import { useHomeContent } from '@/providers/HomeContentContext'
 import { usePublicBranches } from '@/hooks/usePublicContent'
@@ -31,6 +32,7 @@ export function Contact() {
   const active = list.find((branch) => branch.uuid === activeUuid) ?? list[0] ?? null
   const email = settings?.email || SITE_CONFIG.contact.email
   const whatsappDigits = (settings?.phone || SITE_CONFIG.contact.whatsapp || '').replace(/[^\d]/g, '')
+  const social = socialLinksFrom(settings?.social_media)
 
   return (
     <section id="contact" className="bg-background scroll-mt-24 py-24">
@@ -89,11 +91,38 @@ export function Contact() {
                 </a>
               )}
             </div>
+
+            {social.length > 0 && (
+              <div className="rounded-2xl border border-neutral-200 bg-white p-5">
+                <p className="text-primary-text text-xs font-semibold tracking-[0.2em] uppercase">Follow us</p>
+                <p className="mt-1 text-sm text-neutral-500">Fresh sets, offers and behind-the-scenes — every week.</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {social.map(({ platform, label, href, icon: Icon, handle }) => (
+                    <a
+                      key={platform}
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${label}${handle ? ` ${handle}` : ''} (opens in a new tab)`}
+                      className="group hover:border-primary hover:bg-primary inline-flex items-center gap-2 rounded-full border border-neutral-200 px-4 py-2 text-sm font-medium text-black transition-colors hover:text-white"
+                    >
+                      <Icon size={17} className="text-primary-text transition-colors group-hover:text-white" />
+                      {label}
+                      {handle && <span className="text-neutral-500 transition-colors group-hover:text-white/80">{handle}</span>}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
           </motion.div>
 
           <motion.div variants={fadeInUp} className="min-h-80">
             <ContactMap
-              address={active ? branchMapQuery(active) : settings?.address || SITE_CONFIG.contact.address}
+              address={
+                active
+                  ? branchMapQuery(active, settings?.address || SITE_CONFIG.contact.address)
+                  : settings?.address || SITE_CONFIG.contact.address
+              }
               title={active ? `Trending Nail Bar — ${active.name}` : undefined}
             />
           </motion.div>
