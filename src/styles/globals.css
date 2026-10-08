@@ -187,3 +187,127 @@
     display: none;
   }
 }
+
+/* ---- Home hero ---------------------------------------------------------------
+   Slow, ambient motion around the campaign artwork. The progress bar's
+   animation is load-bearing: its animationend advances the carousel, and
+   pausing it (hover / keyboard focus) pauses the carousel. */
+@keyframes hero-progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes hero-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hero-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes hero-bob {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(6px, -14px);
+  }
+}
+
+@keyframes hero-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.7) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(20deg);
+  }
+}
+
+@keyframes hero-ping {
+  0% {
+    box-shadow: 0 0 0 0 rgb(230 0 126 / 0.6);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgb(230 0 126 / 0);
+  }
+}
+
+.hero-progress {
+  animation-name: hero-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.hero-orbit {
+  animation: hero-spin 60s linear infinite;
+}
+
+.hero-float {
+  animation: hero-float 6s ease-in-out infinite;
+}
+
+.hero-float-delayed {
+  animation: hero-float 7s ease-in-out -3s infinite;
+}
+
+.hero-bob {
+  animation: hero-bob 8s ease-in-out infinite;
+}
+
+.hero-bob-slow {
+  animation: hero-bob 11s ease-in-out -4s infinite reverse;
+}
+
+.hero-twinkle {
+  animation: hero-twinkle 3.6s ease-in-out infinite;
+}
+
+.hero-twinkle-delayed {
+  animation: hero-twinkle 4.4s ease-in-out -2s infinite;
+}
+
+.hero-ping {
+  animation: hero-ping 1.8s ease-out infinite;
+}
+
+/* Dark theme: feather the artwork's edges so its own berry backdrop melts
+   into the section instead of sitting there as a square. */
+[data-theme='dark'] .hero-art {
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 10%, #000 90%, transparent),
+    linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, #000 10%, #000 90%, transparent),
+    linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent);
+  mask-composite: intersect;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-orbit,
+  .hero-float,
+  .hero-float-delayed,
+  .hero-bob,
+  .hero-bob-slow,
+  .hero-twinkle,
+  .hero-twinkle-delayed,
+  .hero-ping {
+    animation: none;
+  }
+}
