@@ -21,6 +21,19 @@ final class Brand
         return is_string($name) && $name !== '' ? $name : (string) config('app.name');
     }
 
+    /**
+     * The salon's logo as a data URI, for PDFs: dompdf renders it without
+     * remote fetching or filesystem chroot rules. Null if the file is missing.
+     */
+    public static function logoDataUri(): ?string
+    {
+        // JPEG on white: dompdf embeds it as-is (~17 KB), where a transparent
+        // PNG gets re-encoded uncompressed and bloats every PDF to ~900 KB.
+        $path = resource_path('brand/logo.jpg');
+
+        return is_file($path) ? 'data:image/jpeg;base64,'.base64_encode((string) file_get_contents($path)) : null;
+    }
+
     /** "Trending Nail Bar by Layb's — Gulberg Branch", or just the salon name. */
     public static function withBranch(?Branch $branch): string
     {

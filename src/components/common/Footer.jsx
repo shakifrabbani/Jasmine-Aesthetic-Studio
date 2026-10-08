@@ -73,9 +73,7 @@ export function Footer() {
 
   return (
     <FooterShell
-      // The lockup always uses the short name — the CMS salon name already
-      // ends in "by Layb's", which the tagline line repeats.
-      logo={<Logo name={SITE_CONFIG.name} tagline={SITE_CONFIG.logoTagline} />}
+      logo={<Logo className="h-28 w-28" />}
       description={SITE_CONFIG.description}
       socialLinks={socialLinks}
       quickLinks={quickLinks}

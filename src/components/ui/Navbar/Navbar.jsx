@@ -47,7 +47,7 @@ export function Navbar({
         className,
       )}
     >
-      <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-6 px-6 py-4 xl:px-20">
+      <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-6 px-6 py-2 xl:px-20">
         <div className={cn('text-lg font-semibold tracking-wide', isTransparent && 'text-black dark:text-white')}>
           {brand}
         </div>

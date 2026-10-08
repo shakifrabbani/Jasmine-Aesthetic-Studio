@@ -1,41 +1,41 @@
+import logo from '@/assets/brand/logo.svg'
+import logoOnDark from '@/assets/brand/logo-on-dark.svg'
 import { cn } from '@/utils/cn'
 
+const BRAND = "Trending Nail Bar by Layb's"
+
 /**
- * Trending Nail Bar's mark — an almond nail on a magenta tile. Same artwork
- * as public/favicon.svg (and the website's / POS app's copies), inlined so it
- * scales crisply and needs no extra request.
+ * The salon's logo — the client's artwork traced to SVG (same files as the
+ * website and POS app). Its black lettering turns white on `surface="dark"`
+ * (the sidebar); the default suits white and blush surfaces.
  */
-export function BrandMark({ className, title = "Trending Nail Bar by Layb's" }) {
+export function BrandLogo({ surface = 'light', className }) {
   return (
-    <svg viewBox="0 0 64 64" role="img" aria-label={title} className={cn('h-9 w-9 shrink-0', className)}>
-      <rect width="64" height="64" rx="16" fill="#E6007E" />
-      <path d="M32 9c8.3 0 13.5 7.2 13.5 17.5V45a9 9 0 0 1-9 9h-9a9 9 0 0 1-9-9V26.5C18.5 16.2 23.7 9 32 9z" fill="#FFFFFF" />
-      <path d="M25.5 25c.6-5.2 3-8.6 6.5-9.6" fill="none" stroke="#FBCFE6" strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M18.5 41h27v4a9 9 0 0 1-9 9h-9a9 9 0 0 1-9-9z" fill="#FEDEF3" />
-    </svg>
+    <img
+      src={surface === 'dark' ? logoOnDark : logo}
+      alt={BRAND}
+      width="1080"
+      height="1080"
+      draggable="false"
+      className={cn('h-10 w-10 shrink-0 select-none', className)}
+    />
   )
 }
 
 /**
- * "Trending Nail Bar / by Layb's" lockup. `tone="light"` for dark surfaces
- * (the sidebar), `tone="dark"` for white ones (login card).
+ * Logo plus a short label beside it ("Admin Panel"). The logo already
+ * carries the salon's name, so the label only says where you are.
  */
-export function BrandWordmark({ tone = 'dark', compact = false, className }) {
-  const isLight = tone === 'light'
+export function BrandWordmark({ surface = 'light', label = 'Admin Panel', className }) {
+  const onDark = surface === 'dark'
 
   return (
     <span className={cn('flex min-w-0 items-center gap-3', className)}>
-      <BrandMark />
-      {!compact && (
-        <span className="min-w-0 leading-tight">
-          <span className={cn('block truncate font-display text-lg font-semibold', isLight ? 'text-white' : 'text-gray-900')}>
-            Trending <span className="text-primary">Nail Bar</span>
-          </span>
-          <span className={cn('block text-[11px] uppercase tracking-[0.22em]', isLight ? 'text-white/60' : 'text-gray-500')}>
-            by Layb&apos;s
-          </span>
-        </span>
-      )}
+      <BrandLogo surface={surface} className="h-12 w-12" />
+      <span className="min-w-0 leading-tight">
+        <span className={cn('block truncate font-display text-base font-semibold', onDark ? 'text-white' : 'text-gray-900')}>{label}</span>
+        <span className={cn('block text-[10px] uppercase tracking-[0.22em]', onDark ? 'text-white/55' : 'text-gray-500')}>Trending Nail Bar</span>
+      </span>
     </span>
   )
 }

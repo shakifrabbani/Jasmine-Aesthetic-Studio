@@ -7,6 +7,7 @@
         body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1f2937; }
         .header { display: flex; justify-content: space-between; margin-bottom: 24px; }
         h1 { font-size: 20px; color: #e6007e; margin: 0 0 4px; }
+        .logo { width: 78px; height: 78px; margin-bottom: 6px; }
         .muted { color: #6b7280; }
         table { width: 100%; border-collapse: collapse; margin-top: 16px; }
         th, td { padding: 8px; text-align: left; border-bottom: 1px solid #e5e7eb; }
@@ -21,6 +22,10 @@
 <body>
     <div class="header">
         <div>
+            @php($logo = \App\Support\Brand::logoDataUri())
+            @if($logo)
+                <img src="{{ $logo }}" alt="" class="logo">
+            @endif
             <h1>{{ \App\Support\Brand::name() }}</h1>
             @if($invoice->branch)
                 <p class="muted">{{ $invoice->branch->name }}@if(\App\Support\Brand::branchLocation($invoice->branch)) · {{ \App\Support\Brand::branchLocation($invoice->branch) }}@endif</p>

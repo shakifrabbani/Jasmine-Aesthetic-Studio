@@ -13,7 +13,6 @@
 export const SITE_CONFIG = {
   name: 'Trending Nail Bar',
   fullName: "Trending Nail Bar by Layb's",
-  logoTagline: "by Layb's",
   tagline: 'Nails that start conversations.',
   description:
     "Trending Nail Bar by Layb's — manicures, pedicures, gel, acrylic extensions and hand-painted nail art across our branches in Pakistan. Book online in a minute.",

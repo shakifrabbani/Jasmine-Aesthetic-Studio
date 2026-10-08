@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Navbar, Button, Logo } from '@/components/ui'
 import { ROUTES } from '@/constants/routes'
 import { SITE_CONFIG } from '@/config/site'
@@ -32,7 +33,11 @@ export function Header() {
 
   return (
     <Navbar
-      brand={<Logo name={SITE_CONFIG.name} tagline={SITE_CONFIG.logoTagline} />}
+      brand={
+        <Link to={ROUTES.HOME} aria-label={`${SITE_CONFIG.fullName} — home`} className="block">
+          <Logo className="h-12 w-12 md:h-16 md:w-16" />
+        </Link>
+      }
       links={NAV_LINKS}
       transparentOnTop={isHome}
       search={{ data: SEARCH_DATA, placeholder: 'Search services…' }}

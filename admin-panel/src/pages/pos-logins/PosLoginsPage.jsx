@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, KeyRound, MonitorSmartphone, Pencil, Plus, Power, Trash2 } from 'lucide-react'
+import { Download, KeyRound, Pencil, Plus, Power, Trash2 } from 'lucide-react'
 import { Button, Card, Table, Badge, Select, SearchBar, Pagination, SkeletonTable, EmptyState, Modal } from '@/components/ui'
+import { BrandLogo } from '@/components/brand/BrandMark'
 import { UserFormDrawer } from '@/components/users/UserFormDrawer'
 import { ResetPasswordModal } from '@/components/users/ResetPasswordModal'
 import { BranchBadge } from '@/components/branches/BranchBadge'
@@ -25,8 +26,9 @@ function PosAppCard({ isSuperAdmin }) {
     <Card>
       <Card.Body className="flex flex-col gap-5 lg:flex-row lg:items-center">
         <div className="flex items-start gap-4 lg:flex-1">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-tint text-primary">
-            <MonitorSmartphone size={24} />
+          {/* The app's own icon — the same logo badge the installer and taskbar show. */}
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-primary/15 bg-white shadow-sm">
+            <BrandLogo className="h-12 w-12" />
           </span>
           <div className="min-w-0">
             <p className="text-base font-semibold text-gray-900">Trending Nail Bar POS — desktop app</p>

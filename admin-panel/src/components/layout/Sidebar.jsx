@@ -3,7 +3,7 @@ import { useSelector, useDispatch } from 'react-redux'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { closeMobileSidebar } from '@/features/ui/uiSlice'
-import { BrandMark, BrandWordmark } from '@/components/brand/BrandMark'
+import { BrandLogo, BrandWordmark } from '@/components/brand/BrandMark'
 import { cn } from '@/utils/cn'
 
 /**
@@ -63,7 +63,7 @@ export function Sidebar({ sections }) {
         )}
       >
         <div className={cn('flex h-16 shrink-0 items-center', collapsed ? 'justify-center' : 'px-5')}>
-          {collapsed ? <BrandMark /> : <BrandWordmark tone="light" />}
+          {collapsed ? <BrandLogo surface="dark" className="h-12 w-12" /> : <BrandWordmark surface="dark" />}
         </div>
         {/* Own scroll region — without this, a nav list taller than the
             viewport stretches this whole <aside> past 100vh, and since it's a
@@ -94,7 +94,7 @@ export function Sidebar({ sections }) {
               className="absolute left-0 top-0 flex h-full w-64 flex-col bg-sidebar text-white"
             >
               <div className="flex h-16 shrink-0 items-center justify-between px-5">
-                <BrandWordmark tone="light" />
+                <BrandWordmark surface="dark" />
                 <button
                   type="button"
                   onClick={() => dispatch(closeMobileSidebar())}

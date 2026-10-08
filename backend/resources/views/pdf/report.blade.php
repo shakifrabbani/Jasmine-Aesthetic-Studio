@@ -6,6 +6,7 @@
     <style>
         body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #1f2937; }
         h1 { font-size: 18px; color: #e6007e; margin: 0 0 4px; }
+        .logo { width: 60px; height: 60px; margin-bottom: 4px; }
         .muted { color: #6b7280; margin: 0 0 16px; }
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid #e5e7eb; }
@@ -14,6 +15,10 @@
     </style>
 </head>
 <body>
+    @php($logo = \App\Support\Brand::logoDataUri())
+    @if($logo)
+        <img src="{{ $logo }}" alt="" class="logo">
+    @endif
     <h1>{{ \App\Support\Brand::name() }}</h1>
     {{-- Reports are branch-scoped like everything else: say which branch(es) this covers. --}}
     <p class="muted">{{ $title }} — {{ app(\App\Support\BranchContext::class)->branch()?->name ?? 'All branches' }} — generated {{ now()->format('d M Y, H:i') }}</p>

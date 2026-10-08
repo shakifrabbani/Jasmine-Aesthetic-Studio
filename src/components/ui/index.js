@@ -3,7 +3,7 @@ export { Heading, Text } from './Typography'
 export { Container } from './Container'
 export { Grid } from './Grid'
 export { Slider, SLIDER_4UP_ITEM_CLASS } from './Slider'
-export { Logo, BrandMark } from './Logo'
+export { Logo } from './Logo'
 export { SectionHeader } from './SectionHeader'
 export { IconBadge } from './IconBadge'
 

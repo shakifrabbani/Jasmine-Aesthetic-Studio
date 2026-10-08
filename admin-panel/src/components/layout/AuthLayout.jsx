@@ -1,4 +1,4 @@
-import { BrandWordmark } from '@/components/brand/BrandMark'
+import { BrandLogo } from '@/components/brand/BrandMark'
 
 export function AuthLayout({ title, subtitle, children, footer }) {
   return (
@@ -8,8 +8,8 @@ export function AuthLayout({ title, subtitle, children, footer }) {
       <div aria-hidden className="pointer-events-none absolute -bottom-32 -right-20 h-80 w-80 rounded-full bg-primary/20 blur-3xl" />
 
       <div className="relative w-full max-w-sm">
-        <div className="mb-6 flex justify-center">
-          <BrandWordmark />
+        <div className="mb-5 flex justify-center">
+          <BrandLogo className="h-36 w-36 drop-shadow-[0_10px_24px_rgba(230,0,126,0.18)]" />
         </div>
         <div className="rounded-2xl border border-primary/10 bg-white p-6 shadow-xl shadow-primary/10 sm:p-8">
           <h1 className="font-display text-2xl font-semibold text-gray-900">{title}</h1>
