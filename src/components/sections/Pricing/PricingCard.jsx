@@ -7,16 +7,25 @@ import { formatCurrency } from '@/utils/currency'
 
 const PERIOD_LABEL = { monthly: 'month', quarterly: 'quarter', yearly: 'year', one_time: '' }
 
+/** Off-site links (WhatsApp, a call, email) need a plain <a>; site paths stay router links. */
+const isExternal = (url) => /^(https?:|tel:|mailto:)/i.test(url)
+
 /**
  * Luxury pricing/comparison card. The `featured` plan gets a gold border,
  * a "Most Popular" badge, and a filled CTA; others stay understated so the
  * featured plan reads as the recommended choice at a glance.
- * @param {{uuid:string, name:string, price:number, billing_period:string, short_description?:string, is_popular:boolean, features:string[]}} plan
+ * The badge and button text/link come from the plan (admin → Pricing Plans),
+ * falling back to "Most Popular" / "Choose Plan" → the contact section.
+ * @param {{uuid:string, name:string, price:number, billing_period:string, short_description?:string, is_popular:boolean, features:string[], badge_text?:string, cta_text?:string, cta_url?:string}} plan
  * @param {string} [currency] ISO 4217 code
  */
 export const PricingCard = memo(function PricingCard({ plan, currency }) {
   const { name, price, billing_period: billingPeriod, short_description: description, is_popular: featured, features = [] } = plan
   const period = PERIOD_LABEL[billingPeriod]
+  const ctaUrl = plan.cta_url || '/#contact'
+  const ctaLink = isExternal(ctaUrl)
+    ? { href: ctaUrl, target: '_blank', rel: 'noopener noreferrer' }
+    : { to: ctaUrl }
 
   return (
     <motion.div
@@ -32,7 +41,7 @@ export const PricingCard = memo(function PricingCard({ plan, currency }) {
       {featured && (
         <span className="bg-primary absolute -top-4 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold text-white">
           <Crown size={14} />
-          Most Popular
+          {plan.badge_text || 'Most Popular'}
         </span>
       )}
 
@@ -54,12 +63,12 @@ export const PricingCard = memo(function PricingCard({ plan, currency }) {
       </ul>
 
       <Button
-        to="/#contact"
+        {...ctaLink}
         variant={featured ? 'primary' : 'secondary'}
         size="md"
         className="mt-8 w-full tracking-wide uppercase"
       >
-        Choose Plan
+        {plan.cta_text || 'Choose Plan'}
       </Button>
     </motion.div>
   )

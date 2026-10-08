@@ -9,7 +9,7 @@ use Illuminate\Database\Seeder;
  *
  * Always seeds what a live salon needs to start: the Super Admin login, the
  * branches with their Branch Admin (POS) logins, the shared nail-service
- * menu and deals, and the website's CMS content. Configure the real values
+ * menu and deals, the membership plans, and the website's CMS content. Configure the real values
  * first via the SEED_* variables in .env (see .env.production.example).
  *
  * Demo data (staff, customers, a year of bookings and sales per branch,
@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
             BranchSeeder::class,
             PriceGuideServicesSeeder::class,
             DealsPackagesSeeder::class,
+            MembershipPlansSeeder::class,
         ]);
 
         if (filter_var(env('SEED_DEMO_DATA', false), FILTER_VALIDATE_BOOLEAN)) {

@@ -26,13 +26,9 @@ class ContentMarketingSeeder extends Seeder
         Offer::query()->forceDelete();
         PricingPlan::query()->forceDelete();
 
-        $plans = PricingPlan::factory()->count(3)->sequence(
-            ['name' => 'Starter Plan', 'price' => 4999, 'display_order' => 0],
-            ['name' => 'Professional Plan', 'price' => 14999, 'display_order' => 1],
-            ['name' => 'Elite Plan', 'price' => 29999, 'display_order' => 2],
-        )->create();
-        // One clear "most popular" plan, like a real pricing page.
-        $plans[1]->update(['is_popular' => true, 'badge_text' => 'Most Popular', 'is_featured' => true]);
+        // The real membership plans (the truncate above cleared them), plus a
+        // couple of drafts so the admin list shows the draft state.
+        $this->call(MembershipPlansSeeder::class);
         PricingPlan::factory()->draft()->count(2)->create();
 
         Offer::factory()->count(3)->create(['is_featured' => true]);
