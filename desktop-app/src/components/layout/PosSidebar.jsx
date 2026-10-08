@@ -1,8 +1,9 @@
-import { CalendarClock, LogOut, Settings, ShoppingBag, Sparkles } from 'lucide-react'
+import { CalendarClock, LogOut, MonitorPlay, Settings, ShoppingBag, Sparkles } from 'lucide-react'
 import { useSession } from '../../providers/SessionContext'
 import { useCart } from '../../providers/CartContext'
-import { BrandMark } from '../brand/BrandMark'
+import { BrandLogo } from '../brand/BrandMark'
 import { initials } from '../../lib/format'
+import { isDesktop } from '../../lib/platform'
 
 // The till does three things — sell services, sell deals & packages, and run
 // the day's appointments. Sales history, invoices, expenses, the team and the
@@ -17,9 +18,11 @@ export const NAV = [
  * The till's left rail: brand + which branch this till is, the three
  * screens, and the account card (till settings, sign out). The cart count
  * rides on "Services" so a half-built bill is never forgotten while
- * checking an appointment.
+ * checking an appointment. Tapping the logo turns the screen to the client
+ * (the screensaver) — e.g. to show deals while they wait — without waiting
+ * for the idle timer; the bill underneath is kept.
  */
-export function PosSidebar({ active, onNavigate, onOpenSettings }) {
+export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScreen }) {
   const { branch, user, logout } = useSession()
   const { lines } = useCart()
 
@@ -27,12 +30,21 @@ export function PosSidebar({ active, onNavigate, onOpenSettings }) {
     <nav className="flex h-full w-64 shrink-0 flex-col bg-sidebar text-white">
       <div className="px-5 pb-4 pt-6">
         <div className="flex items-center gap-3">
-          <BrandMark />
+          <button
+            type="button"
+            onClick={onShowClientScreen}
+            aria-label="Show the client screen"
+            title="Show the client screen"
+            className="group relative shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <BrandLogo surface="dark" className="h-16 w-16 transition-transform duration-200 group-hover:scale-105 group-active:scale-95" />
+            <span className="absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-white shadow-lg ring-2 ring-sidebar">
+              <MonitorPlay size={12} />
+            </span>
+          </button>
           <div className="min-w-0 leading-tight">
-            <p className="truncate font-display text-lg font-semibold">
-              Trending <span className="text-primary">Nail Bar</span>
-            </p>
-            <p className="text-[10px] uppercase tracking-[0.24em] text-white/50">Branch POS</p>
+            <p className="truncate font-display text-lg font-semibold">Branch POS</p>
+            <p className="text-[10px] uppercase tracking-[0.24em] text-white/50">Trending Nail Bar</p>
           </div>
         </div>
 
@@ -41,6 +53,12 @@ export function PosSidebar({ active, onNavigate, onOpenSettings }) {
           <p className="mt-0.5 truncate font-semibold">{branch?.name}</p>
           <p className="truncate text-xs text-white/55">{[branch?.code, branch?.city].filter(Boolean).join(' · ')}</p>
         </div>
+
+        {!isDesktop && (
+          <p className="mt-3 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-[11px] leading-snug text-primary-soft">
+            Browser preview — the installed Windows app works the same, and prints receipts straight to the till printer.
+          </p>
+        )}
       </div>
 
       <div className="scrollbar-hide flex-1 space-y-1 overflow-y-auto px-3">

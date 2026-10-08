@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Eye, EyeOff, Lock, Mail, MonitorSmartphone } from 'lucide-react'
 import { useSession } from '../providers/SessionContext'
 import { apiErrorMessage } from '../api/client'
-import { BrandMark } from '../components/brand/BrandMark'
+import { BrandBadge, BrandLogo } from '../components/brand/BrandMark'
 import { Button } from '../components/ui/Button'
 import { TextField } from '../components/ui/Field'
 
@@ -42,13 +42,7 @@ export function LoginScreen() {
         <div aria-hidden className="absolute -right-24 -top-24 h-96 w-96 rounded-full border-[28px] border-white/10" />
         <div aria-hidden className="absolute -bottom-40 -left-20 h-[28rem] w-[28rem] rounded-full bg-white/10 blur-2xl" />
 
-        <div className="relative flex items-center gap-3">
-          <BrandMark className="h-12 w-12 ring-2 ring-white/40 rounded-2xl" />
-          <div className="leading-tight">
-            <p className="font-display text-2xl font-semibold">Trending Nail Bar</p>
-            <p className="text-xs uppercase tracking-[0.3em] text-white/70">by Layb&apos;s</p>
-          </div>
-        </div>
+        <BrandBadge className="relative h-36 w-36 ring-8 ring-white/15" />
 
         <div className="relative">
           <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-widest">
@@ -62,7 +56,7 @@ export function LoginScreen() {
             <span className="text-brand-blush">one tap away.</span>
           </h1>
           <p className="mt-5 max-w-sm text-white/80">
-            Ring up services and deals, check out appointments, track the day&apos;s takings and your team&apos;s attendance — for your branch.
+            Ring up services and deals, and check clients in and out of their appointments — for your branch.
           </p>
         </div>
 
@@ -73,7 +67,7 @@ export function LoginScreen() {
       <div className="flex flex-1 items-center justify-center bg-background px-8">
         <form onSubmit={submit} className="w-full max-w-sm" noValidate>
           <div className="mb-8 lg:hidden">
-            <BrandMark className="h-12 w-12" />
+            <BrandLogo className="h-24 w-24" />
           </div>
           <h2 className="font-display text-3xl font-semibold text-neutral-900">Sign in to your branch</h2>
           <p className="mt-2 text-sm text-neutral-500">

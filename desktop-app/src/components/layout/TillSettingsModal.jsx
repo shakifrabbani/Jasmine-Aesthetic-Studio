@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react'
-import { LogOut, Printer, RefreshCw } from 'lucide-react'
+import { LogOut, MonitorPlay, Printer, RefreshCw } from 'lucide-react'
 import { useSession } from '../../providers/SessionContext'
 import { useCatalog } from '../../providers/CatalogContext'
 import { platform, isDesktop } from '../../lib/platform'
 import { env } from '../../config/env'
+import { DEFAULT_SCREENSAVER_MINUTES, SCREENSAVER_OPTIONS } from '../../lib/screensaver'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Feedback'
 import { Receipt } from '../receipt/Receipt'
 
 /**
- * The few things only this computer can set — its receipt printer and
- * auto-print — plus reloading the menu and signing out. Everything else
+ * The few things only this computer can set — its receipt printer,
+ * auto-print and screensaver delay — plus reloading the menu and signing out. Everything else
  * (sales history, invoices, expenses, team, branch details, POS logins) is
  * the Branch Admin's, in the web admin panel.
  */
-export function TillSettingsModal({ isOpen, onClose, prefs, onPrefsChange }) {
+export function TillSettingsModal({ isOpen, onClose, prefs, onPrefsChange, onPreviewScreensaver }) {
   const { branch, user, settings, logout } = useSession()
   const { reload: reloadCatalog } = useCatalog()
   const [printers, setPrinters] = useState([])
@@ -108,6 +109,33 @@ export function TillSettingsModal({ isOpen, onClose, prefs, onPrefsChange }) {
               Print a test receipt
             </Button>
             {testResult && <p className="mt-2 text-neutral-600">{testResult}</p>}
+          </section>
+
+          <section className="border-t border-neutral-100 pt-4">
+            <h3 className="mb-2 flex items-center gap-2 font-semibold">
+              <MonitorPlay size={16} className="text-primary" /> Screensaver
+            </h3>
+            <div className="flex items-center gap-2">
+              <select
+                value={prefs.screensaverMinutes ?? DEFAULT_SCREENSAVER_MINUTES}
+                onChange={(e) => update({ screensaverMinutes: Number(e.target.value) })}
+                aria-label="Screensaver delay"
+                className="h-11 min-w-0 flex-1 rounded-xl border border-neutral-200 bg-white px-3.5 text-sm focus:border-primary focus:outline-none"
+              >
+                {SCREENSAVER_OPTIONS.map(({ minutes, label }) => (
+                  <option key={minutes} value={minutes}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <Button variant="soft" icon={MonitorPlay} onClick={onPreviewScreensaver}>
+                Preview
+              </Button>
+            </div>
+            <p className="mt-2 text-xs text-neutral-500">
+              Shows the logo, the time and this branch&apos;s deals while the till is idle — or the lock-screen photo/video set in the admin
+              panel. The bill on screen is kept; tap to carry on.
+            </p>
           </section>
 
           <section className="flex items-center justify-between gap-3 border-t border-neutral-100 pt-4">

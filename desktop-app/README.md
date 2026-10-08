@@ -18,7 +18,9 @@ Three screens — the till sells and runs the day's appointments. Everything els
 | **Deals & Packages** | This branch's packages — tap one to add it to the bill. |
 | **Appointments** | The branch's day: confirm website requests, **check out** (extras, discount, payment → receipt), cancel, mark no-show; book phone/walk-in appointments (staff schedules enforced). |
 
-**Till settings** (gear icon on the account card): receipt printer, auto-print, test print, reload the menu, sign out. Left idle for 10 minutes the till shows the customer display (photo/video set in the admin panel); tap to return.
+**Till settings** (gear icon on the account card): receipt printer, auto-print, test print, screensaver delay (+ preview), reload the menu, sign out.
+
+**Screensaver**: left untouched for 15 minutes (5 / 10 / 15 / 30 / 60 min or never, per till), the till shows a branded screensaver — the logo, a clock and this branch's deals and featured services cycling as a spotlight — or the photo/video the Super Admin set as the POS Lock Screen. It's drawn over the till, so a half-built bill is still there; a tap, a key or a real mouse move wakes it. Everything drifts slowly, so nothing burns into the screen. Tap the **logo** in the sidebar to show this client screen straight away (e.g. while a client waits).
 
 Shortcuts: **F11** full screen · **Ctrl+Shift+Q** quit.
 

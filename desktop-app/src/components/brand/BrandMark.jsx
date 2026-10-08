@@ -1,28 +1,34 @@
+import logo from '../../assets/brand/logo.svg'
+import logoOnDark from '../../assets/brand/logo-on-dark.svg'
+
+const BRAND = "Trending Nail Bar by Layb's"
+
 /**
- * Trending Nail Bar's mark — an almond nail on a magenta tile. Same artwork
- * as the admin panel's and website's favicon.svg, inlined to scale crisply.
+ * The salon's logo — the client's artwork traced to SVG (same files as the
+ * website and admin panel). Its black lettering turns white on
+ * `surface="dark"` (sidebar, screensaver); the default suits light surfaces.
  */
-export function BrandMark({ className = 'h-10 w-10' }) {
+export function BrandLogo({ surface = 'light', className = 'h-12 w-12' }) {
   return (
-    <svg viewBox="0 0 64 64" role="img" aria-label="Trending Nail Bar by Layb's" className={`shrink-0 ${className}`}>
-      <rect width="64" height="64" rx="16" fill="#E6007E" />
-      <path d="M32 9c8.3 0 13.5 7.2 13.5 17.5V45a9 9 0 0 1-9 9h-9a9 9 0 0 1-9-9V26.5C18.5 16.2 23.7 9 32 9z" fill="#FFFFFF" />
-      <path d="M25.5 25c.6-5.2 3-8.6 6.5-9.6" fill="none" stroke="#FBCFE6" strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M18.5 41h27v4a9 9 0 0 1-9 9h-9a9 9 0 0 1-9-9z" fill="#FEDEF3" />
-    </svg>
+    <img
+      src={surface === 'dark' ? logoOnDark : logo}
+      alt={BRAND}
+      width="1080"
+      height="1080"
+      draggable="false"
+      className={`shrink-0 select-none ${className}`}
+    />
   )
 }
 
-export function BrandWordmark({ light = false }) {
+/**
+ * The logo on a white disc — for brand-pink surfaces, where the pink half of
+ * the artwork would otherwise disappear into the background.
+ */
+export function BrandBadge({ className = 'h-20 w-20' }) {
   return (
-    <span className="flex min-w-0 items-center gap-3">
-      <BrandMark />
-      <span className="min-w-0 leading-tight">
-        <span className={`block truncate font-display text-lg font-semibold ${light ? 'text-white' : 'text-neutral-900'}`}>
-          Trending <span className="text-primary">Nail Bar</span>
-        </span>
-        <span className={`block text-[10px] uppercase tracking-[0.24em] ${light ? 'text-white/55' : 'text-neutral-500'}`}>by Layb&apos;s</span>
-      </span>
+    <span className={`flex shrink-0 items-center justify-center rounded-full bg-white shadow-soft-lg ${className}`}>
+      <BrandLogo className="h-[86%] w-[86%]" />
     </span>
   )
 }

@@ -162,3 +162,152 @@
     font-size: 11px;
   }
 }
+
+/* ---- Screensaver -----------------------------------------------------------
+   Slow, continuous motion so nothing sits still long enough to burn into the
+   panel. Everything stops for people who ask the OS for reduced motion. */
+@keyframes ss-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ss-drift {
+  0% {
+    transform: translate(-1.6vw, -1.4vh);
+  }
+  50% {
+    transform: translate(1.2vw, 1.6vh);
+  }
+  100% {
+    transform: translate(1.8vw, -1vh);
+  }
+}
+
+@keyframes ss-blob {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(9vw, 7vh) scale(1.18);
+  }
+  100% {
+    transform: translate(-6vw, 3vh) scale(0.9);
+  }
+}
+
+@keyframes ss-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ss-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.035);
+  }
+}
+
+@keyframes ss-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+}
+
+@keyframes ss-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(2.4vh) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ss-ping {
+  0% {
+    box-shadow: 0 0 0 0 rgb(230 0 126 / 0.65);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgb(230 0 126 / 0);
+  }
+}
+
+@keyframes ss-kenburns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+
+.ss-root {
+  animation: ss-fade-in 0.7s ease-out both;
+}
+
+.ss-drift {
+  animation: ss-drift 80s ease-in-out infinite alternate;
+}
+
+.ss-blob-a {
+  animation: ss-blob 26s ease-in-out infinite alternate;
+}
+
+.ss-blob-b {
+  animation: ss-blob 34s ease-in-out -9s infinite alternate-reverse;
+}
+
+.ss-blob-c {
+  animation: ss-blob 30s ease-in-out -4s infinite alternate;
+}
+
+/* A thin ring with one pink arc sweeping round it — the logo's ring, at room scale. */
+.ss-orbit {
+  background: conic-gradient(from 0deg, transparent 0 62%, rgb(230 0 126 / 0.7) 82%, rgb(255 180 220 / 0.9) 86%, transparent 87% 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  animation: ss-spin 48s linear infinite;
+}
+
+.ss-breathe {
+  animation: ss-breathe 7s ease-in-out infinite;
+}
+
+.ss-twinkle {
+  opacity: 0;
+  animation: ss-twinkle 5s ease-in-out infinite;
+}
+
+.ss-card-in {
+  animation: ss-card-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.ss-ping {
+  animation: ss-ping 1.8s ease-out infinite;
+}
+
+.ss-kenburns {
+  animation: ss-kenburns 40s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ss-root,
+  .ss-root * {
+    animation: none !important;
+  }
+}

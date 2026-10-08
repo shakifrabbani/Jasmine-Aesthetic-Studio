@@ -90,8 +90,9 @@ function HomeScreenCard() {
       <Card.Body className="space-y-4">
         <h2 className="text-base font-semibold text-gray-900">POS Lock Screen</h2>
         <p className="text-xs text-gray-500">
-          The photo or video every branch&apos;s POS shows while it&apos;s locked or idle — e.g. your current promotion. Applies to all
-          branches. Leave empty for the branded welcome screen.
+          The photo or video every branch&apos;s POS shows as its screensaver when the till is idle (15 minutes by default, set per till)
+          — e.g. your current promotion. Applies to all branches. Leave empty for the built-in screensaver: logo, clock and the
+          branch&apos;s deals.
         </p>
 
         <div className="flex items-center gap-4">

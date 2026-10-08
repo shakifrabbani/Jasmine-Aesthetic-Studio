@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { SessionProvider } from './providers/SessionProvider'
 import { useSession } from './providers/SessionContext'
 import { CatalogProvider } from './providers/CatalogProvider'
@@ -7,16 +7,14 @@ import { platform } from './lib/platform'
 import { useIdle } from './hooks/useIdle'
 import { PosSidebar } from './components/layout/PosSidebar'
 import { Spinner } from './components/ui/Feedback'
-import { BrandMark } from './components/brand/BrandMark'
+import { BrandLogo } from './components/brand/BrandMark'
 import { LoginScreen } from './screens/LoginScreen'
 import { SaleScreen } from './screens/SaleScreen'
 import { DealsScreen } from './screens/DealsScreen'
 import { AppointmentsScreen } from './screens/AppointmentsScreen'
-import { DisplayScreen } from './screens/DisplayScreen'
 import { TillSettingsModal } from './components/layout/TillSettingsModal'
-
-/** Minutes of inactivity before the till switches to the customer display. */
-const IDLE_DISPLAY_MS = 10 * 60 * 1000
+import { Screensaver } from './components/screensaver/Screensaver'
+import { DEFAULT_SCREENSAVER_MINUTES } from './lib/screensaver'
 
 const SCREENS = {
   sale: SaleScreen,
@@ -34,18 +32,19 @@ function Till() {
   const { branch } = useSession()
   const [screen, setScreen] = useState('sale')
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [displayMode, setDisplayMode] = useState(false)
+  const [screensaver, setScreensaver] = useState(false)
   const [prefs, setPrefs] = useState({})
 
   useEffect(() => {
     platform.prefs.get().then((stored) => setPrefs(stored ?? {}))
   }, [])
 
-  // Left idle, the till shows the branded customer display (photo/video set
-  // in the admin panel) until someone taps it.
-  useIdle(IDLE_DISPLAY_MS, () => setDisplayMode(true), !displayMode)
-
-  if (displayMode) return <DisplayScreen onExit={() => setDisplayMode(false)} />
+  // Left untouched, the till shows its screensaver (0 = never). It's drawn
+  // over the till, never instead of it, so the cart and any open dialog are
+  // still there on wake.
+  const minutes = prefs.screensaverMinutes ?? DEFAULT_SCREENSAVER_MINUTES
+  useIdle(minutes * 60 * 1000, () => setScreensaver(true), !screensaver)
+  const wake = useCallback(() => setScreensaver(false), [])
 
   const Screen = SCREENS[screen] ?? SaleScreen
 
@@ -53,12 +52,27 @@ function Till() {
     <CatalogProvider key={branch?.uuid}>
       <CartProvider>
         <div className="flex h-full">
-          <PosSidebar active={screen} onNavigate={setScreen} onOpenSettings={() => setSettingsOpen(true)} />
+          <PosSidebar
+            active={screen}
+            onNavigate={setScreen}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onShowClientScreen={() => setScreensaver(true)}
+          />
           <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
             <Screen onNavigate={setScreen} prefs={prefs} />
           </main>
         </div>
-        <TillSettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} prefs={prefs} onPrefsChange={setPrefs} />
+        <TillSettingsModal
+          isOpen={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          prefs={prefs}
+          onPrefsChange={setPrefs}
+          onPreviewScreensaver={() => {
+            setSettingsOpen(false)
+            setScreensaver(true)
+          }}
+        />
+        {screensaver && <Screensaver onWake={wake} />}
       </CartProvider>
     </CatalogProvider>
   )
@@ -70,7 +84,7 @@ function Gate() {
   if (status === 'booting') {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-6 bg-background">
-        <BrandMark className="h-16 w-16" />
+        <BrandLogo className="h-32 w-32" />
         <Spinner label="Starting the till…" />
       </div>
     )

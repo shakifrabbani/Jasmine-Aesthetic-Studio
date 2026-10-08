@@ -1,4 +1,9 @@
+import logoMono from '../../assets/brand/logo-mono.svg'
 import { formatMoney } from '../../lib/format'
+
+// Decode the logo up front: an auto-printed receipt goes to the printer the
+// moment it mounts, before a lazily-loaded image would have painted.
+if (typeof Image !== 'undefined') new Image().src = logoMono
 
 const METHOD_LABELS = { cash: 'Cash', card: 'Card', bank_transfer: 'Bank Transfer', online: 'Online' }
 
@@ -22,6 +27,8 @@ export function Receipt({ invoice, branch, salonName, cashierName, currency, ten
         <p className="mb-3 border-2 border-neutral-900 py-1 text-center font-sans text-base font-bold tracking-[0.3em]">VOID</p>
       )}
       <div className="text-center">
+        {/* All-black logo: thermal paper has no pink, and dithered pink prints as a grey smudge. */}
+        <img src={logoMono} alt="" className="mx-auto mb-2 h-24 w-24" />
         <p className="font-sans text-lg font-bold tracking-tight">{salonName || "Trending Nail Bar by Layb's"}</p>
         {branch?.name && <p className="font-sans text-sm font-semibold">{branch.name}</p>}
         {branch?.address && <p className="text-[11px]">{[branch.address, branch.city].filter(Boolean).join(', ')}</p>}
