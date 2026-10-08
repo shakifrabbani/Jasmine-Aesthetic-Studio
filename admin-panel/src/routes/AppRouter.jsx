@@ -70,10 +70,8 @@ export function AppRouter() {
           <Route path={ROUTES.KIOSK} element={<KioskPage />} />
           <Route path={ROUTES.POS_LOGINS} element={<PosLoginsPage />} />
           <Route path={ROUTES.BRANCH_MENU} element={<BranchMenuPage />} />
-
-          <Route element={<RoleRoute allow={[ROLES.BRANCH_ADMIN]} />}>
-            <Route path={ROUTES.MY_BRANCH} element={<MyBranchPage />} />
-          </Route>
+          {/* A Branch Admin's own branch; the Super Admin's currently open one. */}
+          <Route path={ROUTES.MY_BRANCH} element={<MyBranchPage />} />
 
           {/* The owner's: branches, admin accounts, catalogue, marketing, website. */}
           <Route element={<RoleRoute allow={[ROLES.SUPER_ADMIN]} />}>

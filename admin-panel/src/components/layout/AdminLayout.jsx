@@ -37,6 +37,7 @@ import { Footer } from '@/components/layout/Footer'
 import { ROUTES } from '@/constants/routes'
 import { ROLES } from '@/constants/roles'
 import { useRole } from '@/hooks/useRole'
+import { useBranchFocus } from '@/hooks/useBranches'
 
 /**
  * Super Admin navigation. "Operations" pages are branch-scoped — they follow
@@ -48,13 +49,38 @@ const BRANCH = [ROLES.BRANCH_ADMIN]
 
 // `roles` limits a section or item to those roles; no `roles` = everyone in
 // this panel (Super Admin and Branch Admin — the API scopes the data).
+// `when(ctx)` further limits it to a state — ctx.branch is the branch the
+// Super Admin has open (null on "All branches"). A `title` may be a function
+// of ctx too.
+const branchOpen = (ctx) => Boolean(ctx.branch)
+const allBranches = (ctx) => !ctx.branch
 const NAV_SECTIONS = [
   {
     title: 'Overview',
     items: [
-      { label: 'Dashboard', href: ROUTES.DASHBOARD, icon: LayoutDashboard, roles: SUPER },
+      {
+        label: 'Dashboard',
+        href: ROUTES.DASHBOARD,
+        icon: LayoutDashboard,
+        roles: SUPER,
+        when: allBranches,
+      },
       // A Branch Admin's home is their till's dashboard (PosDashboardPage).
       { label: 'POS Dashboard', href: ROUTES.DASHBOARD, icon: LayoutDashboard, roles: BRANCH },
+    ],
+  },
+  {
+    // A branch the Super Admin opened: the same pages its Branch Admin has
+    // under "My Branch", plus that branch's POS dashboard as home.
+    title: (ctx) => ctx.branch.name,
+    roles: SUPER,
+    when: branchOpen,
+    items: [
+      { label: 'POS Dashboard', href: ROUTES.DASHBOARD, icon: LayoutDashboard },
+      { label: 'Branch Details', href: ROUTES.MY_BRANCH, icon: Store },
+      { label: 'Services & Deals', href: ROUTES.BRANCH_MENU, icon: Hand },
+      { label: 'POS Logins & App', href: ROUTES.POS_LOGINS, icon: KeyRound },
+      { label: 'POS Sales', href: ROUTES.KIOSK, icon: MonitorSmartphone },
     ],
   },
   {
@@ -63,9 +89,9 @@ const NAV_SECTIONS = [
     items: [
       { label: 'Branches', href: ROUTES.BRANCHES, icon: Store },
       { label: 'Branch Admins', href: ROUTES.BRANCH_ADMINS, icon: ShieldCheck },
-      { label: 'Branch Menus', href: ROUTES.BRANCH_MENU, icon: Hand },
-      { label: 'POS Logins', href: ROUTES.POS_LOGINS, icon: KeyRound },
-      { label: 'POS Sales', href: ROUTES.KIOSK, icon: MonitorSmartphone },
+      { label: 'Branch Menus', href: ROUTES.BRANCH_MENU, icon: Hand, when: allBranches },
+      { label: 'POS Logins', href: ROUTES.POS_LOGINS, icon: KeyRound, when: allBranches },
+      { label: 'POS Sales', href: ROUTES.KIOSK, icon: MonitorSmartphone, when: allBranches },
     ],
   },
   {
@@ -175,10 +201,17 @@ const BREADCRUMBS = {
 
 export function AdminLayout() {
   const { pathname } = useLocation()
-  const { role } = useRole()
-  const allowed = (entry) => !entry.roles || entry.roles.includes(role)
+  const { role, isSuperAdmin } = useRole()
+  const { selectedBranch } = useBranchFocus()
+  const ctx = { branch: isSuperAdmin ? selectedBranch : null }
+  const allowed = (entry) =>
+    (!entry.roles || entry.roles.includes(role)) && (!entry.when || entry.when(ctx))
   const sections = NAV_SECTIONS.filter(allowed)
-    .map((section) => ({ ...section, items: section.items.filter(allowed) }))
+    .map((section) => ({
+      ...section,
+      title: typeof section.title === 'function' ? section.title(ctx) : section.title,
+      items: section.items.filter(allowed),
+    }))
     .filter((section) => section.items.length > 0)
 
   return (

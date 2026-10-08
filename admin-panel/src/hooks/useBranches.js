@@ -11,6 +11,7 @@ export const branchKeys = {
   list: (params) => [...branchKeys.all, 'list', params],
   options: () => [...branchKeys.all, 'options'],
   overview: () => [...branchKeys.all, 'overview'],
+  detail: (uuid) => [...branchKeys.all, 'detail', uuid],
 }
 
 export function useBranchesList(params) {
@@ -30,6 +31,11 @@ export function useBranchOptions() {
     staleTime: 5 * 60 * 1000,
     enabled: isSuperAdmin,
   })
+}
+
+/** One branch in full — the Super Admin's view of a branch's details page. */
+export function useBranchDetail(uuid) {
+  return useQuery({ queryKey: branchKeys.detail(uuid), queryFn: () => branchesApi.show(uuid), enabled: Boolean(uuid) })
 }
 
 export function useBranchOverview() {

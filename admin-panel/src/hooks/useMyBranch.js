@@ -3,8 +3,8 @@ import { myBranchApi } from '@/services/api/myBranch'
 
 const KEY = ['my-branch']
 
-export function useMyBranch() {
-  return useQuery({ queryKey: KEY, queryFn: myBranchApi.show })
+export function useMyBranch(options = {}) {
+  return useQuery({ queryKey: KEY, queryFn: myBranchApi.show, ...options })
 }
 
 export function useUpdateMyBranch() {

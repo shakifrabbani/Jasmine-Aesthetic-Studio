@@ -22,6 +22,7 @@ import {
 } from '@/components/pos-dashboard/PosDashboardPanels'
 import { usePosDashboard } from '@/hooks/useKiosk'
 import { useRole } from '@/hooks/useRole'
+import { useBranchFocus } from '@/hooks/useBranches'
 import { ROUTES } from '@/constants/routes'
 import { formatCurrency } from '@/utils/format'
 
@@ -38,11 +39,15 @@ function vsYesterday(today, yesterday) {
  * A Branch Admin's home screen: their branch's till — today's takings, the
  * trend, best sellers, who sold what, today's appointments and the latest
  * bills. The salon-wide dashboard is the Super Admin's (DashboardPage);
- * the API refuses it to Branch Admins as well.
+ * the API refuses it to Branch Admins as well. The Super Admin sees the same
+ * page for a branch they open (DashboardPage → BranchDashboard, `embedded`).
  */
-export function PosDashboardPage() {
+export function PosDashboardPage({ embedded = false }) {
   const { user, ownBranch } = useRole()
-  const { data, isLoading, isError, error } = usePosDashboard(14, { refetchInterval: REFRESH_MS })
+  const { selectedBranchUuid } = useBranchFocus()
+  const { data, isLoading, isError, error } = usePosDashboard(14, selectedBranchUuid, {
+    refetchInterval: REFRESH_MS,
+  })
   const today = data?.today
   const branchName = data?.branch?.name ?? ownBranch?.name ?? 'Your branch'
 
@@ -99,7 +104,8 @@ export function PosDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      {/* `embedded`: inside the Super Admin's branch view, which has its own header. */}
+      <div className={embedded ? 'hidden' : 'flex flex-wrap items-end justify-between gap-4'}>
         <div>
           <p className="bg-primary-tint text-primary-text inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold">
             <span className="relative flex h-2 w-2">

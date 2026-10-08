@@ -4,7 +4,8 @@ import { Alert, Badge, Button, Card, EmptyState, Modal, SearchBar, Select, Skele
 import { ServiceFormDrawer } from '@/components/services/ServiceFormDrawer'
 import { BranchPriceModal } from '@/components/branch-menu/BranchPriceModal'
 import { useServicesList, useDeleteService, useUpdateBranchSettings, useResetBranchSettings } from '@/hooks/useServices'
-import { useBranchFocus, useOpenBranch } from '@/hooks/useBranches'
+import { useBranchFocus } from '@/hooks/useBranches'
+import { ChooseBranchPrompt } from '@/components/branches/ChooseBranchPrompt'
 import { useRole } from '@/hooks/useRole'
 import { useToast } from '@/hooks/useToast'
 import { formatCurrencyPrecise } from '@/utils/format'
@@ -52,27 +53,10 @@ function matchesShow(item, show) {
  */
 export function BranchMenuPage() {
   const { isSuperAdmin } = useRole()
-  const { selectedBranch, branches } = useBranchFocus()
-  const openBranch = useOpenBranch()
+  const { selectedBranch } = useBranchFocus()
 
   if (!selectedBranch) {
-    return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-semibold text-gray-900">Branch Menus</h1>
-        <Card>
-          <Card.Body className="space-y-4">
-            <p className="text-sm text-gray-600">Each branch&apos;s menu is managed one branch at a time. Choose a branch:</p>
-            <Select
-              className="max-w-xs"
-              placeholder="Select a branch…"
-              options={branches.map((b) => ({ value: b.uuid, label: b.name }))}
-              value=""
-              onChange={(e) => e.target.value && openBranch(e.target.value, { goToDashboard: false })}
-            />
-          </Card.Body>
-        </Card>
-      </div>
-    )
+    return <ChooseBranchPrompt title="Branch Menus" description="Each branch's menu is managed one branch at a time. Choose a branch:" />
   }
 
   return <BranchMenu branch={selectedBranch} isSuperAdmin={isSuperAdmin} />

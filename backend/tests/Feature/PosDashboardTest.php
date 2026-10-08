@@ -95,6 +95,28 @@ class PosDashboardTest extends TestCase
         $this->assertTrue(collect($data['recent_sales'])->firstWhere('uuid', $voided[0])['is_voided']);
     }
 
+    public function test_super_admin_opening_a_branch_sees_that_branchs_pos_dashboard(): void
+    {
+        $other = Branch::factory()->create();
+        $service = Service::factory()->create(['price' => 2000, 'discount_price' => null]);
+        $this->ringUp(User::factory()->posUser($this->defaultBranch)->create(), [['service_uuids' => [$service->uuid]]]);
+        $this->ringUp(User::factory()->posUser($other)->create(), [['service_uuids' => [$service->uuid]], ['service_uuids' => [$service->uuid]]]);
+
+        $this->actingAsSuperAdmin();
+
+        // Branch opened (topbar focus → X-Branch): exactly that branch, as its admin sees it.
+        $data = $this->withHeader('X-Branch', $other->uuid)->getJson('/api/v1/kiosk/dashboard')->assertOk()->json('data');
+        $this->assertSame($other->uuid, $data['branch']['uuid']);
+        $this->assertEquals(4000, $data['today']['sales']);
+        $this->assertSame(2, $data['today']['bills']);
+
+        // "All branches": every till together.
+        $this->withHeader('X-Branch', '');
+        $all = $this->getJson('/api/v1/kiosk/dashboard')->assertOk()->json('data');
+        $this->assertNull($all['branch']);
+        $this->assertEquals(6000, $all['today']['sales']);
+    }
+
     public function test_upcoming_lists_the_rest_of_todays_appointments(): void
     {
         $this->travelTo(now()->setTime(11, 0));

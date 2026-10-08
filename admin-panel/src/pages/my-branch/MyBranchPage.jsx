@@ -7,6 +7,9 @@ import { Button, Card, Input, Textarea, Checkbox, Alert, LoadingState } from '@/
 import { BusinessHoursEditor } from '@/components/branches/BusinessHoursEditor'
 import { DEFAULT_BRANCH_HOURS } from '@/components/branches/businessHours'
 import { useMyBranch, useUpdateMyBranch } from '@/hooks/useMyBranch'
+import { useBranchDetail, useBranchFocus, useUpdateBranch } from '@/hooks/useBranches'
+import { useRole } from '@/hooks/useRole'
+import { ChooseBranchPrompt } from '@/components/branches/ChooseBranchPrompt'
 import { useToast } from '@/hooks/useToast'
 import { applyApiErrors } from '@/utils/applyApiErrors'
 
@@ -37,14 +40,38 @@ function valuesFrom(branch) {
 }
 
 /**
- * The Branch Admin's own branch: how clients reach it (shown on the
- * website's "Our Branches" and on receipts), its opening hours (drive online
- * booking slots) and the receipt footer. Name, code and status stay with the
- * Super Admin.
+ * A branch's details: how clients reach it (shown on the website's "Our
+ * Branches" and on receipts), its opening hours (drive online booking slots)
+ * and the receipt footer. A Branch Admin edits their own branch here (name,
+ * code and status stay with the Super Admin); the Super Admin sees the same
+ * page for whichever branch they've opened.
  */
 export function MyBranchPage() {
-  const { data: branch, isLoading } = useMyBranch()
-  const updateBranch = useUpdateMyBranch()
+  const { isSuperAdmin } = useRole()
+  const { selectedBranch } = useBranchFocus()
+
+  if (isSuperAdmin && !selectedBranch) {
+    return <ChooseBranchPrompt title="Branch Details" description="Branch details are edited one branch at a time. Choose a branch:" />
+  }
+
+  return <BranchDetails branchUuid={isSuperAdmin ? selectedBranch.uuid : null} />
+}
+
+/** `branchUuid` set = the Super Admin editing that branch; null = the Branch Admin's own (/my-branch). */
+function BranchDetails({ branchUuid }) {
+  const isSuperAdmin = Boolean(branchUuid)
+  const own = useMyBranch({ enabled: !isSuperAdmin })
+  const any = useBranchDetail(branchUuid)
+  const { data: branch, isLoading } = isSuperAdmin ? any : own
+  const updateOwn = useUpdateMyBranch()
+  const updateAny = useUpdateBranch()
+  const updateBranch = isSuperAdmin
+    ? {
+        isPending: updateAny.isPending,
+        // The Super Admin's endpoint is the full branch edit, which requires the name — send it unchanged.
+        mutate: (values, callbacks) => updateAny.mutate({ uuid: branchUuid, values: { ...values, name: branch.name } }, callbacks),
+      }
+    : updateOwn
   const toast = useToast()
   const [hours, setHours] = useState(DEFAULT_BRANCH_HOURS)
   const [hoursErrors, setHoursErrors] = useState({})
@@ -70,7 +97,12 @@ export function MyBranchPage() {
     updateBranch.mutate(
       { ...values, business_hours: usesCustom ? hours : null },
       {
-        onSuccess: () => {
+        onSuccess: (saved) => {
+          // Show what was actually stored (the API trims/normalises), and clear the dirty state.
+          if (saved) {
+            reset(valuesFrom(saved))
+            setHours(saved.business_hours ?? DEFAULT_BRANCH_HOURS)
+          }
           setHoursErrors({})
           toast.success('Branch details saved', 'The website and receipts show them straight away.')
         },
@@ -94,7 +126,8 @@ export function MyBranchPage() {
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">{branch.name}</h1>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-gray-500">
-            <Lock size={13} /> Branch code {branch.code} · name and status are managed by the Super Admin
+            <Lock size={13} /> Branch code {branch.code} ·{' '}
+            {isSuperAdmin ? 'rename or deactivate it under Branches' : 'name and status are managed by the Super Admin'}
           </p>
         </div>
         <Button type="submit" leadingIcon={Save} isLoading={updateBranch.isPending} disabled={!isDirty && !usesCustomHours}>

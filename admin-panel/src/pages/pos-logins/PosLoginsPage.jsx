@@ -68,12 +68,18 @@ function PosAppCard({ isSuperAdmin }) {
 
 export function PosLoginsPage() {
   const { isSuperAdmin, ownBranch } = useRole()
-  const { branches } = useBranchFocus()
+  const { branches, selectedBranchUuid } = useBranchFocus()
   const toast = useToast()
   const [page, setPage] = useState(1)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
-  const [branchFilter, setBranchFilter] = useState('')
+  // A Super Admin with a branch open sees that branch's logins, like its Branch Admin does.
+  const [branchFilter, setBranchFilter] = useState(isSuperAdmin ? (selectedBranchUuid ?? '') : '')
+  const [prevFocus, setPrevFocus] = useState(selectedBranchUuid)
+  if (selectedBranchUuid !== prevFocus) {
+    setPrevFocus(selectedBranchUuid)
+    setBranchFilter(isSuperAdmin ? (selectedBranchUuid ?? '') : '')
+  }
   const [formTarget, setFormTarget] = useState(null)
   const [resetTarget, setResetTarget] = useState(null)
   const [confirmDelete, setConfirmDelete] = useState(null)
