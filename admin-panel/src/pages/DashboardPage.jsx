@@ -19,8 +19,21 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { useBranchFocus } from '@/hooks/useBranches'
 import { BranchOverview } from '@/components/branches/BranchOverview'
+import { useRole } from '@/hooks/useRole'
+import { PosDashboardPage } from '@/pages/PosDashboardPage'
 
+/**
+ * Home screen. The salon-wide dashboard below is the Super Admin's; a Branch
+ * Admin lands on their branch's POS dashboard instead (and the API refuses
+ * them the /dashboard endpoints, so this isn't just hidden).
+ */
 export function DashboardPage() {
+  const { isBranchAdmin } = useRole()
+
+  return isBranchAdmin ? <PosDashboardPage /> : <SalonDashboard />
+}
+
+function SalonDashboard() {
   const { user } = useAuth()
   const { isAllBranches, selectedBranch, hasMultipleBranches } = useBranchFocus()
   const stats = useDashboardStats()

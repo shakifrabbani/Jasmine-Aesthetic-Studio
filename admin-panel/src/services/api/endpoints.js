@@ -235,6 +235,7 @@ export const ENDPOINTS = {
   },
   KIOSK: {
     STATS: '/kiosk/stats',
+    DASHBOARD: '/kiosk/dashboard',
   },
   BRANCHES: {
     LIST: '/branches',

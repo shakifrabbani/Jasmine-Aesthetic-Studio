@@ -51,7 +51,11 @@ const BRANCH = [ROLES.BRANCH_ADMIN]
 const NAV_SECTIONS = [
   {
     title: 'Overview',
-    items: [{ label: 'Dashboard', href: ROUTES.DASHBOARD, icon: LayoutDashboard }],
+    items: [
+      { label: 'Dashboard', href: ROUTES.DASHBOARD, icon: LayoutDashboard, roles: SUPER },
+      // A Branch Admin's home is their till's dashboard (PosDashboardPage).
+      { label: 'POS Dashboard', href: ROUTES.DASHBOARD, icon: LayoutDashboard, roles: BRANCH },
+    ],
   },
   {
     title: 'Branches',
@@ -130,9 +134,15 @@ const NAV_SECTIONS = [
 const BREADCRUMBS = {
   [ROUTES.DASHBOARD]: [{ label: 'Dashboard' }],
   [ROUTES.PROFILE]: [{ label: 'Profile' }],
-  [ROUTES.CHANGE_PASSWORD]: [{ label: 'Profile', href: ROUTES.PROFILE }, { label: 'Change password' }],
+  [ROUTES.CHANGE_PASSWORD]: [
+    { label: 'Profile', href: ROUTES.PROFILE },
+    { label: 'Change password' },
+  ],
   [ROUTES.BRANCHES]: [{ label: 'Branches' }],
-  [ROUTES.BRANCH_ADMINS]: [{ label: 'Branches', href: ROUTES.BRANCHES }, { label: 'Branch Admins' }],
+  [ROUTES.BRANCH_ADMINS]: [
+    { label: 'Branches', href: ROUTES.BRANCHES },
+    { label: 'Branch Admins' },
+  ],
   [ROUTES.SERVICES]: [{ label: 'Catalogue' }, { label: 'Services' }],
   [ROUTES.DEALS]: [{ label: 'Catalogue' }, { label: 'Deals & Packages' }],
   [ROUTES.CATEGORIES]: [{ label: 'Catalogue' }, { label: 'Categories' }],
@@ -166,7 +176,10 @@ const BREADCRUMBS = {
 export function AdminLayout() {
   const { pathname } = useLocation()
   const { role } = useRole()
-  const sections = NAV_SECTIONS.filter((section) => !section.roles || section.roles.includes(role))
+  const allowed = (entry) => !entry.roles || entry.roles.includes(role)
+  const sections = NAV_SECTIONS.filter(allowed)
+    .map((section) => ({ ...section, items: section.items.filter(allowed) }))
+    .filter((section) => section.items.length > 0)
 
   return (
     <div className="flex h-screen bg-gray-50">

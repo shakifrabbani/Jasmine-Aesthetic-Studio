@@ -117,7 +117,9 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
         Route::post('/change-password', [ProfileController::class, 'changePassword'])->name('change-password');
     });
 
-    Route::middleware('role:super_admin,branch_admin')->prefix('dashboard')->name('dashboard.')->group(function () {
+    // The salon-wide dashboard is the owner's. A Branch Admin's home screen
+    // is their branch's POS dashboard (kiosk/dashboard below).
+    Route::middleware('role:super_admin')->prefix('dashboard')->name('dashboard.')->group(function () {
         Route::get('/stats', [DashboardController::class, 'stats'])->name('stats');
         Route::get('/revenue', [DashboardController::class, 'revenue'])->name('revenue');
         Route::get('/payment-methods', [DashboardController::class, 'paymentMethods'])->name('payment-methods');
@@ -312,6 +314,7 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
 
     Route::middleware('role:super_admin,branch_admin')->prefix('kiosk')->name('kiosk.')->group(function () {
         Route::get('/stats', [KioskController::class, 'stats'])->name('stats');
+        Route::get('/dashboard', [KioskController::class, 'dashboard'])->name('dashboard');
     });
 
     Route::middleware('role:super_admin,branch_admin')->prefix('reports')->name('reports.')->group(function () {

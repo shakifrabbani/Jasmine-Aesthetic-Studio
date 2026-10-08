@@ -228,8 +228,10 @@ class BranchIsolationTest extends TestCase
         Customer::factory()->count(3)->create();
         Invoice::factory()->create(['branch_id' => $this->defaultBranch->id, 'customer_id' => $visitor->id]);
 
-        $this->actingAsBranchAdmin($this->defaultBranch);
-        $stats = $this->getJson('/api/v1/dashboard/stats')->assertOk()->json('data');
+        // The salon-wide dashboard is the Super Admin's; focused on one branch
+        // it shows just that branch.
+        $this->actingAsSuperAdmin();
+        $stats = $this->withHeader('X-Branch', $this->defaultBranch->uuid)->getJson('/api/v1/dashboard/stats')->assertOk()->json('data');
 
         $this->assertSame(2, $stats['staff']);
         // Only customers who actually visited this branch.
