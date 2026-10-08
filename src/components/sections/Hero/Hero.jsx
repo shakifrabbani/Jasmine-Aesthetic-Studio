@@ -93,18 +93,25 @@ export function Hero() {
       <HeroBackdrop />
 
       {/*
-        Fixed height on lg: (not min-height) — the row must never grow or
-        shrink with a slide's text, or the controls visibly jump between
-        slides. HeroSlide caps its own text height too (line-clamp + min-h).
+        lg: at least one screen tall (capped), but a min-height, never a
+        fixed one — a short laptop viewport (browser toolbars eat ~110px)
+        grows the section instead of clipping the buttons. The `short` /
+        `shorter` height tiers (globals.css) shrink type, spacing and the art
+        so it still fits one screen there. Controls stay put between slides
+        because the copy reserves room for a two-line heading (min-h below).
       */}
-      <div className="relative mx-auto grid max-w-360 gap-12 px-6 pt-28 pb-16 lg:h-svh lg:max-h-250 lg:min-h-175 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-6 lg:px-16 lg:pt-24 lg:pb-10 xl:px-20">
+      <div className="lg:short:pb-6 relative mx-auto grid max-w-360 gap-12 px-6 pt-28 pb-16 lg:min-h-[min(100svh,62.5rem)] lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-6 lg:px-16 lg:pt-24 lg:pb-10 xl:px-20">
         {/* Copy + controls. Hovering either (reading, reaching for a button)
             pauses the carousel; hovering the rest of this full-screen
             section doesn't, or desktop visitors would never see it move.
             On lg the copy reserves room for a two-line heading, so the
             controls under it stay put from slide to slide. */}
         <div className="relative z-10 flex flex-col">
-          <div onMouseEnter={pause} onMouseLeave={resume} className="lg:min-h-122 xl:min-h-133">
+          <div
+            onMouseEnter={pause}
+            onMouseLeave={resume}
+            className="lg:short:min-h-[23rem] xl:short:min-h-[23rem] lg:min-h-122 xl:min-h-133"
+          >
             {showSkeleton ? (
               <div className="flex flex-col gap-5">
                 <Skeleton className="bg-primary-tint h-7 w-48 rounded-full dark:bg-white/10" />
@@ -174,7 +181,7 @@ export function Hero() {
         </div>
 
         {/* Artwork stage */}
-        <div className="relative mx-auto w-full max-w-140 lg:max-w-150">
+        <div className="lg:short:max-w-[min(37.5rem,70svh)] relative mx-auto w-full max-w-140 lg:max-w-150">
           <div
             aria-hidden="true"
             className="bg-primary/30 dark:bg-primary/45 absolute inset-[6%] rounded-full blur-[80px]"

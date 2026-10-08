@@ -41,13 +41,16 @@ export function HeroSlide({ slide }) {
         </motion.span>
       )}
 
-      <h1 className="font-display mt-6 leading-[1.04] font-semibold tracking-tight">
-        <motion.span variants={fadeInUp} className="block text-[2.6rem] sm:text-5xl xl:text-6xl">
+      <h1 className="font-display lg:short:mt-4 mt-6 leading-[1.04] font-semibold tracking-tight">
+        <motion.span
+          variants={fadeInUp}
+          className="lg:short:text-[3rem] lg:shorter:text-[2.75rem] block text-[2.6rem] text-balance sm:text-5xl xl:text-6xl"
+        >
           {heading}
         </motion.span>
         {highlightedHeading && (
           <motion.span variants={fadeInUp} className="relative mt-1 inline-block pr-3 pb-3">
-            <span className="via-primary font-script block bg-gradient-to-r from-[#ff4fa8] to-[#b0005f] bg-clip-text text-[3.4rem] leading-[1.08] font-semibold text-transparent italic sm:text-7xl xl:text-[5.5rem]">
+            <span className="via-primary font-script lg:short:text-[4.5rem] lg:shorter:text-[4rem] block bg-gradient-to-r from-[#ff4fa8] to-[#b0005f] bg-clip-text text-[3.4rem] leading-[1.08] font-semibold text-transparent italic sm:text-7xl xl:text-[5.5rem]">
               {highlightedHeading}
             </span>
             <svg
@@ -78,14 +81,14 @@ export function HeroSlide({ slide }) {
       */}
       <motion.p
         variants={fadeInUp}
-        className="mt-5 line-clamp-3 min-h-[4.75rem] max-w-md text-base leading-relaxed text-neutral-600 sm:text-lg dark:text-white/70"
+        className="lg:short:mt-3 lg:short:text-base mt-5 line-clamp-3 min-h-[4.75rem] max-w-md text-base leading-relaxed text-neutral-600 sm:text-lg dark:text-white/70"
       >
         {description}
       </motion.p>
 
       <motion.div
         variants={fadeInUp}
-        className="mt-8 flex w-full flex-nowrap gap-3 sm:w-auto sm:gap-4"
+        className="lg:short:mt-6 mt-8 flex w-full flex-nowrap gap-3 sm:w-auto sm:gap-4"
       >
         {primaryText && (
           <Button
@@ -93,7 +96,7 @@ export function HeroSlide({ slide }) {
             variant="primary"
             size="lg"
             pill
-            className="group flex-1 text-base font-semibold shadow-[0_16px_36px_-12px_rgba(230,0,126,0.85)] sm:flex-none sm:px-8"
+            className="group lg:shorter:py-3 flex-1 text-base font-semibold shadow-[0_16px_36px_-12px_rgba(230,0,126,0.85)] sm:flex-none sm:px-8"
           >
             {primaryText}
             <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
@@ -105,7 +108,7 @@ export function HeroSlide({ slide }) {
             variant="secondary-adaptive"
             size="lg"
             pill
-            className="flex-1 text-base font-semibold sm:flex-none sm:px-8"
+            className="lg:shorter:py-3 flex-1 text-base font-semibold sm:flex-none sm:px-8"
           >
             {secondaryText}
           </Button>
@@ -114,7 +117,7 @@ export function HeroSlide({ slide }) {
 
       <motion.ul
         variants={fadeInUp}
-        className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium tracking-[0.2em] text-neutral-500 uppercase dark:text-white/50"
+        className="lg:short:hidden mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium tracking-[0.2em] text-neutral-500 uppercase dark:text-white/50"
       >
         {SERVICES.map((service, index) => (
           <li key={service} className="flex items-center gap-3">

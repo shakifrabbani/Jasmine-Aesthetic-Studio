@@ -5,6 +5,13 @@
    default — so the manual toggle actually controls `dark:` utilities. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+/* Viewport-HEIGHT tiers for the full-screen home hero. A 1366×768 or
+   1536×864 laptop loses ~110px to the browser's own toolbars, so the page
+   often gets only 600–730px of height — size the hero for that instead of
+   letting it run below the fold. */
+@custom-variant short (@media (max-height: 820px));
+@custom-variant shorter (@media (max-height: 700px));
+
 /* ==========================================================================
    Design System — Tailwind v4 CSS-first theme
    Every token here generates real utility classes automatically:
