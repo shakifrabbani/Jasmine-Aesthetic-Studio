@@ -76,7 +76,7 @@ export function MenuGrid({ services, selectedUuids, onToggle, currency }) {
 
       {/* Keyed by view so each step (and each category) starts scrolled to the top. */}
       {view === 'categories' ? (
-        <div key={view} className="scrollbar-thin mt-3 grid min-h-0 flex-1 auto-rows-min grid-cols-3 gap-3 overflow-y-auto pb-4 pr-1 xl:grid-cols-4">
+        <div key={view} className="scrollbar-thin mt-3 grid min-h-0 flex-1 auto-rows-min grid-cols-3 gap-3 overflow-y-auto pb-4 pr-1 xl:grid-cols-4 2xl:grid-cols-5">
           {categories.map((category) => (
             <CategoryTile
               key={category.slug}
@@ -120,7 +120,8 @@ function CategoryTile({ category, onBill, currency, onOpen }) {
         onBill > 0 ? 'border-primary ring-2 ring-primary/30' : 'border-neutral-200 hover:border-primary/40'
       }`}
     >
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-gradient-to-br from-primary-tint via-white to-brand-blush">
+      {/* Square, like the salon's category posters — their titles sit at the very top and would be cropped by a wider tile. */}
+      <div className="relative aspect-square w-full overflow-hidden bg-gradient-to-br from-primary-tint via-white to-brand-blush">
         {photo ? (
           <img src={photo} alt="" draggable="false" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
         ) : (

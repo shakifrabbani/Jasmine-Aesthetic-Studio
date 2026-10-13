@@ -1,7 +1,7 @@
 {
   "name": "trending-nail-bar-pos",
   "private": true,
-  "version": "1.4.4",
+  "version": "1.4.5",
   "type": "module",
   "main": "electron/main.js",
   "scripts": {
@@ -56,6 +56,6 @@
       "shortcutName": "Trending Nail Bar POS"
     }
   },
-  "description": "Trending Nail Bar by Layb's \u2014 branch POS (desktop)",
+  "description": "Trending Nail Bar by Layb's — branch POS (desktop)",
   "author": "Trending Nail Bar by Layb's"
 }
