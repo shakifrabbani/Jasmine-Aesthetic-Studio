@@ -1,0 +1,212 @@
+[
+  {
+    "name": "Simple Extensions (2 Weeks)",
+    "category": "Nail Extensions",
+    "price": 2000
+  },
+  {
+    "name": "Gel Extensions (3-4 Weeks)",
+    "category": "Nail Extensions",
+    "price": 3000
+  },
+  {
+    "name": "Acrylics Extensions (2-4 Months)",
+    "category": "Nail Extensions",
+    "price": 6000
+  },
+  {
+    "name": "Acrylics Refill",
+    "category": "Nail Extensions",
+    "price": 3500
+  },
+  {
+    "name": "Gel Color (Single Shade)",
+    "category": "Gel Color & Designs",
+    "price": 2500
+  },
+  {
+    "name": "Shimmer Gel Color",
+    "category": "Gel Color & Designs",
+    "price": 3000
+  },
+  {
+    "name": "French Manicure",
+    "category": "Gel Color & Designs",
+    "price": 3500
+  },
+  {
+    "name": "Art (Chrome, Ombre & Cat Eye)",
+    "category": "Gel Color & Designs",
+    "price": 4500
+  },
+  {
+    "name": "Luxury Art",
+    "category": "Gel Color & Designs",
+    "price": 5000
+  },
+  {
+    "name": "For Kids (Stickers, Stones etc.)",
+    "category": "Gel Color & Designs",
+    "price": 3000
+  },
+  {
+    "name": "1 Finger Art",
+    "category": "Add-Ons",
+    "price": 400
+  },
+  {
+    "name": "Single Gel Nail",
+    "category": "Add-Ons",
+    "price": 400
+  },
+  {
+    "name": "Single Acrylics Nail",
+    "category": "Add-Ons",
+    "price": 800
+  },
+  {
+    "name": "1 Finger 3D Art",
+    "category": "Add-Ons",
+    "price": 800
+  },
+  {
+    "name": "Small Stone",
+    "category": "Add-Ons",
+    "price": 50
+  },
+  {
+    "name": "Classic",
+    "category": "Eyelash Extensions",
+    "price": 8000
+  },
+  {
+    "name": "Hybrid",
+    "category": "Eyelash Extensions",
+    "price": 9000,
+    "aliases": [
+      "Hybrib"
+    ]
+  },
+  {
+    "name": "Volume",
+    "category": "Eyelash Extensions",
+    "price": 10000
+  },
+  {
+    "name": "Eyelash Lifting (2-4 Weeks)",
+    "category": "Eyelash Extensions",
+    "price": 3000
+  },
+  {
+    "name": "Hair Tensils (Each)",
+    "category": "Hair Services",
+    "price": 500
+  },
+  {
+    "name": "Mini Single Tattoo",
+    "category": "Tattoos",
+    "price": 4000
+  },
+  {
+    "name": "1 to 2 Inch Tattoo",
+    "category": "Tattoos",
+    "price": 7000
+  },
+  {
+    "name": "3 to 5 Inch Tattoo",
+    "category": "Tattoos",
+    "price": 9000
+  },
+  {
+    "name": "Stroking",
+    "category": "Microblading",
+    "price": 15000
+  },
+  {
+    "name": "Shading",
+    "category": "Microblading",
+    "price": 15000
+  },
+  {
+    "name": "Stroking and Shading",
+    "category": "Microblading",
+    "price": 18000
+  },
+  {
+    "name": "Simple Dry",
+    "category": "Pedicure Manicure",
+    "price": 3000
+  },
+  {
+    "name": "Paraffin Treatment",
+    "category": "Pedicure Manicure",
+    "price": 4000
+  },
+  {
+    "name": "Whitening Facial",
+    "category": "Facials",
+    "price": 2500
+  },
+  {
+    "name": "Herbal Facial",
+    "category": "Facials",
+    "price": 3000
+  },
+  {
+    "name": "Gold Facial",
+    "category": "Facials",
+    "price": 4000
+  },
+  {
+    "name": "Hydra Facial",
+    "category": "Facials",
+    "price": 7500
+  },
+  {
+    "name": "Head Massage (15 min)",
+    "category": "Massage",
+    "price": 1500,
+    "duration_minutes": 15
+  },
+  {
+    "name": "Feet and Legs (15 min)",
+    "category": "Massage",
+    "price": 1500,
+    "duration_minutes": 15
+  },
+  {
+    "name": "Shoulder and Neck (20 min)",
+    "category": "Massage",
+    "price": 4000,
+    "duration_minutes": 20
+  },
+  {
+    "name": "Neck (15 min)",
+    "category": "Massage",
+    "price": 3000,
+    "duration_minutes": 15
+  },
+  {
+    "name": "Back Massage (20 min)",
+    "category": "Massage",
+    "price": 2000,
+    "duration_minutes": 20
+  },
+  {
+    "name": "Other Accessories",
+    "category": "Add-Ons",
+    "price": 250,
+    "description": "Price range: PKR 250-500, depending on the accessory. Listed booking/POS price starts at PKR 250."
+  },
+  {
+    "name": "Customised Design Tattoo",
+    "category": "Tattoos",
+    "price": 12000,
+    "description": "Price range: PKR 12,000-18,000, depending on the customised design. Listed booking/POS price starts at PKR 12,000."
+  },
+  {
+    "name": "Head & Shoulder Massage",
+    "category": "Massage",
+    "price": 3000
+  }
+]
