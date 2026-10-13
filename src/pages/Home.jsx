@@ -20,7 +20,7 @@ export default function Home() {
   return (
     <HomeContentProvider>
       <Seo
-        description="Trending Nail Bar by Layb's — manicures, pedicures, gel polish, acrylic and gel extensions and hand-painted nail art across our branches in Pakistan. Book online in a minute."
+        description="Trending Nail Bar by Layb's — manicures, pedicures, gel polish, acrylic and gel extensions and hand-painted nail art at our branches in Lahore. Book online in a minute."
         path="/"
       />
       <Hero />

@@ -41,7 +41,7 @@ export function HeroSlide({ slide }) {
         </motion.span>
       )}
 
-      <h1 className="font-display lg:short:mt-4 mt-6 leading-[1.04] font-semibold tracking-tight">
+      <h2 className="font-display lg:short:mt-4 mt-6 leading-[1.04] font-semibold tracking-tight">
         <motion.span
           variants={fadeInUp}
           className="lg:short:text-[3rem] lg:shorter:text-[2.75rem] block text-[2.6rem] text-balance sm:text-5xl xl:text-6xl"
@@ -72,7 +72,7 @@ export function HeroSlide({ slide }) {
             </svg>
           </motion.span>
         )}
-      </h1>
+      </h2>
 
       {/*
         Fixed-height reserve (line-clamp caps the max, min-h reserves space

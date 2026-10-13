@@ -3,6 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon-tnb-v2.svg" />
+    <!-- A raster icon too: it is what Google shows beside the site in search
+         results when it won't take the SVG. -->
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#e6007e" />
@@ -13,54 +16,56 @@
          component (src/components/seo/Seo.jsx) overrides title/description/
          canonical per route for the browser tab and JS-executing crawlers
          like Googlebot — but this baseline must stay accurate on its own.
+         Tags marked data-seo-static are the ones it re-renders: it removes
+         these copies once it has, so a page never carries two titles.
          Domain: trendingnailbarbylaybs.com is repeated here, in public/sitemap.xml and
          public/robots.txt (and is the VITE_SITE_URL default) — change all four together. -->
-    <title>Trending Nail Bar by Layb's | Manicure, Pedicure, Gel &amp; Nail Art in Pakistan</title>
-    <meta
+    <title data-seo-static>Trending Nail Bar by Layb's | Nail Salon in Lahore — Manicure, Pedicure &amp; Nail Art</title>
+    <meta data-seo-static
       name="description"
-      content="Trending Nail Bar by Layb's — manicures, pedicures, gel polish, acrylic and gel extensions and hand-painted nail art across our branches in Pakistan. Book online in a minute."
+      content="Trending Nail Bar by Layb's — manicures, pedicures, gel polish, acrylic and gel extensions and hand-painted nail art at our branches in Lahore. Book online in a minute."
     />
     <meta
       name="keywords"
-      content="nail bar, nail salon Pakistan, manicure, pedicure, gel nails, acrylic extensions, nail art, Trending Nail Bar, Layb's"
+      content="Trending Nail Bar, Trending Nail Bar by Layb's, Trending Nail Bar by Laybs, Trending Nail, nail bar Lahore, nail salon Lahore, manicure, pedicure, gel nails, acrylic extensions, nail art"
     />
     <meta name="author" content="Trending Nail Bar by Layb's" />
-    <meta name="robots" content="index, follow" />
+    <meta data-seo-static name="robots" content="index, follow" />
     <!-- No static canonical here — the Seo component renders the correct
          per-route canonical once React mounts, and Google (unlike social
          link-preview bots) reliably executes JS. A static one here would
          conflict with it on every non-home route. -->
 
     <!-- Open Graph -->
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Trending Nail Bar by Layb's" />
-    <meta
+    <meta data-seo-static property="og:type" content="website" />
+    <meta data-seo-static property="og:site_name" content="Trending Nail Bar by Layb's" />
+    <meta data-seo-static
       property="og:title"
       content="Trending Nail Bar by Layb's | Manicure, Pedicure, Gel &amp; Nail Art"
     />
-    <meta
+    <meta data-seo-static
       property="og:description"
-      content="Manicures, pedicures, gel, extensions and nail art across our branches in Pakistan. Book your appointment online."
+      content="Manicures, pedicures, gel, extensions and nail art at our branches in Lahore. Book your appointment online."
     />
-    <meta property="og:url" content="https://trendingnailbarbylaybs.com/" />
-    <meta property="og:image" content="https://trendingnailbarbylaybs.com/og-image.jpg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Trending Nail Bar by Layb's" />
-    <meta property="og:locale" content="en_PK" />
+    <meta data-seo-static property="og:url" content="https://trendingnailbarbylaybs.com/" />
+    <meta data-seo-static property="og:image" content="https://trendingnailbarbylaybs.com/og-image.jpg" />
+    <meta data-seo-static property="og:image:width" content="1200" />
+    <meta data-seo-static property="og:image:height" content="630" />
+    <meta data-seo-static property="og:image:alt" content="Trending Nail Bar by Layb's" />
+    <meta data-seo-static property="og:locale" content="en_PK" />
 
     <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta
+    <meta data-seo-static name="twitter:card" content="summary_large_image" />
+    <meta data-seo-static
       name="twitter:title"
       content="Trending Nail Bar by Layb's | Manicure, Pedicure, Gel &amp; Nail Art"
     />
-    <meta
+    <meta data-seo-static
       name="twitter:description"
-      content="Manicures, pedicures, gel, extensions and nail art across our branches in Pakistan. Book your appointment online."
+      content="Manicures, pedicures, gel, extensions and nail art at our branches in Lahore. Book your appointment online."
     />
-    <meta name="twitter:image" content="https://trendingnailbarbylaybs.com/og-image.jpg" />
-    <meta name="twitter:image:alt" content="Trending Nail Bar by Layb's" />
+    <meta data-seo-static name="twitter:image" content="https://trendingnailbarbylaybs.com/og-image.jpg" />
+    <meta data-seo-static name="twitter:image:alt" content="Trending Nail Bar by Layb's" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -69,46 +74,138 @@
       rel="stylesheet"
     />
 
-    <!-- Organisation-level structured data: the flagship salon (Mall One,
-         Lahore), its hours and social profiles. Other branches' addresses and
-         phones live in the database (admin -> Branches) and render in the
-         site's Branches section. -->
+    <!-- Structured data, two linked records:
+         - WebSite: the name Google shows for the site, and the other names
+           people search it by (alternateName) — the short "Trending Nail
+           Bar", and "Laybs" typed without its apostrophe.
+         - NailSalon: the flagship salon (Mall One, Lahore), its hours and
+           social profiles. Other branches' addresses and phones live in the
+           database (admin -> Branches) and render in the Branches section.
+         No phone number until the salon shares one — never invent it. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "NailSalon",
-        "name": "Trending Nail Bar by Layb's",
-        "image": "https://trendingnailbarbylaybs.com/og-image.jpg",
-        "logo": "https://trendingnailbarbylaybs.com/icon-512.png",
-        "url": "https://trendingnailbarbylaybs.com/",
-        "email": "trendingnailbarbylaybs@gmail.com",
-        "priceRange": "₨₨",
-        "currenciesAccepted": "PKR",
-        "address": {
-          "@type": "PostalAddress",
-          "streetAddress": "Shop No. 5-A, First Floor, Mall One, 94-D1, Gulberg III",
-          "addressLocality": "Lahore",
-          "addressRegion": "Punjab",
-          "addressCountry": "PK"
-        },
-        "openingHoursSpecification": [
+        "@graph": [
           {
-            "@type": "OpeningHoursSpecification",
-            "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-            "opens": "11:00",
-            "closes": "23:00"
+            "@type": "WebSite",
+            "@id": "https://trendingnailbarbylaybs.com/#website",
+            "url": "https://trendingnailbarbylaybs.com/",
+            "name": "Trending Nail Bar by Layb's",
+            "alternateName": ["Trending Nail Bar", "Trending Nail Bar by Laybs", "Trending Nail"],
+            "inLanguage": "en",
+            "publisher": { "@id": "https://trendingnailbarbylaybs.com/#salon" }
+          },
+          {
+            "@type": "NailSalon",
+            "@id": "https://trendingnailbarbylaybs.com/#salon",
+            "name": "Trending Nail Bar by Layb's",
+            "alternateName": ["Trending Nail Bar", "Trending Nail Bar by Laybs", "Trending Nail"],
+            "slogan": "Nails that start conversations.",
+            "description": "Trending Nail Bar by Layb's is a nail salon in Lahore for manicures, pedicures, gel polish, acrylic and gel extensions and hand-painted nail art.",
+            "image": "https://trendingnailbarbylaybs.com/og-image.jpg",
+            "logo": "https://trendingnailbarbylaybs.com/icon-512.png",
+            "url": "https://trendingnailbarbylaybs.com/",
+            "email": "trendingnailbarbylaybs@gmail.com",
+            "priceRange": "₨₨",
+            "currenciesAccepted": "PKR",
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "Shop No. 5-A, First Floor, Mall One, 94-D1, Gulberg III",
+              "addressLocality": "Lahore",
+              "addressRegion": "Punjab",
+              "addressCountry": "PK"
+            },
+            "areaServed": { "@type": "City", "name": "Lahore" },
+            "hasMap": "https://www.google.com/maps/search/?api=1&query=Mall%20One%2C%2094-D1%2C%20Gulberg%20III%2C%20Lahore",
+            "openingHoursSpecification": [
+              {
+                "@type": "OpeningHoursSpecification",
+                "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+                "opens": "11:00",
+                "closes": "23:00"
+              }
+            ],
+            "sameAs": [
+              "https://www.instagram.com/trendingnailbarbylaybs/",
+              "https://www.facebook.com/people/Trending-Nail-Bar/61578178162861/",
+              "https://www.tiktok.com/@trendingnailbarbylaybs"
+            ]
           }
-        ],
-        "sameAs": [
-          "https://www.instagram.com/trendingnailbarbylaybs/",
-          "https://www.facebook.com/people/Trending-Nail-Bar/61578178162861/",
-          "https://www.tiktok.com/@trendingnailbarbylaybs"
         ]
       }
     </script>
+
+    <!-- Styles for the shell below — the only thing on screen until the
+         app's own JS and CSS arrive. -->
+    <style>
+      .tnb-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.9rem;
+        padding: 2rem 1.5rem;
+        text-align: center;
+        font-family: Poppins, system-ui, sans-serif;
+        color: #2a0a1e;
+        background: #fff;
+      }
+      .tnb-shell h1 {
+        margin: 0;
+        font:
+          600 clamp(1.9rem, 6vw, 3rem) / 1.15 'Playfair Display',
+          Georgia,
+          serif;
+        color: #b0005f;
+      }
+      .tnb-shell p {
+        margin: 0;
+        max-width: 34rem;
+        font-size: 0.95rem;
+        line-height: 1.6;
+      }
+      .tnb-shell nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.4rem 1.1rem;
+        font-size: 0.9rem;
+      }
+      .tnb-shell a {
+        color: #b0005f;
+        font-weight: 500;
+      }
+      .tnb-shell small {
+        font-size: 0.8rem;
+        opacity: 0.75;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Everything inside #root is replaced the moment React mounts. Until
+         then — and for any crawler that reads the HTML without running
+         JavaScript — this is the page: who the salon is, where it is, and
+         links to every section. Keep it true to what the site says. -->
+    <div id="root">
+      <main class="tnb-shell">
+        <h1>Trending Nail Bar by Layb's</h1>
+        <p>
+          Trending Nail Bar is a nail salon in Lahore — manicures, pedicures, gel polish, acrylic
+          and gel extensions and hand-painted nail art. Book your appointment online in a minute.
+        </p>
+        <nav aria-label="Pages">
+          <a href="/services">Services &amp; prices</a>
+          <a href="/deals">Deals &amp; packages</a>
+          <a href="/book">Book an appointment</a>
+          <a href="/about">About us</a>
+          <a href="/education">Academy</a>
+        </nav>
+        <small>
+          Shop No. 5-A, First Floor, Mall One, 94-D1, Gulberg III, Lahore · Open daily 11 AM – 11 PM
+        </small>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

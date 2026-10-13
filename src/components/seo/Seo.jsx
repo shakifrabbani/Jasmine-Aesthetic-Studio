@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { SITE_CONFIG } from '@/config/site'
 import { useSeoSettings } from '@/providers/SeoSettingsContext'
 
@@ -12,8 +13,11 @@ import { useSeoSettings } from '@/providers/SeoSettingsContext'
  * index.html — this only updates things for the live browser tab and
  * JS-executing crawlers (Googlebot) once a route has mounted.
  *
- * Site name and OG image come from the CMS's global SEO settings (Website
- * CMS admin), falling back to SITE_CONFIG while that loads or if it fails.
+ * The homepage's title and the OG image come from the CMS's global SEO
+ * settings (Website CMS admin), falling back to SITE_CONFIG while that
+ * loads or if it fails. Every other page is "<page> | <salon name>": the
+ * CMS title is a whole sentence written for the homepage, far too long to
+ * hang on the end of each page's own title.
  *
  * @param {string} [title] page title, combined with the site name — omit for the homepage
  * @param {string} [description] falls back to the site-wide description
@@ -23,8 +27,17 @@ import { useSeoSettings } from '@/providers/SeoSettingsContext'
 export function Seo({ title, description, path = '', noindex = false }) {
   const { data: seoSettings } = useSeoSettings()
 
-  const siteName = seoSettings?.site_title || SITE_CONFIG.fullName
-  const fullTitle = title ? `${title} | ${siteName}` : siteName
+  // index.html's own title/description/OG tags are there for crawlers that
+  // never run this. Once this has rendered the route's tags they are
+  // duplicates — two titles, two descriptions, and on a 404 an "index" next
+  // to the "noindex" — so they go.
+  useEffect(() => {
+    document.head.querySelectorAll('[data-seo-static]').forEach((tag) => tag.remove())
+  }, [])
+
+  const siteName = SITE_CONFIG.fullName
+  const homeTitle = seoSettings?.site_title || `${siteName} | Nail Salon in Lahore`
+  const fullTitle = title ? `${title} | ${siteName}` : homeTitle
   const desc = description || seoSettings?.meta_description || SITE_CONFIG.description
   const url = `${SITE_CONFIG.url}${path}`
   const image = seoSettings?.og_image_url || `${SITE_CONFIG.url}/og-image.jpg`

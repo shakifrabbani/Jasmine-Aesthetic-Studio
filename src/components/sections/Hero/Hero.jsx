@@ -4,6 +4,7 @@ import { CalendarCheck, ChevronLeft, ChevronRight, MapPin } from 'lucide-react'
 import { useHomeContent } from '@/providers/HomeContentContext'
 import { usePublicBranches } from '@/hooks/usePublicContent'
 import { Skeleton } from '@/components/ui'
+import { SITE_CONFIG } from '@/config/site'
 import { HeroSlide } from './HeroSlide'
 import { cn } from '@/utils/cn'
 
@@ -91,6 +92,12 @@ export function Hero() {
       className="relative isolate overflow-hidden bg-white text-black dark:bg-black dark:text-white"
     >
       <HeroBackdrop />
+
+      {/* The page's one heading names the salon and stays put. The slide
+          headings below are campaign copy that changes every few seconds —
+          no use as a page title to a screen reader or a search engine — so
+          they are h2s. */}
+      <h1 className="sr-only">{SITE_CONFIG.fullName} — nail salon in Lahore</h1>
 
       {/*
         lg: at least one screen tall (capped), but a min-height, never a
