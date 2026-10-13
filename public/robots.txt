@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://trendingnailbar.com/sitemap.xml
+Sitemap: https://trendingnailbarbylaybs.com/sitemap.xml

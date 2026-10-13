@@ -190,5 +190,14 @@ should return real JSON, not a 500 or 404. Then in a browser:
 ## Not covered by this pass
 
 - **Real outbound email.** `MAIL_MAILER` stays `log` — password-reset links land in `storage/logs/laravel.log` on the server, not in anyone's inbox, until Hostinger's SMTP (hPanel → Emails) is wired in separately.
-- **A custom domain.** This uses Hostinger's free temporary domain only. Swapping in a real domain later just means updating `APP_URL`/`FRONTEND_URL`/`ADMIN_FRONTEND_URL`/`CORS_ALLOWED_ORIGINS` and rebuilding the two frontends with the new `VITE_API_URL`.
-- **The real domain.** `trendingnailbar.com` is a placeholder in `index.html`, `public/sitemap.xml` and `public/robots.txt` (and `VITE_SITE_URL`). Replace it with the live domain before launch.
+
+## Changing the domain
+
+The live site is `https://trendingnailbarbylaybs.com` (moved off the temporary `*.hostingersite.com` address on 2026-10-13). When hPanel changes a site's domain it **renames the site folder** to `~/domains/<new-domain>/` and the old address stops answering at once — so everything that names the old address or the old folder breaks until all of this is done:
+
+1. **Backend `.env`** — `APP_URL`, `FRONTEND_URL`, `ADMIN_FRONTEND_URL`, `CORS_ALLOWED_ORIGINS` (the bare domain and `www.`), `POS_APP_DOWNLOAD_URL`.
+2. **Laravel's caches hold the old folder's absolute path** — run `php artisan config:cache && php artisan route:cache && php artisan event:cache && php artisan view:clear && php artisan cache:clear` from the new folder. Until then logs, cache and uploads are written to a re-created copy of the old folder.
+3. **The storage link** — `public_html/backend/storage` must point at the new folder. It is a relative link (`../../laravel_backend/storage/app/public`) so the next rename can't break it.
+4. **Rebuild all three frontends** with the new `VITE_API_URL` (`.env.production` in the repo root, `admin-panel/` and `desktop-app/`) and upload them: website, admin panel, POS browser preview.
+5. **A new POS installer** — the API address is baked into the app, so every till must install the new build. It stays signed in.
+6. The domain in `index.html`, `public/sitemap.xml`, `public/robots.txt` and the `VITE_SITE_URL` default (`src/config/site.js`).

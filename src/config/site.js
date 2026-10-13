@@ -16,7 +16,7 @@ export const SITE_CONFIG = {
   tagline: 'Nails that start conversations.',
   description:
     "Trending Nail Bar by Layb's — manicures, pedicures, gel, acrylic extensions and hand-painted nail art across our branches in Pakistan. Book online in a minute.",
-  url: import.meta.env.VITE_SITE_URL || 'https://trendingnailbar.com',
+  url: import.meta.env.VITE_SITE_URL || 'https://trendingnailbarbylaybs.com',
   locale: 'en_PK',
   themeColor: '#e6007e',
   contact: {
