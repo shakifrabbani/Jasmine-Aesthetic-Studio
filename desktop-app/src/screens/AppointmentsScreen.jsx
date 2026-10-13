@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Ban, CalendarPlus, Check, CheckCheck, CreditCard, UserX } from 'lucide-react'
+import { Ban, CalendarPlus, Check, CheckCheck, CreditCard, RefreshCw, UserX } from 'lucide-react'
 import { posApi } from '../api/posApi'
 import { apiErrorMessage } from '../api/client'
 import { usePolling } from '../hooks/usePolling'
@@ -35,7 +35,7 @@ const FILTERS = [
  * cancel or mark no-show; book new phone/walk-in appointments.
  */
 export function AppointmentsScreen({ prefs }) {
-  const { settings } = useSession()
+  const { settings, branch, user } = useSession()
   const currency = settings?.currency ?? 'PKR'
   const [date, setDate] = useState(localDateIso())
   const [filter, setFilter] = useState('open')
@@ -46,7 +46,11 @@ export function AppointmentsScreen({ prefs }) {
   const [busyUuid, setBusyUuid] = useState(null)
   const [actionError, setActionError] = useState(null)
 
-  const { data, error, isLoading, reload } = usePolling(() => posApi.appointments({ date_from: date, date_to: date }), [date], 60000)
+  const { data, error, isLoading, reload } = usePolling(
+    (options) => posApi.appointments(branch?.uuid, { date_from: date, date_to: date }, options),
+    [user?.uuid, branch?.uuid, date],
+    30000,
+  )
 
   const rows = useMemo(() => {
     const list = data ?? []
@@ -93,10 +97,11 @@ export function AppointmentsScreen({ prefs }) {
     <div className="flex h-full flex-1 flex-col">
       <TopBar
         title="Appointments"
-        subtitle={pendingCount > 0 ? `${pendingCount} request${pendingCount === 1 ? '' : 's'} waiting to be confirmed` : `${formatDayLabel(date)} at your branch`}
+        subtitle={pendingCount > 0 ? `${pendingCount} request${pendingCount === 1 ? '' : 's'} waiting to be confirmed` : `${formatDayLabel(date)} at ${branch?.name ?? 'your branch'}`}
         actions={
           <>
             <DayPicker value={date} onChange={setDate} />
+            <Button variant="outline" icon={RefreshCw} isLoading={isLoading} onClick={reload}>Refresh</Button>
             <Button icon={CalendarPlus} onClick={() => setBookingOpen(true)}>
               Book
             </Button>
@@ -213,6 +218,7 @@ export function AppointmentsScreen({ prefs }) {
         onClose={() => setBookingOpen(false)}
         defaultDate={date}
         onBooked={(_bookings, bookedDate) => {
+          setFilter('open')
           if (bookedDate !== date) setDate(bookedDate)
           else reload()
         }}

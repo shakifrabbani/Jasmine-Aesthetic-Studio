@@ -1,25 +1,31 @@
 import { useMemo, useState } from 'react'
-import { Check, Clock, Search, X } from 'lucide-react'
+import { Check, ChevronLeft, Clock, Search, Sparkles, X } from 'lucide-react'
+import { menuCategories, startingPrice } from '../../lib/catalog'
+import { categoryPhoto } from '../../lib/categoryPhotos'
 import { formatMoney } from '../../lib/format'
 
 /**
- * Tap-to-add service tiles with a search box and category chips. A ticked
- * tile is already in the cart; tapping it again takes it out.
+ * The menu in two steps: pick a category (photo tiles, in the salon's menu
+ * order), then tap its services onto the bill. A ticked service is already
+ * in the cart; tapping it again takes it out. Typing in the search box skips
+ * the steps and looks through the whole menu.
  */
 export function MenuGrid({ services, selectedUuids, onToggle, currency }) {
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState('all')
+  const [openSlug, setOpenSlug] = useState(null)
 
-  const categories = useMemo(() => Array.from(new Set(services.map((s) => s.category || 'Other'))).sort(), [services])
+  const categories = useMemo(() => menuCategories(services), [services])
+  // Looked up on every render, so a category that leaves the menu on a
+  // reload falls back to the category tiles instead of an empty page.
+  const open = categories.find((category) => category.slug === openSlug) ?? null
 
-  const visible = useMemo(() => {
-    const term = query.trim().toLowerCase()
-    return services.filter(
-      (service) =>
-        (category === 'all' || (service.category || 'Other') === category) &&
-        (!term || service.name.toLowerCase().includes(term) || (service.category ?? '').toLowerCase().includes(term)),
-    )
-  }, [services, query, category])
+  const term = query.trim().toLowerCase()
+  const matches = useMemo(
+    () => (term ? services.filter((service) => service.name.toLowerCase().includes(term) || (service.category ?? '').toLowerCase().includes(term)) : []),
+    [services, term],
+  )
+
+  const view = term ? 'search' : open ? `category:${open.slug}` : 'categories'
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -28,7 +34,7 @@ export function MenuGrid({ services, selectedUuids, onToggle, currency }) {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search the menu — e.g. gel, acrylic, pedicure…"
+          placeholder="Search the whole menu — e.g. gel, acrylic, facial…"
           className="h-12 w-full rounded-2xl border border-neutral-200 bg-white pl-11 pr-10 text-[15px] shadow-soft focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
         {query && (
@@ -38,62 +44,142 @@ export function MenuGrid({ services, selectedUuids, onToggle, currency }) {
         )}
       </div>
 
-      <div className="scrollbar-hide mt-4 flex shrink-0 gap-2 overflow-x-auto pb-1">
-        {['all', ...categories].map((value) => (
+      {term ? (
+        <p className="mt-4 shrink-0 text-sm text-neutral-500">
+          {matches.length} result{matches.length === 1 ? '' : 's'} for “{query.trim()}” across the menu
+        </p>
+      ) : open ? (
+        <div className="scrollbar-hide mt-4 flex shrink-0 gap-2 overflow-x-auto pb-1">
           <button
-            key={value}
             type="button"
-            onClick={() => setCategory(value)}
-            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-              category === value ? 'bg-primary text-white shadow-md shadow-primary/25' : 'bg-white text-neutral-600 hover:bg-primary-tint hover:text-primary-text'
-            }`}
+            onClick={() => setOpenSlug(null)}
+            className="flex shrink-0 items-center gap-1 rounded-full border border-neutral-200 bg-white py-2 pl-2.5 pr-4 text-sm font-semibold text-neutral-700 hover:border-primary/40 hover:text-primary-text"
           >
-            {value === 'all' ? 'All services' : value}
+            <ChevronLeft size={16} /> Categories
           </button>
-        ))}
-      </div>
-
-      <div className="scrollbar-thin mt-4 grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-3 overflow-y-auto pb-4 pr-1 xl:grid-cols-3">
-        {visible.map((service) => {
-          const selected = selectedUuids.has(service.uuid)
-          const discounted = service.discount_price != null && service.discount_price < service.price
-
-          return (
+          {categories.map((category) => (
             <button
-              key={service.uuid}
+              key={category.slug}
               type="button"
-              onClick={() => onToggle(service)}
-              className={`relative flex min-h-[112px] flex-col justify-between rounded-2xl border p-4 text-left transition ${
-                selected ? 'border-primary bg-primary-tint ring-2 ring-primary/30' : 'border-neutral-200 bg-white hover:border-primary/40 hover:shadow-soft'
+              onClick={() => setOpenSlug(category.slug)}
+              className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                category.slug === open.slug ? 'bg-primary text-white shadow-md shadow-primary/25' : 'bg-white text-neutral-600 hover:bg-primary-tint hover:text-primary-text'
               }`}
             >
-              {selected && (
-                <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-white">
-                  <Check size={15} strokeWidth={3} />
-                </span>
-              )}
-              <div className="pr-7">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">{service.category}</p>
-                <p className="mt-0.5 font-semibold leading-snug text-neutral-900">{service.name}</p>
-              </div>
-              <div className="mt-3 flex items-end justify-between gap-2">
-                <span className="flex items-center gap-1 text-xs text-neutral-500">
-                  {service.duration_minutes ? (
-                    <>
-                      <Clock size={12} /> {service.duration_minutes} min
-                    </>
-                  ) : null}
-                </span>
-                <span className="text-right">
-                  {discounted && <span className="block text-[11px] text-neutral-400 line-through">{formatMoney(service.price, currency)}</span>}
-                  <span className="font-bold text-primary-text">{formatMoney(service.effective_price, currency)}</span>
-                </span>
-              </div>
+              {category.name}
             </button>
-          )
-        })}
-        {visible.length === 0 && <p className="col-span-full py-10 text-center text-sm text-neutral-400">Nothing on the menu matches “{query}”.</p>}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-4 shrink-0 text-sm text-neutral-500">Choose a category to see its services.</p>
+      )}
+
+      {/* Keyed by view so each step (and each category) starts scrolled to the top. */}
+      {view === 'categories' ? (
+        <div key={view} className="scrollbar-thin mt-3 grid min-h-0 flex-1 auto-rows-min grid-cols-3 gap-3 overflow-y-auto pb-4 pr-1 xl:grid-cols-4">
+          {categories.map((category) => (
+            <CategoryTile
+              key={category.slug}
+              category={category}
+              onBill={category.services.filter((service) => selectedUuids.has(service.uuid)).length}
+              currency={currency}
+              onOpen={() => setOpenSlug(category.slug)}
+            />
+          ))}
+          {categories.length === 0 && <p className="col-span-full py-10 text-center text-sm text-neutral-400">There are no services on this branch&apos;s menu yet.</p>}
+        </div>
+      ) : (
+        <div key={view} className="scrollbar-thin mt-4 grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-3 overflow-y-auto pb-4 pr-1 xl:grid-cols-3">
+          {(term ? matches : open.services).map((service) => (
+            <ServiceTile
+              key={service.uuid}
+              service={service}
+              selected={selectedUuids.has(service.uuid)}
+              showCategory={Boolean(term)}
+              currency={currency}
+              onToggle={onToggle}
+            />
+          ))}
+          {term && matches.length === 0 && <p className="col-span-full py-10 text-center text-sm text-neutral-400">Nothing on the menu matches “{query.trim()}”.</p>}
+        </div>
+      )}
     </div>
+  )
+}
+
+/** A category's photo (or the placeholder until one is added), its name, size and starting price. */
+function CategoryTile({ category, onBill, currency, onOpen }) {
+  const photo = categoryPhoto(category)
+  const count = category.services.length
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`group relative flex flex-col overflow-hidden rounded-2xl border bg-white text-left transition hover:shadow-soft-lg ${
+        onBill > 0 ? 'border-primary ring-2 ring-primary/30' : 'border-neutral-200 hover:border-primary/40'
+      }`}
+    >
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-gradient-to-br from-primary-tint via-white to-brand-blush">
+        {photo ? (
+          <img src={photo} alt="" draggable="false" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+        ) : (
+          <div className="flex h-full items-center justify-center">
+            <Sparkles size={34} strokeWidth={1.3} className="text-primary/60" />
+          </div>
+        )}
+        {onBill > 0 && (
+          <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-white shadow">
+            <Check size={12} strokeWidth={3} /> {onBill} on the bill
+          </span>
+        )}
+        <span className="absolute bottom-2 right-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-neutral-700 shadow-sm">
+          {count} service{count === 1 ? '' : 's'}
+        </span>
+      </div>
+      <div className="px-3.5 py-3">
+        <p className="text-[15px] font-semibold leading-snug text-neutral-900">{category.name}</p>
+        <p className="mt-0.5 text-xs text-neutral-500">
+          from <span className="font-semibold text-primary-text">{formatMoney(startingPrice(category.services), currency)}</span>
+        </p>
+      </div>
+    </button>
+  )
+}
+
+function ServiceTile({ service, selected, showCategory, currency, onToggle }) {
+  const discounted = service.discount_price != null && service.discount_price < service.price
+
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(service)}
+      className={`relative flex min-h-[112px] flex-col justify-between rounded-2xl border p-4 text-left transition ${
+        selected ? 'border-primary bg-primary-tint ring-2 ring-primary/30' : 'border-neutral-200 bg-white hover:border-primary/40 hover:shadow-soft'
+      }`}
+    >
+      {selected && (
+        <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-white">
+          <Check size={15} strokeWidth={3} />
+        </span>
+      )}
+      <div className="pr-7">
+        {showCategory && <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">{service.category}</p>}
+        <p className="mt-0.5 font-semibold leading-snug text-neutral-900">{service.name}</p>
+      </div>
+      <div className="mt-3 flex items-end justify-between gap-2">
+        <span className="flex items-center gap-1 text-xs text-neutral-500">
+          {service.duration_minutes ? (
+            <>
+              <Clock size={12} /> {service.duration_minutes} min
+            </>
+          ) : null}
+        </span>
+        <span className="text-right">
+          {discounted && <span className="block text-[11px] text-neutral-400 line-through">{formatMoney(service.price, currency)}</span>}
+          <span className="font-bold text-primary-text">{formatMoney(service.effective_price, currency)}</span>
+        </span>
+      </div>
+    </button>
   )
 }

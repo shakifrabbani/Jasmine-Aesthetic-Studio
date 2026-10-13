@@ -1,4 +1,5 @@
 import { apiClient } from './client'
+import { loadBranchAppointments } from './branchAppointments'
 
 const unwrap = (response) => response.data.data
 
@@ -26,7 +27,7 @@ export const posApi = {
 
   // ---- Branch records ------------------------------------------------------
   staff: () => apiClient.get('/staff', { params: { per_page: 100, 'filter[status]': 'active', sort_by: 'name', sort_dir: 'asc' } }).then((r) => r.data.data),
-  appointments: (params) => apiClient.get('/appointments', { params: { per_page: 100, sort_by: 'scheduled_at', sort_dir: 'asc', ...params } }).then((r) => r.data.data),
+  appointments: (branchUuid, params, options) => loadBranchAppointments((...args) => apiClient.get(...args), branchUuid, params, options),
   appointmentAction: (uuid, action, payload) => apiClient.post(`/appointments/${uuid}/${action}`, payload).then(unwrap),
   findCustomers: (search) => apiClient.get('/customers', { params: { search, per_page: 5 } }).then((r) => r.data.data),
 }

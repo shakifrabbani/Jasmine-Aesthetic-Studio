@@ -1,35 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createLatestRequest } from '../lib/latestRequest'
 
-/**
- * Fetches `load()` whenever `deps` change and, optionally, every
- * `intervalMs` while mounted (live till numbers without a refresh button).
- * Background refreshes keep showing the previous data instead of flashing a
- * spinner. Returns `{ data, error, isLoading, reload }`.
- */
+const empty = { data: null, error: null, isLoading: true }
+
+/** Preserve rows during refreshes, but never across branch/date changes. */
 export function usePolling(load, deps = [], intervalMs = 0) {
-  const [state, setState] = useState({ data: null, error: null, isLoading: true })
+  const key = JSON.stringify(deps)
+  const [state, setState] = useState({ key, ...empty })
   const loadRef = useRef(load)
   loadRef.current = load
+  const request = useMemo(() => createLatestRequest(), [key])
 
   const run = useCallback(async (background = false) => {
-    if (!background) setState((prev) => ({ ...prev, isLoading: true, error: null }))
-    try {
-      const data = await loadRef.current()
-      setState({ data, error: null, isLoading: false })
-    } catch (error) {
-      setState((prev) => ({ ...prev, error, isLoading: false }))
-    }
-  }, [])
+    if (!background) setState((prev) => ({ ...(prev.key === key ? prev : empty), key, isLoading: true, error: null }))
+    await request.run(
+      (options) => loadRef.current(options),
+      (data) => setState({ key, data, error: null, isLoading: false }),
+      (error) => setState((prev) => ({ ...(prev.key === key ? prev : empty), key, error, isLoading: false })),
+    )
+  }, [key, request])
 
   useEffect(() => {
     run(false)
-    if (!intervalMs) return undefined
-    const id = setInterval(() => run(true), intervalMs)
-    return () => clearInterval(id)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, intervalMs, run])
+    const id = intervalMs ? setInterval(() => run(true), intervalMs) : null
+    return () => {
+      clearInterval(id)
+      request.cancel()
+    }
+  }, [intervalMs, run, request])
 
-  const reload = useCallback(() => run(true), [run])
-
-  return { ...state, reload }
+  const reload = useCallback(() => run(false), [run])
+  return { ...(state.key === key ? state : empty), reload }
 }

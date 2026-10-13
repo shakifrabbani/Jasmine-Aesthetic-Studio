@@ -14,7 +14,7 @@ Three screens — the till sells and runs the day's appointments. Everything els
 
 | Screen | |
 |---|---|
-| **Services** | This branch's menu (search + categories) → bill: returning-client lookup by phone, "served by" nail tech, editable line prices, custom items, % or flat discount, payment method, cash received + change. Charging issues a real invoice under the branch's numbering (`MAIN-2026-00042`), records the payment and prints the receipt. |
+| **Services** | This branch's menu — pick a category (photo tiles), then its services; search looks through the whole menu → bill: returning-client lookup by phone, "served by" nail tech, editable line prices, custom items, % or flat discount, payment method, cash received + change. Charging issues a real invoice under the branch's numbering (`MAIN-2026-00042`), records the payment and prints the receipt. |
 | **Deals & Packages** | This branch's packages — tap one to add it to the bill. |
 | **Appointments** | The branch's day: confirm website requests, **check out** (extras, discount, payment → receipt), cancel, mark no-show; book phone/walk-in appointments (staff schedules enforced). |
 
@@ -69,4 +69,25 @@ src/
   screens/                   one file per screen above
   components/                layout, sale (menu, bill, payment), receipt, appointments, ui kit
   lib/                       platform bridge with browser fallback, formatting
+  assets/categories/         category photos for the Services screen (CAT1.jpg … — see its README)
 ```
+
+## Menu categories
+
+The Services screen opens on the menu's categories and shows a category's
+services once it is tapped. The order — and each category's photo number — is
+`MENU_CATEGORIES` in `src/lib/catalog.js`; photos go in `src/assets/categories/`
+(`CAT1.jpg` for the first category, and so on). Categories a branch adds for
+itself appear after the salon's own.
+
+## Appointment visibility (1.4.1)
+
+The Appointments tab reads `GET /pos/appointments`, which requires a branch
+context. POS logins are locked to their assigned branch by the server, even
+if a request asks for another branch. Website requests and POS bookings share
+this list on their scheduled date. Every result page is loaded, the tab
+refreshes every 30 seconds, and Refresh loads new bookings immediately.
+Changing dates or signing out cancels old requests. A newly booked appointment
+switches the tab to its date and the Upcoming filter.
+
+Run `npm test` for paging, branch-response and request-race regressions.

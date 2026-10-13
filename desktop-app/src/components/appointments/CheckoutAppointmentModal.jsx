@@ -4,6 +4,7 @@ import { posApi } from '../../api/posApi'
 import { apiErrorMessage } from '../../api/client'
 import { useSession } from '../../providers/SessionContext'
 import { formatMoney, formatTime } from '../../lib/format'
+import { createSaleKeys } from '../../lib/saleKey'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Feedback'
 import { DiscountControl, PaymentControl } from '../sale/PaymentControls'
@@ -24,9 +25,11 @@ export function CheckoutAppointmentModal({ appointment, onClose, onCheckedOut })
   const [payment, setPayment] = useState({ method: 'cash', tendered: '', reference: '' })
   const [error, setError] = useState(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [saleKeys] = useState(createSaleKeys)
 
   useEffect(() => {
     if (appointment) {
+      saleKeys.reset()
       setPrice(String(appointment.price ?? 0))
       setExtras([])
       setExtra({ label: '', price: '' })
@@ -34,7 +37,7 @@ export function CheckoutAppointmentModal({ appointment, onClose, onCheckedOut })
       setPayment({ method: 'cash', tendered: '', reference: '' })
       setError(null)
     }
-  }, [appointment])
+  }, [appointment, saleKeys])
 
   if (!appointment) return null
 
@@ -56,13 +59,18 @@ export function CheckoutAppointmentModal({ appointment, onClose, onCheckedOut })
 
     setIsSaving(true)
     try {
-      const result = await posApi.checkoutAppointment(appointment.uuid, {
+      const bill = {
         price: Number(price) !== Number(appointment.price) ? Number(price) : undefined,
         custom_items: extras.length ? extras.map((e) => ({ description: e.label, unit_price: e.price })) : undefined,
         discount_percent: discount.mode === 'percent' && discountValue > 0 ? Math.min(discountValue, 100) : undefined,
         discount_amount: discount.mode === 'amount' && discountValue > 0 ? discountValue : undefined,
+      }
+      const result = await posApi.checkoutAppointment(appointment.uuid, {
+        ...bill,
         payment_method: payment.method,
         payment_reference: payment.reference || undefined,
+        // Same bill charged again (the reply was lost) = same key = same invoice.
+        idempotency_key: saleKeys.for({ appointment: appointment.uuid, ...bill }),
       })
       onCheckedOut(result.invoice, payment.method === 'cash' && tendered > 0 ? tendered : null)
     } catch (err) {

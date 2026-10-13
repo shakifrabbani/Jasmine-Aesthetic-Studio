@@ -29,7 +29,7 @@ const SCREENS = {
  * signing a different POS login in can never carry a cart across branches.
  */
 function Till() {
-  const { branch } = useSession()
+  const { branch, user } = useSession()
   const [screen, setScreen] = useState('sale')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [screensaver, setScreensaver] = useState(false)
@@ -49,7 +49,7 @@ function Till() {
   const Screen = SCREENS[screen] ?? SaleScreen
 
   return (
-    <CatalogProvider key={branch?.uuid}>
+    <CatalogProvider key={`${user?.uuid}:${branch?.uuid}`}>
       <CartProvider>
         <div className="flex h-full">
           <PosSidebar

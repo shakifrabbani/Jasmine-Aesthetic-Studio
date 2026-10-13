@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { CartContext } from './CartContext'
+import { createSaleKeys } from '../lib/saleKey'
 
 let customSeq = 0
 
@@ -16,6 +17,7 @@ export function CartProvider({ children }) {
   const [staffUuid, setStaffUuid] = useState('')
   const [discount, setDiscount] = useState({ mode: 'percent', value: '' })
   const [notes, setNotes] = useState('')
+  const [saleKeys] = useState(createSaleKeys)
 
   const addService = useCallback((service) => {
     setLines((current) => [
@@ -75,7 +77,8 @@ export function CartProvider({ children }) {
     setStaffUuid('')
     setDiscount({ mode: 'percent', value: '' })
     setNotes('')
-  }, [])
+    saleKeys.reset()
+  }, [saleKeys])
 
   const subtotal = lines.reduce((sum, line) => sum + (Number(line.unitPrice) || 0), 0)
   const discountValue = Number(discount.value) || 0
@@ -92,7 +95,7 @@ export function CartProvider({ children }) {
       const customLines = lines.filter((line) => line.custom)
       const hasOverride = serviceLines.some((line) => line.unitPrice !== line.catalogPrice)
 
-      return {
+      const sale = {
         name: customer.name.trim() || undefined,
         phone: customer.phone.trim() || undefined,
         email: customer.email.trim() || undefined,
@@ -103,11 +106,17 @@ export function CartProvider({ children }) {
         custom_items: customLines.length ? customLines.map((line) => ({ description: line.label, unit_price: line.unitPrice })) : undefined,
         discount_percent: discount.mode === 'percent' && discountValue > 0 ? Math.min(discountValue, 100) : undefined,
         discount_amount: discount.mode === 'amount' && discountValue > 0 ? discountValue : undefined,
+      }
+
+      return {
+        ...sale,
         payment_method: payment.method,
         payment_reference: payment.reference || undefined,
+        // Same bill charged again (the reply was lost) = same key = same invoice.
+        idempotency_key: saleKeys.for(sale),
       }
     },
-    [lines, customer, staffUuid, notes, discount, discountValue],
+    [lines, customer, staffUuid, notes, discount, discountValue, saleKeys],
   )
 
   const value = useMemo(
