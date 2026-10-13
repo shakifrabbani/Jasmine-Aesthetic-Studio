@@ -47,6 +47,19 @@ class DemoStaffCommandTest extends TestCase
         $this->assertEqualsCanonicalizing(['Mahnoor Ali', 'Zoya Imran'], array_column($artists, 'name'));
     }
 
+    public function test_purge_deletes_the_demo_team_and_its_schedules_for_good(): void
+    {
+        $real = Staff::factory()->create(['branch_id' => $this->defaultBranch->id, 'status' => 'active']);
+        $this->artisan('demo:staff')->assertSuccessful();
+        $this->artisan('demo:staff --remove')->assertSuccessful(); // already soft-deleted ones go too
+
+        $this->artisan('demo:staff --remove --purge')->assertSuccessful();
+
+        $this->assertSame(0, Staff::withTrashed()->where('email', 'like', '%@'.DemoStaffCommand::EMAIL_DOMAIN)->count());
+        $this->assertSame(0, StaffWorkingHour::query()->count());
+        $this->assertNotNull($real->fresh());
+    }
+
     public function test_remove_takes_only_the_demo_team_off_and_re_adding_restores_it(): void
     {
         Staff::factory()->create(['branch_id' => $this->defaultBranch->id, 'status' => 'active']);

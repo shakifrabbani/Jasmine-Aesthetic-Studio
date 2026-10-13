@@ -20,8 +20,11 @@ use Illuminate\Support\Facades\DB;
  * own rows — recognised by their reserved @demo-staff.example.com emails —
  * and never touches real staff, customers or bookings.
  *
- *   php artisan demo:staff           add the demo team (re-running is a no-op)
- *   php artisan demo:staff --remove  take it off the site again
+ *   php artisan demo:staff                   add the demo team (re-running is a no-op)
+ *   php artisan demo:staff --remove          take it off the site (soft delete)
+ *   php artisan demo:staff --remove --purge  delete it for good, schedules and all
+ *                                            (go-live clean-up; bookings keep their
+ *                                            history, just without an artist)
  *
  * Unlike DemoDataSeeder (a full demo install that truncates tables), this is
  * meant for a live site.
@@ -43,7 +46,9 @@ class DemoStaffCommand extends Command
         ['Kinza Malik', 'Nail Care Technician', 'Nail Care & Add-ons', 3],
     ];
 
-    protected $signature = 'demo:staff {--remove : Remove the demo team again}';
+    protected $signature = 'demo:staff
+        {--remove : Remove the demo team again}
+        {--purge : With --remove, delete permanently instead of soft-deleting}';
 
     protected $description = 'Add (or --remove) a placeholder team of nail artists for the website';
 
@@ -121,12 +126,16 @@ class DemoStaffCommand extends Command
 
     private function remove(): int
     {
-        // Soft delete (the model's own delete): any booking someone made with
-        // a demo artist keeps its history instead of losing its staff link.
-        $members = Staff::query()->where('email', 'like', '%@'.self::EMAIL_DOMAIN)->get();
-        DB::transaction(fn () => $members->each->delete());
+        // Soft delete by default: any booking someone made with a demo artist
+        // keeps its staff link. --purge deletes for good — the database
+        // cascades their schedules, attendance and leave, and bookings just
+        // lose the artist (staff_id → null).
+        $purge = (bool) $this->option('purge');
+        $members = Staff::query()->withoutGlobalScopes()->when($purge, fn ($q) => $q->withTrashed())
+            ->where('email', 'like', '%@'.self::EMAIL_DOMAIN)->get();
+        DB::transaction(fn () => $members->each(fn (Staff $member) => $purge ? $member->forceDelete() : $member->delete()));
 
-        $this->info("Demo team removed: {$members->count()} staff.");
+        $this->info('Demo team '.($purge ? 'deleted permanently' : 'removed').": {$members->count()} staff.");
 
         return self::SUCCESS;
     }
