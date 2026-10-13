@@ -164,7 +164,7 @@ export function QuickBookingWizard({ isOpen, onClose }) {
             // the switcher shows staff from every branch.
             options={staffMembers.map((s) => ({
               value: s.uuid,
-              label: [s.name, s.designation, showBranchColumn ? s.branch?.name : null].filter(Boolean).join(' — '),
+              label: [s.name, s.specialization ?? s.designation, showBranchColumn ? s.branch?.name : null].filter(Boolean).join(' — '),
             }))}
             value={form.staffUuid}
             onChange={(e) => setForm((f) => ({ ...f, staffUuid: e.target.value, time: '' }))}

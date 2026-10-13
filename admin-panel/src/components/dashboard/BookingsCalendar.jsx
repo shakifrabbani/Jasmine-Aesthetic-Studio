@@ -1,3 +1,5 @@
+import { DashboardLink } from '@/components/dashboard/DashboardLink'
+import { ROUTES } from '@/constants/routes'
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
@@ -62,7 +64,7 @@ export function BookingsCalendar() {
   return (
     <Card className="h-full">
       <Card.Header>
-        <Card.Title>Bookings Calendar</Card.Title>
+        <Card.Title><DashboardLink allBranches to={ROUTES.APPOINTMENTS} className="hover:text-primary-text hover:underline focus-visible:underline">Bookings Calendar</DashboardLink></Card.Title>
         <div className="flex items-center gap-1">
           <button
             type="button"

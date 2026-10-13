@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Enums\BookingStatus;
 use App\Enums\InvoicePaymentStatus;
 use App\Enums\InvoiceSource;
+use App\Enums\PaymentStatus;
 use App\Enums\PaymentTransactionStatus;
 use App\Models\Booking;
 use App\Models\Branch;
@@ -24,6 +25,8 @@ use App\Repositories\Interfaces\ServiceRepositoryInterface;
 use App\Services\Interfaces\ActivityLogServiceInterface;
 use App\Services\Interfaces\InvoiceServiceInterface;
 use App\Support\BranchContext;
+use App\Support\Money;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +39,11 @@ use Illuminate\Validation\ValidationException;
  * payment_method are a second layer of "never trust the client": they're
  * only ever written by recalculateBalance(), driven off the Payments table,
  * never by a direct invoice update.
+ *
+ * The bill is also the single source of truth for whether an appointment is
+ * paid: every change to a bill's balance is mirrored onto the bookings it
+ * charged (syncBookingPayments()), so the appointment screens can never
+ * disagree with the invoice.
  */
 final class InvoiceService implements InvoiceServiceInterface
 {
@@ -85,6 +93,9 @@ final class InvoiceService implements InvoiceServiceInterface
                 'customer_id' => $customer->id,
                 'booking_id' => $booking?->id,
                 'source' => $data['source'] ?? InvoiceSource::Admin->value,
+                // Only named when the till sent one, so bills raised without a
+                // key never depend on that column.
+                ...(isset($data['idempotency_key']) ? ['idempotency_key' => $data['idempotency_key']] : []),
                 'issue_date' => $data['issue_date'],
                 'due_date' => $data['due_date'] ?? null,
                 'subtotal' => $totals['subtotal'],
@@ -110,10 +121,27 @@ final class InvoiceService implements InvoiceServiceInterface
     public function update(string $uuid, array $data, array $items, ?User $actor): Invoice
     {
         $existing = $this->find($uuid);
+
+        // A voided bill is a closed record of a reversal — its figures are
+        // what was reversed, and must stay that.
+        if ($existing->isVoided()) {
+            throw ValidationException::withMessages(['invoice' => ["Invoice {$existing->invoice_number} is void — it can't be edited."]]);
+        }
+
         $items = $this->resolveItemServices($items);
 
         $invoice = DB::transaction(function () use ($existing, $data, $items): Invoice {
             $totals = $this->computeTotals($items, $data);
+
+            // Money already taken can't exceed what the bill is for: that
+            // would leave a "paid" bill with a negative balance and cash in
+            // the till no bill accounts for. Refund the difference first.
+            $paid = round($this->payments->totalPaidForInvoice($existing->getKey()), 2);
+            if ($totals['total'] < $paid) {
+                throw ValidationException::withMessages([
+                    'items' => ['The new total ('.Money::format($totals['total']).') is less than what has already been paid ('.Money::format($paid).'). Refund a payment first.'],
+                ]);
+            }
 
             $invoice = $this->repository->updateByUuid($existing->uuid, [
                 'issue_date' => $data['issue_date'],
@@ -143,6 +171,15 @@ final class InvoiceService implements InvoiceServiceInterface
     public function delete(string $uuid, ?User $actor): void
     {
         $invoice = $this->find($uuid);
+
+        // Deleting a bill hides it from every sales figure, but its payments
+        // would stay behind as money collected for no bill. Reverse the
+        // money first (void, or refund each payment) — then it can go.
+        if ($this->payments->totalPaidForInvoice($invoice->getKey()) > 0) {
+            throw ValidationException::withMessages([
+                'invoice' => ["Invoice {$invoice->invoice_number} still has payments on it. Void it (or refund its payments) first, then delete it."],
+            ]);
+        }
 
         $this->repository->deleteByUuid($uuid);
 
@@ -177,6 +214,8 @@ final class InvoiceService implements InvoiceServiceInterface
                 ->where('invoice_id', $invoice->getKey())
                 ->where('status', PaymentTransactionStatus::Completed->value)
                 ->update(['status' => PaymentTransactionStatus::Refunded->value]);
+
+            $this->syncBookingPayments($invoice, InvoicePaymentStatus::Cancelled, null);
 
             // The appointments this bill completed: its own booking plus every
             // till line booking linked to it.
@@ -239,10 +278,43 @@ final class InvoiceService implements InvoiceServiceInterface
             ->latest('paid_at')
             ->value('method');
 
-        return $this->repository->updateByUuid($uuid, [
+        $invoice = $this->repository->updateByUuid($uuid, [
             'paid_amount' => round($paid, 2),
             'payment_status' => $status->value,
             'payment_method' => $lastMethod,
+        ]);
+
+        $this->syncBookingPayments($invoice, $status, $lastMethod instanceof \BackedEnum ? $lastMethod->value : $lastMethod);
+
+        return $invoice;
+    }
+
+    /**
+     * Mirrors the bill's payment state onto the appointments it charged —
+     * its own booking plus every till-line booking linked to it. Bookings
+     * only know paid / unpaid / refunded, so a part-paid bill reads unpaid
+     * until it is settled, and a voided or refunded one reads refunded when
+     * money was actually handed back.
+     */
+    private function syncBookingPayments(Invoice $invoice, InvoicePaymentStatus $status, ?string $method): void
+    {
+        $bookings = fn (): Builder => Booking::query()
+            ->where(fn (Builder $q) => $q->where('id', $invoice->booking_id)->orWhere('invoice_id', $invoice->getKey()));
+
+        if ($status === InvoicePaymentStatus::Paid) {
+            $bookings()->update(['payment_status' => PaymentStatus::Paid->value, 'payment_method' => $method]);
+            $bookings()->whereNull('paid_at')->update(['paid_at' => now()]);
+
+            return;
+        }
+
+        $refunded = in_array($status, [InvoicePaymentStatus::Refunded, InvoicePaymentStatus::Cancelled], true)
+            && $invoice->payments()->where('status', PaymentTransactionStatus::Refunded->value)->exists();
+
+        $bookings()->update([
+            'payment_status' => ($refunded ? PaymentStatus::Refunded : PaymentStatus::Unpaid)->value,
+            'payment_method' => null,
+            'paid_at' => null,
         ]);
     }
 

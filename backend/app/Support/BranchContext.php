@@ -68,7 +68,8 @@ final class BranchContext
      * Precedence:
      *   1. a locked context (Branch Admin) — always their own branch, any
      *      requested branch is ignored;
-     *   2. an explicitly requested branch (Super Admin's "Branch" field);
+     *   2. an explicitly requested branch (Super Admin's "Branch" field) —
+     *      which must be the focused branch when one is focused;
      *   3. a branch implied by a related record (the chosen staff member's
      *      branch, the invoiced booking's branch, ...);
      *   4. the currently focused branch (Super Admin's branch switcher);
@@ -89,6 +90,15 @@ final class BranchContext
         if ($requestedUuid) {
             $branch = Branch::query()->where('uuid', $requestedUuid)->first()
                 ?? throw ValidationException::withMessages(['branch_uuid' => ['The selected branch does not exist.']]);
+
+            // A Super Admin focused on one branch can only read that branch,
+            // so a record written to another would be saved and then come
+            // back as "not found". Refuse it before anything is written.
+            if ($this->branch && $this->branch->isNot($branch)) {
+                throw ValidationException::withMessages([
+                    'branch_uuid' => ["You are viewing {$this->branch->name}. Switch to {$branch->name} (or All branches) to add a record there."],
+                ]);
+            }
 
             if ($impliedBranchId !== null && $impliedBranchId !== (int) $branch->getKey()) {
                 throw ValidationException::withMessages([

@@ -36,7 +36,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     public function paginate(int $perPage = 15, array $columns = ['*']): LengthAwarePaginator
     {
         return $this->applyQuery($this->model->newQuery())
-            ->with(['branch', 'customer:id,uuid,name,phone,email', 'staff:id,uuid,name', 'service:id,uuid,name,duration_minutes'])
+            ->with(['branch', 'bill:id,invoice_number', 'customer:id,uuid,name,phone,email', 'staff:id,uuid,name', 'service:id,uuid,name,duration_minutes'])
             ->paginate($perPage, $columns)
             ->withQueryString();
     }
@@ -54,7 +54,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
          * @var Booking|null
          */
         return $this->model->newQuery()
-            ->with(['branch', 'customer:id,uuid,name,phone,email', 'staff:id,uuid,name,branch_id', 'service:id,uuid,name,duration_minutes,price,status'])
+            ->with(['branch', 'bill:id,invoice_number', 'customer:id,uuid,name,phone,email', 'staff:id,uuid,name,branch_id', 'service:id,uuid,name,duration_minutes,price,status'])
             ->where('uuid', $uuid)
             ->first();
     }
@@ -94,6 +94,15 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     {
         $query = parent::applyFilters($query);
 
+        $statuses = match (request()->query('status_group')) {
+            'pending_group' => ['pending', 'approved'],
+            'cancelled_group' => ['cancelled', 'rejected', 'no_show'],
+            default => [],
+        };
+        if ($statuses !== []) {
+            $query->whereIn('status', $statuses);
+        }
+
         if ($dateFrom = request()->query('date_from')) {
             $query->whereDate('scheduled_at', '>=', $dateFrom);
         }
@@ -113,7 +122,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     public function forCustomer(int $customerId): Collection
     {
         return $this->model->newQuery()
-            ->with(['branch', 'staff:id,uuid,name', 'service:id,uuid,name'])
+            ->with(['branch', 'bill:id,invoice_number', 'staff:id,uuid,name', 'service:id,uuid,name'])
             ->where('customer_id', $customerId)
             ->latest('scheduled_at')
             ->get();
@@ -124,7 +133,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
         $start = Carbon::create($year, $month, 1)->startOfMonth();
 
         return $this->model->newQuery()
-            ->with(['branch', 'customer:id,uuid,name,phone', 'staff:id,uuid,name', 'service:id,uuid,name'])
+            ->with(['branch', 'bill:id,invoice_number', 'customer:id,uuid,name,phone', 'staff:id,uuid,name', 'service:id,uuid,name'])
             ->whereBetween('scheduled_at', [$start, $start->copy()->endOfMonth()])
             ->orderBy('scheduled_at')
             ->get();

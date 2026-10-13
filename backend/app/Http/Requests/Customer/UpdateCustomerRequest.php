@@ -20,7 +20,6 @@ class UpdateCustomerRequest extends FormRequest
     {
         $this->merge([
             'email' => $this->email === '' ? null : $this->email,
-            'date_of_birth' => $this->date_of_birth === '' ? null : $this->date_of_birth,
             'gender' => $this->gender === '' ? null : $this->gender,
             'address' => $this->address === '' ? null : $this->address,
             'city' => $this->city === '' ? null : $this->city,
@@ -36,7 +35,6 @@ class UpdateCustomerRequest extends FormRequest
             'phone' => ['required', 'string', 'max:32'],
             'email' => ['nullable', 'email', Rule::unique('customers', 'email')->ignore($this->route('customer'), 'uuid')],
             'profile_image' => ['nullable', 'image', 'max:5120'],
-            'date_of_birth' => ['nullable', 'date', 'before:today'],
             'gender' => ['nullable', Rule::in(['male', 'female', 'other'])],
             'address' => ['nullable', 'string', 'max:500'],
             'city' => ['nullable', 'string', 'max:255'],

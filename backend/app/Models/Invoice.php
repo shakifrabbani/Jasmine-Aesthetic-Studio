@@ -20,13 +20,13 @@ class Invoice extends Model
     use BelongsToBranch, HasFactory, HasUuid, SoftDeletes;
 
     protected $fillable = [
-        'branch_id', 'invoice_number', 'customer_id', 'booking_id', 'source', 'issue_date', 'due_date',
+        'branch_id', 'invoice_number', 'customer_id', 'booking_id', 'source', 'idempotency_key', 'issue_date', 'due_date',
         'subtotal', 'discount_amount', 'tax_amount', 'total', 'paid_amount',
         'payment_status', 'payment_method', 'notes', 'sent_at', 'created_by',
         'voided_at', 'voided_by', 'void_reason',
     ];
 
-    protected $hidden = ['id', 'branch_id', 'customer_id', 'booking_id', 'created_by'];
+    protected $hidden = ['id', 'branch_id', 'customer_id', 'booking_id', 'created_by', 'idempotency_key'];
 
     protected function casts(): array
     {
@@ -70,7 +70,9 @@ class Invoice extends Model
 
     public function customer(): BelongsTo
     {
-        return $this->belongsTo(Customer::class);
+        // withTrashed: a bill keeps naming who it was for (and stays findable
+        // by that name) after the customer's record is deleted.
+        return $this->belongsTo(Customer::class)->withTrashed();
     }
 
     public function booking(): BelongsTo

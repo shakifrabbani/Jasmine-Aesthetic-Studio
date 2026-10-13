@@ -63,7 +63,6 @@ const NAV_SECTIONS = [
         href: ROUTES.DASHBOARD,
         icon: LayoutDashboard,
         roles: SUPER,
-        when: allBranches,
       },
       // A Branch Admin's home is their till's dashboard (PosDashboardPage).
       { label: 'POS Dashboard', href: ROUTES.DASHBOARD, icon: LayoutDashboard, roles: BRANCH },
@@ -76,8 +75,6 @@ const NAV_SECTIONS = [
     roles: SUPER,
     when: branchOpen,
     items: [
-      { label: 'POS Dashboard', href: ROUTES.DASHBOARD, icon: LayoutDashboard },
-      { label: 'Branch Details', href: ROUTES.MY_BRANCH, icon: Store },
       { label: 'Services & Deals', href: ROUTES.BRANCH_MENU, icon: Hand },
       { label: 'POS Logins & App', href: ROUTES.POS_LOGINS, icon: KeyRound },
       { label: 'POS Sales', href: ROUTES.KIOSK, icon: MonitorSmartphone },
@@ -87,6 +84,7 @@ const NAV_SECTIONS = [
     title: 'Branches',
     roles: SUPER,
     items: [
+      { label: 'Branch Details', href: ROUTES.MY_BRANCH, icon: Store },
       { label: 'Branches', href: ROUTES.BRANCHES, icon: Store },
       { label: 'Branch Admins', href: ROUTES.BRANCH_ADMINS, icon: ShieldCheck },
       { label: 'Branch Menus', href: ROUTES.BRANCH_MENU, icon: Hand, when: allBranches },

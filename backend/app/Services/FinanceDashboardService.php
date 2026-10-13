@@ -13,12 +13,22 @@ use App\Services\Interfaces\FinanceDashboardServiceInterface;
 use Illuminate\Support\Carbon;
 
 /**
- * "Revenue" here is deliberately the exact same definition Module 3's
- * DashboardRepository already uses — SUM(bookings.price) WHERE
- * status = 'completed', bucketed by scheduled_at — so this module's numbers
- * never quietly disagree with the main Dashboard's. Payments/Invoices track
- * cash actually collected (a different, complementary concept — see
- * `outstanding_payments` below), not "revenue" itself.
+ * The salon keeps three money figures, each with one definition wherever it
+ * appears. They answer different questions and are not expected to be equal:
+ *
+ * - Sales (POS dashboard, POS Sales, the Super Admin's branch cards):
+ *   invoice totals by issue date, voided and deleted bills excluded.
+ *   Sales = collected + outstanding (+ bills fully refunded but not voided).
+ * - Collected (salon Dashboard, Payments, "collected today"): completed
+ *   payments by the day they were taken; a refund or void removes them.
+ * - Service revenue (this module and Reports): SUM(bookings.price) WHERE
+ *   status = 'completed', by appointment date — what was charged for
+ *   services after discount, attributable to a staff member and a service.
+ *   It leaves out bill lines that are not a service (retail, add-ons), and
+ *   a voided bill's appointments (cancelled by the void).
+ *
+ * `outstanding_payments` below is the invoice ledger's figure: what is still
+ * owed on unpaid and part-paid bills.
  */
 final class FinanceDashboardService implements FinanceDashboardServiceInterface
 {

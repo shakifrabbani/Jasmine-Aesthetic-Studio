@@ -32,7 +32,6 @@ const customerSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(255),
   phone: z.string().trim().min(1, 'Phone is required').max(32),
   email: z.string().trim().email('Enter a valid email').or(z.literal('')),
-  date_of_birth: z.string(),
   gender: z.string(),
   address: z.string().max(500).or(z.literal('')),
   city: z.string().max(255).or(z.literal('')),
@@ -45,7 +44,6 @@ const emptyValues = {
   name: '',
   phone: '',
   email: '',
-  date_of_birth: '',
   gender: '',
   address: '',
   city: '',
@@ -59,7 +57,6 @@ function valuesFromCustomer(customer) {
     name: customer.name,
     phone: customer.phone,
     email: customer.email ?? '',
-    date_of_birth: customer.date_of_birth ? customer.date_of_birth.slice(0, 10) : '',
     gender: customer.gender ?? '',
     address: customer.address ?? '',
     city: customer.city ?? '',
@@ -188,7 +185,6 @@ export function CustomerFormDrawer({ isOpen, onClose, customer }) {
           <Input label="Email" type="email" error={errors.email?.message} {...register('email')} />
         </div>
         <div className="grid grid-cols-2 gap-4">
-          <Input label="Date of Birth" type="date" error={errors.date_of_birth?.message} {...register('date_of_birth')} />
           <Select label="Gender" options={GENDER_OPTIONS} {...register('gender')} />
         </div>
         <div className="grid grid-cols-2 gap-4">

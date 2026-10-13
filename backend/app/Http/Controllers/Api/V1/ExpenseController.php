@@ -78,6 +78,8 @@ class ExpenseController extends Controller
     public function export(): StreamedResponse
     {
         $this->authorize('viewAny', Expense::class);
+        // Same as InvoiceController::export() — never the list's current page.
+        request()->merge(['page' => 1]);
         $expenses = $this->expenses->list(PHP_INT_MAX)->getCollection();
         $filename = 'expenses-'.now()->format('Y-m-d').'.csv';
 

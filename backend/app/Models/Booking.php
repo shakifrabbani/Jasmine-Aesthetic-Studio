@@ -67,4 +67,15 @@ class Booking extends Model
     {
         return $this->hasOne(Invoice::class);
     }
+
+    /**
+     * The bill this appointment was charged on (bookings.invoice_id). A till
+     * sale with three services is three bookings on one bill, so this — not
+     * invoice() above, which only finds a bill's first booking — is how an
+     * appointment reaches its bill.
+     */
+    public function bill(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class, 'invoice_id');
+    }
 }

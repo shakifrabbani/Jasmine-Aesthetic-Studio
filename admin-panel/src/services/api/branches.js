@@ -3,13 +3,13 @@ import { ENDPOINTS } from '@/services/api/endpoints'
 
 export const branchesApi = {
   list: async (params = {}) => {
-    const { data } = await apiClient.get(ENDPOINTS.BRANCHES.LIST, { params })
+    const { data } = await apiClient.get(ENDPOINTS.BRANCHES.LIST, { params, headers: { 'X-Branch': 'all' } })
     return data
   },
 
   /** Every branch, compact — the switcher and branch pickers. */
   options: async () => {
-    const { data } = await apiClient.get(ENDPOINTS.BRANCHES.OPTIONS)
+    const { data } = await apiClient.get(ENDPOINTS.BRANCHES.OPTIONS, { headers: { 'X-Branch': 'all' } })
     return data.data
   },
 
@@ -23,7 +23,7 @@ export const branchesApi = {
   },
 
   show: async (uuid) => {
-    const { data } = await apiClient.get(ENDPOINTS.BRANCHES.show(uuid))
+    const { data } = await apiClient.get(ENDPOINTS.BRANCHES.show(uuid), { headers: { 'X-Branch': 'all' } })
     return data.data
   },
 

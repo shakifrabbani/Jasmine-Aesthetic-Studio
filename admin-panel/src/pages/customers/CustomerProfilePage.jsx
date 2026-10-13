@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Mail, Phone, MapPin, Cake, Star, Pencil, Save } from 'lucide-react'
+import { ArrowLeft, Mail, Phone, MapPin, Star, Pencil, Save } from 'lucide-react'
 import { Card, Badge, Spinner, EmptyState, Textarea, Button } from '@/components/ui'
 import { CustomerFormDrawer } from '@/components/customers/CustomerFormDrawer'
 import { useCustomerDetail, useUpdateCustomer, useCustomerReviews } from '@/hooks/useCustomers'
@@ -105,7 +105,6 @@ export function CustomerProfilePage() {
                 <span className="flex items-center gap-1"><Phone size={13} /> {customer.phone}</span>
                 {customer.email && <span className="flex items-center gap-1"><Mail size={13} /> {customer.email}</span>}
                 {customer.city && <span className="flex items-center gap-1"><MapPin size={13} /> {customer.city}</span>}
-                {customer.date_of_birth && <span className="flex items-center gap-1"><Cake size={13} /> {formatDate(customer.date_of_birth)}</span>}
               </div>
             </div>
           </div>

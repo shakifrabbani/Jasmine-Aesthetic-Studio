@@ -4,6 +4,9 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { closeMobileSidebar } from '@/features/ui/uiSlice'
 import { BrandLogo, BrandWordmark } from '@/components/brand/BrandMark'
+import { useRole } from '@/hooks/useRole'
+import { selectBranch } from '@/features/branch/branchSlice'
+import { ROUTES } from '@/constants/routes'
 import { cn } from '@/utils/cn'
 
 /**
@@ -12,6 +15,9 @@ import { cn } from '@/utils/cn'
  * Section titles collapse away with the rail.
  */
 function NavSections({ sections, collapsed, onNavigate }) {
+  const dispatch = useDispatch()
+  const { isSuperAdmin } = useRole()
+  const globalPages = [ROUTES.DASHBOARD, ROUTES.STAFF, ROUTES.CUSTOMERS, ROUTES.APPOINTMENTS, ROUTES.INVOICES, ROUTES.FINANCE, ROUTES.REPORTS, ROUTES.BRANCHES, ROUTES.MY_BRANCH]
   return (
     <nav className="mt-2 space-y-5 px-3 pb-6">
       {sections.map((section) => (
@@ -25,7 +31,10 @@ function NavSections({ sections, collapsed, onNavigate }) {
                 key={item.href}
                 to={item.href}
                 end={item.href === '/'}
-                onClick={onNavigate}
+                onClick={() => {
+                  if (isSuperAdmin && globalPages.includes(item.href)) dispatch(selectBranch(null))
+                  onNavigate?.()
+                }}
                 title={collapsed ? item.label : undefined}
                 className={({ isActive }) =>
                   cn(

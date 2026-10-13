@@ -72,6 +72,9 @@ function BranchMenu({ branch, isSuperAdmin }) {
   const [confirmDelete, setConfirmDelete] = useState(null)
 
   const isDeals = tab === 'deals'
+  // A salon-menu item opened for editing (Super Admin only) gets the full
+  // salon form; the branch's own items get the shorter branch one.
+  const editingSalonItem = formTarget?.service?.scope === 'salon'
   const query = useServicesList({ include_hidden: 1, per_page: 500, 'filter[category]': isDeals ? DEALS_CATEGORY : undefined })
   const updateSettings = useUpdateBranchSettings()
   const resetSettings = useResetBranchSettings()
@@ -136,8 +139,17 @@ function BranchMenu({ branch, isSuperAdmin }) {
 
       <Alert variant="info" title="How the menu works">
         <strong>Salon menu</strong> items come from the {isSuperAdmin ? 'Services / Deals pages' : 'Super Admin'} — the website&apos;s default menu,
-        offered at every branch. Here you can give one <strong>{branch.name}&apos;s own price</strong> or <strong>hide</strong> it at {branch.name}{' '}
-        only. Items <strong>only at this branch</strong> are yours to add, edit and delete.
+        offered at every branch. {isSuperAdmin ? (
+          <>
+            <strong>Edit</strong> changes one for the whole salon; the price tag gives it <strong>{branch.name}&apos;s own price</strong>, and the eye{' '}
+            <strong>hides</strong> it at {branch.name} only.
+          </>
+        ) : (
+          <>
+            <strong>Edit</strong> one to give it <strong>{branch.name}&apos;s own price</strong> or to stop offering it at {branch.name} only.
+          </>
+        )}{' '}
+        Items <strong>only at this branch</strong> are yours to add, edit and delete.
       </Alert>
 
       <Card>
@@ -213,12 +225,20 @@ function BranchMenu({ branch, isSuperAdmin }) {
                         <div className="flex justify-end gap-1">
                           {isOwn ? (
                             <>
-                              <IconAction icon={Pencil} label={`Edit ${item.name}`} onClick={() => setFormTarget({ service: item })} />
+                              <IconAction icon={Pencil} text="Edit" label={`Edit ${item.name}`} onClick={() => setFormTarget({ service: item })} />
                               <IconAction icon={Trash2} label={`Delete ${item.name}`} tone="danger" onClick={() => setConfirmDelete(item)} />
                             </>
                           ) : (
                             <>
-                              <IconAction icon={Tag} label={`Set ${branch.name}'s price for ${item.name}`} onClick={() => setPriceTarget(item)} />
+                              {/* The salon menu is the Super Admin's to edit; a Branch Admin edits what their branch charges and offers. */}
+                              {isSuperAdmin ? (
+                                <>
+                                  <IconAction icon={Pencil} text="Edit" label={`Edit ${item.name} on the salon menu`} onClick={() => setFormTarget({ service: item })} />
+                                  <IconAction icon={Tag} label={`Set ${branch.name}'s price for ${item.name}`} onClick={() => setPriceTarget(item)} />
+                                </>
+                              ) : (
+                                <IconAction icon={Pencil} text="Edit" label={`Edit ${item.name} at ${branch.name}`} onClick={() => setPriceTarget(item)} />
+                              )}
                               <IconAction
                                 icon={isHidden ? Eye : EyeOff}
                                 label={isHidden ? `Offer ${item.name} again at ${branch.name}` : `Hide ${item.name} at ${branch.name}`}
@@ -245,8 +265,16 @@ function BranchMenu({ branch, isSuperAdmin }) {
         service={formTarget?.service}
         defaultCategory={isDeals ? DEALS_CATEGORY : undefined}
         entityLabel={entity}
-        branchMode
+        branchMode={!editingSalonItem}
         branchUuid={isSuperAdmin ? branch.uuid : undefined}
+        notice={
+          editingSalonItem ? (
+            <>
+              This {entity.toLowerCase()} is on the <strong>salon menu</strong>: what you save here shows on the website and at every branch. To change
+              only what {branch.name} charges, close this and use the price tag button instead.
+            </>
+          ) : undefined
+        }
       />
 
       {priceTarget && <BranchPriceModal key={priceTarget.uuid} item={priceTarget} branchName={branch.name} onClose={() => setPriceTarget(null)} />}
@@ -277,10 +305,18 @@ const TONES = {
   success: 'text-green-600 hover:bg-green-50',
 }
 
-function IconAction({ icon: Icon, label, onClick, tone = 'default' }) {
+/** `text` spells the action out next to the icon, for the one every row is opened for. */
+function IconAction({ icon: Icon, label, onClick, tone = 'default', text }) {
   return (
-    <button type="button" onClick={onClick} className={`rounded-md p-2 ${TONES[tone]}`} aria-label={label} title={label}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-md p-2 ${text ? 'inline-flex items-center gap-1.5 text-xs font-medium' : ''} ${TONES[tone]}`}
+      aria-label={label}
+      title={label}
+    >
       <Icon size={16} />
+      {text}
     </button>
   )
 }

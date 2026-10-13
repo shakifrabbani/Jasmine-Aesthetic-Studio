@@ -7,9 +7,8 @@ import { Button, Card, Input, Textarea, Checkbox, Alert, LoadingState } from '@/
 import { BusinessHoursEditor } from '@/components/branches/BusinessHoursEditor'
 import { DEFAULT_BRANCH_HOURS } from '@/components/branches/businessHours'
 import { useMyBranch, useUpdateMyBranch } from '@/hooks/useMyBranch'
-import { useBranchDetail, useBranchFocus, useUpdateBranch } from '@/hooks/useBranches'
+import { useBranchDetail, useBranchOptions, useUpdateBranch } from '@/hooks/useBranches'
 import { useRole } from '@/hooks/useRole'
-import { ChooseBranchPrompt } from '@/components/branches/ChooseBranchPrompt'
 import { useToast } from '@/hooks/useToast'
 import { applyApiErrors } from '@/utils/applyApiErrors'
 
@@ -48,13 +47,28 @@ function valuesFrom(branch) {
  */
 export function MyBranchPage() {
   const { isSuperAdmin } = useRole()
-  const { selectedBranch } = useBranchFocus()
+  return isSuperAdmin ? <AllBranchDetails /> : <BranchDetails branchUuid={null} />
+}
 
-  if (isSuperAdmin && !selectedBranch) {
-    return <ChooseBranchPrompt title="Branch Details" description="Branch details are edited one branch at a time. Choose a branch:" />
-  }
-
-  return <BranchDetails branchUuid={isSuperAdmin ? selectedBranch.uuid : null} />
+function AllBranchDetails() {
+  const { data: branches = [], isLoading, isError } = useBranchOptions()
+  const [selected, setSelected] = useState(null)
+  if (isLoading) return <LoadingState />
+  if (isError) return <Alert variant="danger">Could not load branches. Please refresh and try again.</Alert>
+  return (
+    <div className="space-y-6">
+      <div><h1 className="text-2xl font-semibold text-gray-900">All Branch Details</h1><p className="mt-1 text-sm text-gray-500">Select any branch to view and edit its contact details and hours.</p></div>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {branches.map((branch) => (
+          <button key={branch.uuid} type="button" aria-pressed={selected === branch.uuid} onClick={() => setSelected(branch.uuid)} className={`rounded-xl border p-4 text-left ${selected === branch.uuid ? 'border-primary bg-primary-tint' : 'border-gray-200 bg-white'}`}>
+            <p className="font-semibold">{branch.name}</p><p className="text-sm text-gray-500">{branch.code} | {branch.city || 'City not set'} | {branch.status}</p>
+          </button>
+        ))}
+      </div>
+      {!branches.length && <p className="text-sm text-gray-500">No branches have been created yet.</p>}
+      {selected && <BranchDetails key={selected} branchUuid={selected} />}
+    </div>
+  )
 }
 
 /** `branchUuid` set = the Super Admin editing that branch; null = the Branch Admin's own (/my-branch). */

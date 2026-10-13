@@ -1,3 +1,6 @@
+import { dashboardHref } from '@/utils/dashboardLinks'
+import { DashboardLink } from '@/components/dashboard/DashboardLink'
+import { ROUTES } from '@/constants/routes'
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts'
 import { Card } from '@/components/ui/Card'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -25,7 +28,7 @@ export function PaymentMethodsCard({ breakdown, isLoading }) {
   return (
     <Card className="h-full">
       <Card.Header>
-        <Card.Title>Payment Methods</Card.Title>
+        <Card.Title><DashboardLink allBranches to={dashboardHref(ROUTES.FINANCE, { tab: 'payments', status: 'completed' })} className="hover:text-primary-text hover:underline focus-visible:underline">Payment Methods</DashboardLink></Card.Title>
       </Card.Header>
       <Card.Body>
         {isLoading ? (

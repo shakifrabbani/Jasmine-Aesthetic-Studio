@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { paymentsApi } from '@/services/api/payments'
-import { invoiceKeys } from '@/hooks/useInvoices'
+import { invalidateMoneyQueries } from '@/utils/moneyQueries'
 
 export const paymentKeys = {
   all: ['payments'],
@@ -18,14 +18,9 @@ export function usePaymentsList(params) {
 function useInvalidatePayments() {
   const queryClient = useQueryClient()
   // Recording/refunding a payment also changes the parent invoice's
-  // paid_amount/payment_status, and the finance dashboard's + kiosk
-  // section's numbers.
-  return () => {
-    queryClient.invalidateQueries({ queryKey: paymentKeys.all })
-    queryClient.invalidateQueries({ queryKey: invoiceKeys.all })
-    queryClient.invalidateQueries({ queryKey: ['finance'] })
-    queryClient.invalidateQueries({ queryKey: ['kiosk'] })
-  }
+  // paid_amount/payment_status, its appointment's paid flag, and every
+  // dashboard's and report's takings.
+  return () => invalidateMoneyQueries(queryClient)
 }
 
 export function useRecordPayment() {

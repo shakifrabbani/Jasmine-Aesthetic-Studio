@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useUrlFilter } from '@/hooks/useUrlFilter'
 import { Tabs } from '@/components/ui'
 import { FinanceDashboardPage } from './FinanceDashboardPage'
 import { PaymentsListPage } from '@/pages/payments/PaymentsListPage'
@@ -14,7 +14,8 @@ const TABS = [
  * just switched via the tab strip instead of two separate nav items.
  */
 export function FinancePage() {
-  const [tab, setTab] = useState('dashboard')
+  const [selectedTab, setTab] = useUrlFilter('tab')
+  const tab = selectedTab === 'payments' ? 'payments' : 'dashboard'
 
   return (
     <div className="space-y-6">

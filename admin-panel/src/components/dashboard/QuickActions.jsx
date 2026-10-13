@@ -1,5 +1,5 @@
 import { CalendarPlus, Store, Hand, ShieldCheck, RefreshCw } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { DashboardLink } from '@/components/dashboard/DashboardLink'
 import { useQueryClient } from '@tanstack/react-query'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/hooks/useToast'
@@ -16,7 +16,6 @@ const ACTIONS = [
 
 export function QuickActions() {
   const toast = useToast()
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   const refresh = () => {
@@ -40,17 +39,17 @@ export function QuickActions() {
       <Card.Body>
         <div className="grid grid-cols-2 gap-3">
           {ACTIONS.map((action) => (
-            <button
+            <DashboardLink
               key={action.label}
-              type="button"
-              onClick={() => navigate(action.href)}
+              allBranches
+              to={action.href}
               className="flex flex-col items-center gap-2 rounded-lg border border-gray-200 p-4 text-center transition-colors hover:border-gray-300 hover:bg-gray-50"
             >
               <span className={cn('rounded-lg p-2', action.tone)}>
                 <action.icon size={20} />
               </span>
               <span className="text-sm font-medium text-gray-700">{action.label}</span>
-            </button>
+            </DashboardLink>
           ))}
         </div>
       </Card.Body>

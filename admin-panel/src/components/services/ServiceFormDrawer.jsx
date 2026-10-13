@@ -4,12 +4,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { ImagePlus, X } from 'lucide-react'
 import { Drawer } from '@/components/ui/Drawer'
-import { Button, Input, Textarea, Select, Checkbox } from '@/components/ui'
+import { Alert, Button, Input, Textarea, Select, Checkbox } from '@/components/ui'
 import { useCreateService, useUpdateService } from '@/hooks/useServices'
 import { useCategoriesList } from '@/hooks/useCategories'
 import { useToast } from '@/hooks/useToast'
 import { applyApiErrors } from '@/utils/applyApiErrors'
 import { slugify } from '@/utils/slugify'
+import { valuesFromService } from '@/utils/serviceForm'
 
 const STATUS_OPTIONS = [
   { value: 'draft', label: 'Draft' },
@@ -75,30 +76,14 @@ const emptyValues = {
   meta_description: '',
 }
 
-function valuesFromService(service) {
-  return {
-    name: service.name,
-    slug: service.slug ?? '',
-    category: service.category ?? '',
-    gender: service.gender ?? '',
-    description: service.description ?? '',
-    price: String(service.price),
-    discount_price: service.discount_price !== null ? String(service.discount_price) : '',
-    duration_minutes: String(service.duration_minutes),
-    is_featured: service.is_featured,
-    status: service.status,
-    meta_title: service.meta_title ?? '',
-    meta_description: service.meta_description ?? '',
-  }
-}
-
 /**
  * branchMode: an item on one branch's own menu — no website-only fields
  * (slug, featured, SEO, price-guide gender). `branchUuid` (Super Admin
  * adding to a focused branch) says which branch's menu it goes on; a Branch
- * Admin's always go on their own.
+ * Admin's always go on their own. `notice` is shown above the form (e.g.
+ * what editing a salon item from inside a branch changes).
  */
-export function ServiceFormDrawer({ isOpen, onClose, service, defaultCategory, entityLabel = 'Service', branchMode = false, branchUuid }) {
+export function ServiceFormDrawer({ isOpen, onClose, service, defaultCategory, entityLabel = 'Service', branchMode = false, branchUuid, notice }) {
   const isEditing = Boolean(service)
 
   const createService = useCreateService()
@@ -205,6 +190,10 @@ export function ServiceFormDrawer({ isOpen, onClose, service, defaultCategory, e
     }
   }
 
+  // A field that fails validation may be scrolled out of view in the drawer;
+  // without this the Save button would look like it does nothing.
+  const save = handleSubmit(onSubmit, () => toast.error('Check the form', 'Some fields need fixing — they are marked in red.'))
+
   return (
     <Drawer
       isOpen={isOpen}
@@ -215,13 +204,15 @@ export function ServiceFormDrawer({ isOpen, onClose, service, defaultCategory, e
           <Button variant="outline" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit(onSubmit)} isLoading={isPending}>
+          <Button onClick={save} isLoading={isPending}>
             {isEditing ? 'Save changes' : `Create ${entityLabel.toLowerCase()}`}
           </Button>
         </div>
       }
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+      <form onSubmit={save} className="space-y-5" noValidate>
+        {notice && <Alert variant="info">{notice}</Alert>}
+
         <div>
           <label className="mb-1 block text-sm font-medium text-gray-700">Image</label>
           <div className="flex items-center gap-4">

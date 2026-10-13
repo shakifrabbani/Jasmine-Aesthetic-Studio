@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { invoicesApi } from '@/services/api/invoices'
+import { invalidateMoneyQueries } from '@/utils/moneyQueries'
 
 export const invoiceKeys = {
   all: ['invoices'],
@@ -11,14 +12,16 @@ export const invoiceKeys = {
 export function useInvoicesList(params, options = {}) {
   return useQuery({
     queryKey: invoiceKeys.list(params),
+    refetchInterval: 30000,
     queryFn: () => invoicesApi.list(params),
     placeholderData: keepPreviousData,
     ...options,
   })
 }
 
-export function useTrashedInvoices(params) {
+export function useTrashedInvoices(params, options = {}) {
   return useQuery({
+    ...options,
     queryKey: invoiceKeys.trashed(params),
     queryFn: () => invoicesApi.trashed(params),
     placeholderData: keepPreviousData,
@@ -43,7 +46,9 @@ export function useInvoicePayments(uuid, enabled = true) {
 
 function useInvalidateInvoices() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: invoiceKeys.all })
+  // Editing, voiding, deleting or restoring a bill also moves its payments,
+  // its appointments and every sales/takings figure — not just this list.
+  return () => invalidateMoneyQueries(queryClient)
 }
 
 export function useCreateInvoice() {

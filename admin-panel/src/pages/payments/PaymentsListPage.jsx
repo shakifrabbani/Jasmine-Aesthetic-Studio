@@ -1,3 +1,4 @@
+import { useUrlFilter } from '@/hooks/useUrlFilter'
 import { useEffect, useMemo, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { Card, Table, Badge, Select, Pagination, SkeletonTable, EmptyState, Modal, Button } from '@/components/ui'
@@ -23,18 +24,20 @@ const STATUS_OPTIONS = [
 
 export function PaymentsListPage() {
   const [page, setPage] = useState(1)
-  const [methodFilter, setMethodFilter] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
+  const [methodFilter, setMethodFilter] = useUrlFilter('method')
+  const [statusFilter, setStatusFilter] = useUrlFilter('status')
+  const [dateFrom, setDateFrom] = useUrlFilter('date_from')
+  const [dateTo, setDateTo] = useUrlFilter('date_to')
   const [confirmRefund, setConfirmRefund] = useState(null)
 
   const toast = useToast()
   const { showBranchColumn } = useBranchFocus()
 
-  useEffect(() => setPage(1), [methodFilter, statusFilter])
+  useEffect(() => setPage(1), [methodFilter, statusFilter, dateFrom, dateTo])
 
   const params = useMemo(
-    () => ({ page, per_page: PER_PAGE, 'filter[method]': methodFilter || undefined, 'filter[status]': statusFilter || undefined }),
-    [page, methodFilter, statusFilter],
+    () => ({ page, per_page: PER_PAGE, 'filter[method]': methodFilter || undefined, 'filter[status]': statusFilter || undefined, date_from: dateFrom || undefined, date_to: dateTo || undefined }),
+    [page, methodFilter, statusFilter, dateFrom, dateTo],
   )
 
   const query = usePaymentsList(params)
@@ -65,6 +68,8 @@ export function PaymentsListPage() {
           <div className="flex flex-wrap items-center gap-3">
             <Select options={METHOD_OPTIONS} value={methodFilter} onChange={(e) => setMethodFilter(e.target.value)} className="sm:max-w-[10rem]" />
             <Select options={STATUS_OPTIONS} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="sm:max-w-[10rem]" />
+            <input type="date" aria-label="From date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="h-10 rounded-lg border border-gray-300 px-3 text-sm" />
+            <input type="date" aria-label="To date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="h-10 rounded-lg border border-gray-300 px-3 text-sm" />
           </div>
 
           {query.isLoading ? (

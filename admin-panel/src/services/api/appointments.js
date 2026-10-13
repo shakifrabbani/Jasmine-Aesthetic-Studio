@@ -2,18 +2,18 @@ import { apiClient } from '@/services/api/client'
 import { ENDPOINTS } from '@/services/api/endpoints'
 
 export const appointmentsApi = {
-  list: async (params = {}) => {
-    const { data } = await apiClient.get(ENDPOINTS.APPOINTMENTS.LIST, { params })
+  list: async (params = {}, config = {}) => {
+    const { data } = await apiClient.get(ENDPOINTS.APPOINTMENTS.LIST, { ...config, params })
     return data
   },
 
-  forCustomer: async (customerUuid) => {
-    const { data } = await apiClient.get(ENDPOINTS.CUSTOMERS.appointments(customerUuid))
+  forCustomer: async (customerUuid, config = {}) => {
+    const { data } = await apiClient.get(ENDPOINTS.CUSTOMERS.appointments(customerUuid), config)
     return data.data
   },
 
-  calendar: async ({ year, month } = {}) => {
-    const { data } = await apiClient.get(ENDPOINTS.APPOINTMENTS.CALENDAR, { params: { year, month } })
+  calendar: async ({ year, month } = {}, config = {}) => {
+    const { data } = await apiClient.get(ENDPOINTS.APPOINTMENTS.CALENDAR, { ...config, params: { year, month } })
     return data.data
   },
 
@@ -77,8 +77,9 @@ export const appointmentsApi = {
     return data
   },
 
-  availableSlots: async ({ staffUuid, serviceUuid, date }) => {
+  availableSlots: async ({ staffUuid, serviceUuid, date }, config = {}) => {
     const { data } = await apiClient.get(ENDPOINTS.APPOINTMENTS.AVAILABLE_SLOTS, {
+      ...config,
       params: { staff_uuid: staffUuid, service_uuid: serviceUuid, date },
     })
     return data.data

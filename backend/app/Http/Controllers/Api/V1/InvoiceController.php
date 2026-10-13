@@ -115,6 +115,9 @@ class InvoiceController extends Controller
     public function export(): StreamedResponse
     {
         $this->authorize('viewAny', Invoice::class);
+        // The list sends its current ?page= along with its filters; an export
+        // is every matching bill, not "page 3 of one enormous page" (empty).
+        request()->merge(['page' => 1]);
         $invoices = $this->invoices->list(PHP_INT_MAX)->getCollection();
 
         $headers = ['Invoice #', 'Customer', 'Issue Date', 'Total', 'Paid', 'Remaining', 'Status'];

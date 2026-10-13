@@ -18,6 +18,7 @@ use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Payment;
+use App\Models\Scopes\BranchScope;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\StaffAttendance;
@@ -64,6 +65,14 @@ final class PosService implements PosServiceInterface
 
     public function checkout(array $data, User $actor): array
     {
+        if ($issued = $this->alreadyIssued($data)) {
+            return [
+                'bookings' => Booking::query()->where('invoice_id', $issued->getKey())->orderBy('id')->pluck('uuid')
+                    ->map(fn (string $uuid) => $this->appointments->find($uuid)),
+                'invoice' => $this->invoices->find($issued->uuid),
+            ];
+        }
+
         $branch = $this->branchContext->branch();
         $lines = $this->resolveServiceLines($data);
         $customLines = array_map(fn (array $item) => [
@@ -88,14 +97,15 @@ final class PosService implements PosServiceInterface
         // and staff-performance revenue are summed from — reflects what was
         // actually charged, not the pre-discount catalogue price.
         $ratio = $subtotal > 0 ? ($subtotal - $discount) / $subtotal : 1.0;
+        $charged = $this->discountedPrices(array_column($lines, 'unit_price'), $ratio);
 
-        return DB::transaction(function () use ($data, $actor, $branch, $lines, $customLines, $discount, $ratio): array {
+        return DB::transaction(function () use ($data, $actor, $branch, $lines, $customLines, $discount, $charged): array {
             $customer = $this->resolveCustomer($data);
             $cursor = isset($data['scheduled_at']) ? SalonTime::parse($data['scheduled_at']) : Carbon::now();
             $bookings = new Collection;
             $items = [];
 
-            foreach ($lines as $line) {
+            foreach ($lines as $i => $line) {
                 /** @var Service $service */
                 $service = $line['service'];
 
@@ -109,7 +119,7 @@ final class PosService implements PosServiceInterface
                     'staff_uuid' => $data['staff_uuid'] ?? null,
                     'scheduled_at' => $cursor->toIso8601String(),
                     'notes' => $data['notes'] ?? null,
-                    'price' => round($line['unit_price'] * $ratio, 2),
+                    'price' => $charged[$i],
                 ], $actor, enforceAvailability: false);
                 $bookings->push($this->appointments->complete($booking->uuid, $actor));
 
@@ -140,6 +150,7 @@ final class PosService implements PosServiceInterface
                     'customer_uuid' => $customer->uuid,
                     'booking_uuid' => $bookings->first()?->uuid,
                     'source' => InvoiceSource::Kiosk->value,
+                    'idempotency_key' => $data['idempotency_key'] ?? null,
                     'issue_date' => now()->toDateString(),
                     'discount_amount' => $discount,
                     'notes' => $data['notes'] ?? null,
@@ -285,6 +296,10 @@ final class PosService implements PosServiceInterface
     {
         $booking = $this->appointments->find($appointmentUuid);
 
+        if (($issued = $this->alreadyIssued($data)) && (int) $issued->booking_id === (int) $booking->getKey()) {
+            return ['booking' => $booking, 'invoice' => $this->invoices->find($issued->uuid)];
+        }
+
         if (in_array($booking->status, [BookingStatus::Cancelled, BookingStatus::Rejected, BookingStatus::NoShow], true)) {
             throw ValidationException::withMessages([
                 'appointment' => ["This appointment is {$booking->status->label()} — it can't be checked out."],
@@ -339,6 +354,7 @@ final class PosService implements PosServiceInterface
                     'customer_uuid' => $booking->customer->uuid,
                     'booking_uuid' => $booking->uuid,
                     'source' => InvoiceSource::Kiosk->value,
+                    'idempotency_key' => $data['idempotency_key'] ?? null,
                     'issue_date' => now()->toDateString(),
                     'discount_amount' => $discount,
                     'notes' => $booking->notes,
@@ -428,6 +444,64 @@ final class PosService implements PosServiceInterface
         }
 
         return $lines;
+    }
+
+    /**
+     * The bill this exact sale already produced, when the till is repeating
+     * a checkout whose reply it never received (same idempotency key). A key
+     * is only ever honoured for the branch that used it: presented at any
+     * other branch it is refused, so a till can never be handed — or even
+     * learn the number of — another branch's bill.
+     */
+    private function alreadyIssued(array $data): ?Invoice
+    {
+        $key = $data['idempotency_key'] ?? null;
+        if (! $key) {
+            return null;
+        }
+
+        /** @var Invoice|null $invoice */
+        $invoice = Invoice::withoutGlobalScope(BranchScope::class)->withTrashed()->where('idempotency_key', $key)->first();
+
+        if ($invoice && (int) $invoice->branch_id !== $this->branchContext->id()) {
+            throw ValidationException::withMessages(['idempotency_key' => ['This sale key has already been used. Start a new sale.']]);
+        }
+
+        if ($invoice?->trashed()) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => ["This sale was already rung up as invoice {$invoice->invoice_number}, which has since been deleted. Start a new sale."],
+            ]);
+        }
+
+        return $invoice;
+    }
+
+    /**
+     * What each service line is charged once the bill discount is spread
+     * over it. Every line is rounded to the cent and the last one absorbs
+     * the rounding difference, so the bookings always add up to exactly the
+     * services' share of the bill — never a cent over or under it.
+     *
+     * @param  array<int, float>  $prices
+     * @return array<int, float>
+     */
+    private function discountedPrices(array $prices, float $ratio): array
+    {
+        $prices = array_values($prices);
+        $target = round(array_sum($prices) * $ratio, 2);
+        $charged = [];
+        $allocated = 0.0;
+
+        foreach ($prices as $i => $price) {
+            $share = $i === count($prices) - 1
+                ? max(0.0, round($target - $allocated, 2))
+                : round($price * $ratio, 2);
+
+            $charged[] = $share;
+            $allocated += $share;
+        }
+
+        return $charged;
     }
 
     private function discountFor(float $subtotal, array $data): float

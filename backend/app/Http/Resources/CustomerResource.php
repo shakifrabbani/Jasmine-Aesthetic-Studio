@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Models\Customer;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
 
-/** @mixin \App\Models\Customer */
+/** @mixin Customer */
 class CustomerResource extends JsonResource
 {
     /** @return array<string, mixed> */
@@ -21,7 +22,6 @@ class CustomerResource extends JsonResource
             'email' => $this->email,
             'profile_image_path' => $this->profile_image_path,
             'profile_image_url' => $this->profile_image_path ? Storage::disk('public')->url($this->profile_image_path) : null,
-            'date_of_birth' => $this->date_of_birth,
             'gender' => $this->gender,
             'address' => $this->address,
             'city' => $this->city,

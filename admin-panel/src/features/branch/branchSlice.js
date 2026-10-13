@@ -1,3 +1,4 @@
+import { setCredentials, logout } from '@/features/auth/authSlice'
 import { createSlice } from '@reduxjs/toolkit'
 import { branchStorage } from '@/services/branch/branchStorage'
 
@@ -12,6 +13,13 @@ const branchSlice = createSlice({
   name: 'branch',
   initialState: {
     selectedBranchUuid: branchStorage.get(),
+  },
+  extraReducers: (builder) => {
+    const reset = (state) => {
+      state.selectedBranchUuid = null
+      branchStorage.set(null)
+    }
+    builder.addCase(setCredentials, reset).addCase(logout, reset)
   },
   reducers: {
     selectBranch(state, action) {

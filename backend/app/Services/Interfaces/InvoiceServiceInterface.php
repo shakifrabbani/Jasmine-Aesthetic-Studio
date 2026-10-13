@@ -7,6 +7,7 @@ namespace App\Services\Interfaces;
 use App\Models\Invoice;
 use App\Models\User;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\ValidationException;
 
 interface InvoiceServiceInterface
 {
@@ -25,8 +26,21 @@ interface InvoiceServiceInterface
      */
     public function create(array $data, array $items, ?User $actor): Invoice;
 
+    /**
+     * Totals are recomputed from the new lines. Refused for a voided bill,
+     * and when the new total would be less than what has already been paid.
+     *
+     * @throws ValidationException
+     */
     public function update(string $uuid, array $data, array $items, ?User $actor): Invoice;
 
+    /**
+     * Soft delete. Refused while the bill still holds completed payments —
+     * void it (or refund them) first, so no money is left behind without a
+     * bill to account for it.
+     *
+     * @throws ValidationException
+     */
     public function delete(string $uuid, ?User $actor): void;
 
     public function restore(string $uuid, ?User $actor): Invoice;
@@ -46,7 +60,8 @@ interface InvoiceServiceInterface
      * Recomputes paid_amount (sum of non-refunded Payments), payment_status,
      * and payment_method from the invoice's Payments — the only place these
      * three columns are ever written. Called by PaymentService inside the
-     * same transaction as recording/refunding a payment.
+     * same transaction as recording/refunding a payment. The result is also
+     * mirrored onto the payment status of the appointments the bill charged.
      */
     public function recalculateBalance(string $uuid): Invoice;
 }

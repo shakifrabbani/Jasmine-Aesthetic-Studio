@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useDispatch, useSelector } from 'react-redux'
 import { authApi } from '@/services/api/auth'
 import { SESSION_EXPIRED_EVENT } from '@/services/api/client'
@@ -22,6 +23,7 @@ const MAX_TIMEOUT_MS = 24 * 60 * 60 * 1000
  */
 export function SessionProvider({ children }) {
   const dispatch = useDispatch()
+  const queryClient = useQueryClient()
   const { isAuthenticated, isBootstrapping } = useSelector((state) => state.auth)
   const refreshTimerRef = useRef(null)
 
@@ -41,6 +43,7 @@ export function SessionProvider({ children }) {
         // POS logins here; this also drops a session whose role changed
         // since the token was issued.
         if (!ADMIN_PANEL_ROLES.includes(user.role)) {
+          queryClient.clear()
           dispatch(logout())
           return
         }
@@ -55,7 +58,7 @@ export function SessionProvider({ children }) {
     return () => {
       cancelled = true
     }
-  }, [isBootstrapping, dispatch])
+  }, [isBootstrapping, dispatch, queryClient])
 
   // Sliding session: re-arm a refresh whenever the expiry moves.
   useEffect(() => {
@@ -85,6 +88,7 @@ export function SessionProvider({ children }) {
           })
           .catch(() => {
             // Refresh failing means the session is genuinely over.
+            queryClient.clear()
             dispatch(logout())
           })
       }, delay)
@@ -93,15 +97,18 @@ export function SessionProvider({ children }) {
     scheduleRefresh()
 
     return () => clearTimeout(refreshTimerRef.current)
-  }, [isAuthenticated, dispatch])
+  }, [isAuthenticated, dispatch, queryClient])
 
   // Any 401 anywhere in the app ends the session.
   useEffect(() => {
-    const handleExpired = () => dispatch(logout())
+    const handleExpired = () => {
+      queryClient.clear()
+      dispatch(logout())
+    }
 
     window.addEventListener(SESSION_EXPIRED_EVENT, handleExpired)
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleExpired)
-  }, [dispatch])
+  }, [dispatch, queryClient])
 
   return children
 }

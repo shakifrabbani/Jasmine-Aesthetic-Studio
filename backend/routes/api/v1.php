@@ -139,6 +139,7 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
             Route::get('/team', [PosController::class, 'team'])->name('team');
         });
         Route::post('/checkout', [PosController::class, 'checkout'])->name('checkout');
+        Route::get('/appointments', [AppointmentController::class, 'index'])->name('appointments.index');
         Route::post('/appointments', [PosController::class, 'book'])->name('appointments.store');
         Route::post('/appointments/{appointment}/checkout', [PosController::class, 'checkoutAppointment'])->name('appointments.checkout');
     });

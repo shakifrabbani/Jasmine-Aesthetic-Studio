@@ -1,3 +1,5 @@
+import { DashboardLink } from '@/components/dashboard/DashboardLink'
+import { ROUTES } from '@/constants/routes'
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts'
 import { Card } from '@/components/ui/Card'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -20,7 +22,7 @@ export function BookingsStatusChart({ stats, isLoading }) {
   return (
     <Card className="h-full">
       <Card.Header>
-        <Card.Title>Bookings by Status</Card.Title>
+        <Card.Title><DashboardLink allBranches to={ROUTES.APPOINTMENTS} className="hover:text-primary-text hover:underline focus-visible:underline">Bookings by Status</DashboardLink></Card.Title>
       </Card.Header>
       <Card.Body>
         {isLoading ? (

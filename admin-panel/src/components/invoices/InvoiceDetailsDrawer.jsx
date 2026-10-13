@@ -172,7 +172,7 @@ export function InvoiceDetailsDrawer({ isOpen, onClose, invoiceUuid, onEdit }) {
           )}
 
           <div className="flex flex-wrap gap-2">
-            {!invoice.is_voided && <Button size="sm" variant="outline" leadingIcon={Pencil} onClick={() => onEdit(invoice)}>Edit</Button>}
+            {onEdit && !invoice.is_voided && <Button size="sm" variant="outline" leadingIcon={Pencil} onClick={() => onEdit(invoice)}>Edit</Button>}
             <Button size="sm" variant="outline" leadingIcon={Send} onClick={doSend} isLoading={sendInvoice.isPending}>Send</Button>
             <Button size="sm" variant="outline" leadingIcon={Printer} onClick={() => printPdf.mutate(invoiceUuid)} isLoading={printPdf.isPending}>Print</Button>
             <Button size="sm" variant="outline" leadingIcon={Download} onClick={() => downloadPdf.mutate({ uuid: invoiceUuid, invoiceNumber: invoice.invoice_number })} isLoading={downloadPdf.isPending}>

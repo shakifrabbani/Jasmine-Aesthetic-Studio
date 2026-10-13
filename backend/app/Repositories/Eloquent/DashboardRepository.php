@@ -30,30 +30,19 @@ class DashboardRepository implements DashboardRepositoryInterface
         // One grouped pass over bookings rather than six COUNT/SUM queries —
         // the per-status counts and both revenue figures all come from here.
         $byStatus = Booking::query()
-            ->selectRaw('status, COUNT(*) as total, SUM(price) as revenue')
+            ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->get()
             ->keyBy(fn ($row) => $row->status instanceof BookingStatus ? $row->status->value : (string) $row->status);
 
         $completedValue = BookingStatus::Completed->value;
 
-        $todayRevenue = Booking::query()
-            ->where('status', $completedValue)
-            ->whereDate('scheduled_at', Carbon::today())
-            ->sum('price');
-
-        $monthRevenue = Booking::query()
-            ->where('status', $completedValue)
-            ->whereBetween('scheduled_at', [Carbon::now()->startOfMonth(), Carbon::now()->endOfMonth()])
-            ->sum('price');
-
-        $yearRevenue = Booking::query()
-            ->where('status', $completedValue)
-            ->whereBetween('scheduled_at', [Carbon::now()->startOfYear(), Carbon::now()->endOfYear()])
-            ->sum('price');
-
+        $payments = fn () => Payment::query()->where('status', PaymentTransactionStatus::Completed->value);
+        $todayRevenue = $payments()->whereDate('paid_at', Carbon::today())->sum('amount');
+        $monthRevenue = $payments()->whereBetween('paid_at', [Carbon::now()->startOfMonth(), Carbon::now()->endOfMonth()])->sum('amount');
+        $yearRevenue = $payments()->whereBetween('paid_at', [Carbon::now()->startOfYear(), Carbon::now()->endOfYear()])->sum('amount');
+        $totalRevenue = (float) $payments()->sum('amount');
         $totalExpenses = (float) Expense::query()->sum('amount');
-        $totalRevenue = (float) ($byStatus[$completedValue]->revenue ?? 0);
 
         // The dashboard predates the Appointments module's fuller lifecycle
         // (pending/approved/rejected/completed/cancelled) — these two cards
@@ -63,7 +52,8 @@ class DashboardRepository implements DashboardRepositoryInterface
         $pending = (int) ($byStatus[BookingStatus::Pending->value]->total ?? 0)
             + (int) ($byStatus[BookingStatus::Approved->value]->total ?? 0);
         $cancelled = (int) ($byStatus[BookingStatus::Cancelled->value]->total ?? 0)
-            + (int) ($byStatus[BookingStatus::Rejected->value]->total ?? 0);
+            + (int) ($byStatus[BookingStatus::Rejected->value]->total ?? 0)
+            + (int) ($byStatus[BookingStatus::NoShow->value]->total ?? 0);
 
         return [
             'total_revenue' => $totalRevenue,
@@ -73,7 +63,8 @@ class DashboardRepository implements DashboardRepositoryInterface
             'total_expenses' => $totalExpenses,
             'profit' => $totalRevenue - $totalExpenses,
             'customers' => $this->customerQuery()->count(),
-            'staff' => Staff::query()->where('status', StaffStatus::Active->value)->count(),
+            'staff' => Staff::query()->count(),
+            'active_staff' => Staff::query()->where('status', StaffStatus::Active->value)->count(),
             'services' => Service::query()->where('status', ServiceStatus::Published->value)->count(),
             'bookings' => (int) $byStatus->sum('total'),
             'pending' => $pending,
@@ -104,32 +95,26 @@ class DashboardRepository implements DashboardRepositoryInterface
     public function monthlyRevenue(int $months = 12): Collection
     {
         $start = Carbon::now()->startOfMonth()->subMonths($months - 1);
+        $end = Carbon::now()->endOfMonth();
+        $expression = fn (string $column) => DB::connection()->getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m', {$column})"
+            : "DATE_FORMAT({$column}, '%Y-%m')";
+        $payments = Payment::query()
+            ->selectRaw($expression('paid_at').' as month, SUM(amount) as revenue')
+            ->where('status', PaymentTransactionStatus::Completed->value)
+            ->whereBetween('paid_at', [$start, $end])->groupBy('month')->get()->keyBy('month');
+        $bookings = Booking::query()
+            ->selectRaw($expression('scheduled_at').' as month, COUNT(*) as total')
+            ->whereBetween('scheduled_at', [$start, $end])->groupBy('month')->get()->keyBy('month');
 
-        $monthExpression = DB::connection()->getDriverName() === 'sqlite'
-            ? "strftime('%Y-%m', scheduled_at)"
-            : "DATE_FORMAT(scheduled_at, '%Y-%m')";
-
-        $rows = Booking::query()
-            ->selectRaw("{$monthExpression} as month")
-            ->selectRaw('SUM(price) as revenue')
-            ->selectRaw('COUNT(*) as bookings')
-            ->where('status', BookingStatus::Completed->value)
-            ->where('scheduled_at', '>=', $start)
-            ->groupBy('month')
-            ->get()
-            ->keyBy('month');
-
-        // Walk every month in range so the chart shows a flat zero rather than
-        // silently skipping a month with no completed bookings.
-        return collect(range(0, $months - 1))->map(function (int $offset) use ($start, $rows): array {
+        return collect(range(0, $months - 1))->map(function (int $offset) use ($start, $payments, $bookings): array {
             $cursor = $start->copy()->addMonths($offset);
             $key = $cursor->format('Y-m');
 
             return [
-                'month' => $key,
-                'label' => $cursor->format('M'),
-                'revenue' => (float) ($rows[$key]->revenue ?? 0),
-                'bookings' => (int) ($rows[$key]->bookings ?? 0),
+                'month' => $key, 'label' => $cursor->format('M'),
+                'revenue' => (float) ($payments[$key]->revenue ?? 0),
+                'bookings' => (int) ($bookings[$key]->total ?? 0),
             ];
         });
     }
@@ -139,8 +124,8 @@ class DashboardRepository implements DashboardRepositoryInterface
         return $this->customerQuery()
             ->withCount('bookings')
             ->withSum([
-                'bookings as total_spent' => fn ($q) => $q->where('status', BookingStatus::Completed->value),
-            ], 'price')
+                'payments as total_spent' => fn ($q) => $q->where('status', PaymentTransactionStatus::Completed->value),
+            ], 'amount')
             ->latest()
             ->limit($limit)
             ->get();
@@ -149,8 +134,8 @@ class DashboardRepository implements DashboardRepositoryInterface
     public function recentBookings(int $limit = 5): Collection
     {
         return Booking::query()
-            ->with(['customer:id,uuid,name,phone', 'staff:id,uuid,name', 'service:id,uuid,name'])
-            ->latest('scheduled_at')
+            ->with(['branch', 'customer:id,uuid,name,phone', 'staff:id,uuid,name', 'service:id,uuid,name'])
+            ->latest('created_at')
             ->limit($limit)
             ->get();
     }
@@ -183,7 +168,7 @@ class DashboardRepository implements DashboardRepositoryInterface
         $start = Carbon::create($year, $month, 1)->startOfMonth();
 
         return Booking::query()
-            ->with(['customer:id,uuid,name', 'service:id,uuid,name'])
+            ->with(['branch', 'customer:id,uuid,name', 'service:id,uuid,name'])
             ->whereBetween('scheduled_at', [$start, $start->copy()->endOfMonth()])
             ->orderBy('scheduled_at')
             ->get();

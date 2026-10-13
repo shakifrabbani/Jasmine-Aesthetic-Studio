@@ -1,3 +1,6 @@
+import { dashboardHref } from '@/utils/dashboardLinks'
+import { DashboardLink } from '@/components/dashboard/DashboardLink'
+import { ROUTES } from '@/constants/routes'
 import {
   ResponsiveContainer,
   AreaChart,
@@ -19,7 +22,7 @@ export function RevenueChart({ data, isLoading }) {
   return (
     <Card className="h-full">
       <Card.Header>
-        <Card.Title>Monthly Revenue</Card.Title>
+        <Card.Title><DashboardLink allBranches to={dashboardHref(ROUTES.FINANCE, { tab: 'payments', status: 'completed' })} className="hover:text-primary-text hover:underline focus-visible:underline">Monthly Payments Received</DashboardLink></Card.Title>
         <span className="text-xs text-gray-400">Last 12 months</span>
       </Card.Header>
       <Card.Body>
@@ -29,7 +32,7 @@ export function RevenueChart({ data, isLoading }) {
           <EmptyState
             icon={TrendingUp}
             title="No revenue yet"
-            description="Completed bookings will appear here."
+            description="Received payments from every branch appear here."
           />
         ) : (
           <ResponsiveContainer width="100%" height={280}>
@@ -57,7 +60,7 @@ export function RevenueChart({ data, isLoading }) {
               <Tooltip
                 contentStyle={{ borderRadius: 8, fontSize: 12, border: '1px solid #e8e4e0' }}
                 formatter={(value, name) =>
-                  name === 'revenue' ? [formatCurrency(value), 'Revenue'] : [value, 'Bookings']
+                  name === 'revenue' ? [formatCurrency(value), 'Payments received'] : [value, 'Bookings']
                 }
               />
               <Area

@@ -1,3 +1,4 @@
+import { dashboardDates, dashboardHref } from '@/utils/dashboardLinks'
 import { Link } from 'react-router-dom'
 import {
   AlertCircle,
@@ -49,10 +50,13 @@ export function PosDashboardPage({ embedded = false }) {
     refetchInterval: REFRESH_MS,
   })
   const today = data?.today
+  // Every figure here is till sales only, so each card opens that same set.
+  const invoicesHref = (filters) => dashboardHref(ROUTES.INVOICES, { source: 'kiosk', ...filters })
   const branchName = data?.branch?.name ?? ownBranch?.name ?? 'Your branch'
 
   const cards = [
     {
+      to: invoicesHref(dashboardDates('today')),
       label: "Today's sales",
       value: formatCurrency(today?.sales),
       hint: data ? vsYesterday(today.sales, data.yesterday_sales) : undefined,
@@ -60,6 +64,7 @@ export function PosDashboardPage({ embedded = false }) {
       tone: 'primary',
     },
     {
+      to: invoicesHref(dashboardDates('today')),
       label: 'Bills today',
       value: today?.bills ?? 0,
       hint: today
@@ -71,6 +76,7 @@ export function PosDashboardPage({ embedded = false }) {
       tone: 'blue',
     },
     {
+      to: invoicesHref(dashboardDates('today')),
       label: 'Average bill',
       value: formatCurrency(today?.average_bill),
       hint: today ? `Discounts given: ${formatCurrency(today.discounts)}` : undefined,
@@ -78,6 +84,7 @@ export function PosDashboardPage({ embedded = false }) {
       tone: 'gray',
     },
     {
+      to: dashboardHref(ROUTES.FINANCE, { tab: 'payments', status: 'completed', ...dashboardDates('today') }),
       label: 'Collected today',
       value: formatCurrency(today?.collected),
       hint: 'Cash, card, bank & online',
@@ -85,6 +92,7 @@ export function PosDashboardPage({ embedded = false }) {
       tone: 'green',
     },
     {
+      to: invoicesHref(dashboardDates('month')),
       label: 'This month',
       value: formatCurrency(data?.month_sales),
       hint: data ? `This week: ${formatCurrency(data.week_sales)}` : undefined,
@@ -92,6 +100,7 @@ export function PosDashboardPage({ embedded = false }) {
       tone: 'blue',
     },
     {
+      to: invoicesHref({ status: 'due' }),
       label: 'Outstanding',
       value: formatCurrency(data?.outstanding),
       hint: data
@@ -163,6 +172,7 @@ export function PosDashboardPage({ embedded = false }) {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <RankedCard
           title="Best sellers"
+          to={ROUTES.REPORTS}
           subtitle="This month"
           rows={data?.top_items}
           labelOf={(row) => row.description}
@@ -174,6 +184,7 @@ export function PosDashboardPage({ embedded = false }) {
         />
         <RankedCard
           title="Nail artists"
+          to={ROUTES.STAFF}
           subtitle="Today"
           rows={data?.by_staff}
           labelOf={(row) => row.name}
@@ -185,6 +196,7 @@ export function PosDashboardPage({ embedded = false }) {
         />
         <RankedCard
           title="POS logins"
+          to={ROUTES.POS_LOGINS}
           subtitle="Today"
           rows={data?.by_cashier}
           labelOf={(row) => row.name}

@@ -14,7 +14,7 @@ export function BranchOverview({ title = 'Branch performance' }) {
   const { data: rows = [], isLoading } = useBranchOverview()
   const openBranch = useOpenBranch()
   // Already on the dashboard — just narrow it to that branch.
-  const focus = (uuid) => openBranch(uuid, { goToDashboard: false })
+  const focus = (uuid) => openBranch(uuid)
 
   const bestMonth = Math.max(0, ...rows.map((row) => row.month_sales))
 

@@ -1,3 +1,6 @@
+import { useUrlFilter } from '@/hooks/useUrlFilter'
+import { useSelector } from 'react-redux'
+import { selectAppointmentScope } from '@/services/branch/appointmentScope'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Plus, Pencil, Check, X as XIcon, Ban, CheckCircle2, DollarSign, Bell, FileText, Calendar as CalendarIcon, List, Eye, Zap,
@@ -28,6 +31,9 @@ const STATUS_VARIANT = { pending: 'warning', approved: 'info', rejected: 'danger
 const PAYMENT_VARIANT = { unpaid: 'warning', paid: 'success', refunded: 'default' }
 const STATUS_FILTER_OPTIONS = [
   { value: '', label: 'All statuses' },
+  { value: 'pending_group', label: 'Pending / Approved' },
+  { value: 'cancelled_group', label: 'Cancelled / Rejected / No-show' },
+  { value: 'no_show', label: 'No-show' },
   { value: 'pending', label: 'Pending' },
   { value: 'approved', label: 'Approved' },
   { value: 'rejected', label: 'Rejected' },
@@ -144,11 +150,18 @@ function InvoiceModal({ appointment, onClose }) {
 }
 
 export function AppointmentsListPage() {
+  const scope = useSelector(selectAppointmentScope)
+  return <BranchAppointmentsPage key={scope} />
+}
+
+function BranchAppointmentsPage() {
   const [view, setView] = useState('list')
   const [page, setPage] = useState(1)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useUrlFilter('status')
+  const [dateFrom, setDateFrom] = useUrlFilter('date_from')
+  const [dateTo, setDateTo] = useUrlFilter('date_to')
   const [formTarget, setFormTarget] = useState(null)
   const [reasonTarget, setReasonTarget] = useState(null)
   const [paymentTarget, setPaymentTarget] = useState(null)
@@ -164,11 +177,11 @@ export function AppointmentsListPage() {
     return () => clearTimeout(id)
   }, [searchInput])
 
-  useEffect(() => setPage(1), [search, statusFilter])
+  useEffect(() => setPage(1), [search, statusFilter, dateFrom, dateTo])
 
   const params = useMemo(
-    () => ({ page, per_page: PER_PAGE, search: search || undefined, 'filter[status]': statusFilter || undefined }),
-    [page, search, statusFilter],
+    () => ({ page, per_page: PER_PAGE, search: search || undefined, 'filter[status]': statusFilter.endsWith('_group') ? undefined : statusFilter || undefined, status_group: statusFilter.endsWith('_group') ? statusFilter : undefined, date_from: dateFrom || undefined, date_to: dateTo || undefined }),
+    [page, search, statusFilter, dateFrom, dateTo],
   )
 
   const query = useAppointmentsList(params)
@@ -234,6 +247,8 @@ export function AppointmentsListPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <SearchBar value={searchInput} onChange={setSearchInput} placeholder="Search by customer, service, or reference…" className="sm:max-w-xs" />
               <Select options={STATUS_FILTER_OPTIONS} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="sm:max-w-[10rem]" />
+            <input type="date" aria-label="From date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="h-10 rounded-lg border border-gray-300 px-3 text-sm" />
+            <input type="date" aria-label="To date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="h-10 rounded-lg border border-gray-300 px-3 text-sm" />
             </div>
 
             {query.isLoading ? (

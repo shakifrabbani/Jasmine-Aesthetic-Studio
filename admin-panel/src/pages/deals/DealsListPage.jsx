@@ -337,6 +337,7 @@ export function DealsListPage() {
                               onClick={() => setFormTarget({ deal })}
                               className="rounded-md p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
                               aria-label={`Edit ${deal.name}`}
+                              title="Edit"
                             >
                               <Pencil size={16} />
                             </button>
@@ -345,6 +346,7 @@ export function DealsListPage() {
                               onClick={() => setConfirmDelete(deal)}
                               className="rounded-md p-2 text-gray-500 hover:bg-red-50 hover:text-red-600"
                               aria-label={`Delete ${deal.name}`}
+                              title="Delete"
                             >
                               <Trash2 size={16} />
                             </button>

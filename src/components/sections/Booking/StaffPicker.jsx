@@ -37,7 +37,7 @@ export function StaffPicker({ branchUuid, disabled = false, serviceUuids, value,
       {staff?.map((member) => (
         <option key={member.uuid} value={member.uuid}>
           {member.name}
-          {member.designation ? ` — ${member.designation}` : ''}
+          {(member.specialization || member.designation) ? ` — ${(member.specialization || member.designation)}` : ''}
         </option>
       ))}
     </Dropdown>

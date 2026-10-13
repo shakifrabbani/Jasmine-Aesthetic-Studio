@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { store } from '@/app/store'
 import { queryClient } from '@/app/queryClient'
 import { ToastProvider } from '@/components/ui/toast/ToastProvider'
+import { BranchQueryProvider } from '@/providers/BranchQueryProvider'
 import { SessionProvider } from '@/providers/SessionProvider'
 
 export function AppProviders({ children }) {
@@ -14,7 +15,9 @@ export function AppProviders({ children }) {
         <ToastProvider>
           <SessionProvider>
             {/* Matches vite.config.js's `base` — both apps share one origin during local dev (see ../../vite.config.js's proxy). */}
-            <BrowserRouter basename="/admin-panel">{children}</BrowserRouter>
+            <BranchQueryProvider>
+              <BrowserRouter basename="/admin-panel">{children}</BrowserRouter>
+            </BranchQueryProvider>
           </SessionProvider>
         </ToastProvider>
         {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}

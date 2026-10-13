@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
+import { useSelector } from 'react-redux'
+import { selectAppointmentScope, scopedAppointmentOptions } from '@/services/branch/appointmentScope'
 import { appointmentsApi } from '@/services/api/appointments'
-import { customerKeys } from '@/hooks/useCustomers'
+import { invalidateMoneyQueries } from '@/utils/moneyQueries'
 
 export const appointmentKeys = {
   all: ['appointments'],
@@ -9,38 +11,45 @@ export const appointmentKeys = {
   forCustomer: (uuid) => [...appointmentKeys.all, 'customer', uuid],
 }
 
+function useAppointmentQuery(options) {
+  const scope = useSelector(selectAppointmentScope)
+  const branch = JSON.parse(scope)[2]
+  return useQuery(scopedAppointmentOptions(scope, {
+    ...options,
+    queryFn: ({ signal }) => options.queryFn({ signal, headers: { 'X-Branch': branch } }),
+  }))
+}
+
 export function useAppointmentsList(params) {
-  return useQuery({
+  return useAppointmentQuery({
     queryKey: appointmentKeys.list(params),
-    queryFn: () => appointmentsApi.list(params),
+    queryFn: (config) => appointmentsApi.list(params, config),
     placeholderData: keepPreviousData,
   })
 }
 
 export function useAppointmentsCalendar(year, month) {
-  return useQuery({
+  return useAppointmentQuery({
     queryKey: appointmentKeys.calendar(year, month),
-    queryFn: () => appointmentsApi.calendar({ year, month }),
+    queryFn: (config) => appointmentsApi.calendar({ year, month }, config),
   })
 }
 
 export function useCustomerAppointments(uuid, enabled) {
-  return useQuery({
+  return useAppointmentQuery({
     queryKey: appointmentKeys.forCustomer(uuid),
-    queryFn: () => appointmentsApi.forCustomer(uuid),
+    queryFn: (config) => appointmentsApi.forCustomer(uuid, config),
     enabled: Boolean(uuid) && enabled,
   })
 }
 
 function useInvalidateAppointments() {
   const queryClient = useQueryClient()
-  // A completed appointment can award reward points, so customers may also
-  // need a refetch — cheap enough to always invalidate both together rather
-  // than trying to know which mutation triggered which side effect.
-  return () => {
-    queryClient.invalidateQueries({ queryKey: appointmentKeys.all })
-    queryClient.invalidateQueries({ queryKey: customerKeys.all })
-  }
+  // A completed appointment can award reward points and raises its bill;
+  // marking one paid takes a payment on that bill. Cheap enough to always
+  // invalidate everything a bill touches (appointments and customers
+  // included) rather than trying to know which mutation triggered what.
+  return () => invalidateMoneyQueries(queryClient)
 }
 
 export function useBookAppointment() {
@@ -122,9 +131,9 @@ export function useDeleteAppointment() {
 }
 
 export function useAvailableSlots(params, enabled) {
-  return useQuery({
+  return useAppointmentQuery({
     queryKey: [...appointmentKeys.all, 'available-slots', params],
-    queryFn: () => appointmentsApi.availableSlots(params),
+    queryFn: (config) => appointmentsApi.availableSlots(params, config),
     enabled: Boolean(params.staffUuid && params.serviceUuid && params.date) && enabled,
   })
 }

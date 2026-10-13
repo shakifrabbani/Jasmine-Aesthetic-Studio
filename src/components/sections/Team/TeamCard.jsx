@@ -30,7 +30,8 @@ const initialsOf = (name) =>
  * @param {{name:string, designation?:string, experience_years?:number, specialization?:string, photo_url?:string}} member
  */
 export const TeamCard = memo(function TeamCard({ member }) {
-  const { name, designation: role, experience_years: experience, specialization, photo_url: image } = member
+  const { name, designation, experience_years: experience, specialization, photo_url: image } = member
+  const role = specialization || designation
   const firstName = name.split(' ')[0]
   const [photoFailed, setPhotoFailed] = useState(false)
   const specialties = specialization

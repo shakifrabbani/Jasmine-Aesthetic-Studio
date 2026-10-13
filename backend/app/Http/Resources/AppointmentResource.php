@@ -26,7 +26,9 @@ class AppointmentResource extends JsonResource
             'payment_status' => $this->payment_status->value,
             'payment_method' => $this->payment_method,
             'paid_at' => $this->paid_at,
-            'invoice_number' => $this->invoice_number,
+            // The number printed on the bill once the appointment is on one;
+            // the booking's own legacy number only when it never was.
+            'invoice_number' => ($this->relationLoaded('bill') ? $this->bill?->invoice_number : null) ?? $this->invoice_number,
             'reminder_sent_at' => $this->reminder_sent_at,
             'branch' => $this->whenLoaded('branch', fn () => $this->branch ? new BranchSummaryResource($this->branch) : null),
             'customer' => $this->whenLoaded('customer', fn () => $this->customer ? [

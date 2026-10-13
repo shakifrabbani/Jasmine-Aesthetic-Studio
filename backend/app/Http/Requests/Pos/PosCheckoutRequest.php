@@ -62,6 +62,9 @@ class PosCheckoutRequest extends FormRequest
             'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'payment_method' => ['nullable', Rule::in(PaymentMethod::values())],
             'payment_reference' => ['nullable', 'string', 'max:255'],
+            // One key per sale from the till: repeating it (a retry after a
+            // lost reply) returns the bill already issued, not a second one.
+            'idempotency_key' => ['nullable', 'uuid'],
         ];
     }
 }

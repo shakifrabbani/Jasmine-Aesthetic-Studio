@@ -264,6 +264,31 @@ class BranchMenuTest extends TestCase
             ->assertJsonPath('data.scope', 'branch');
     }
 
+    public function test_super_admin_edits_a_salon_item_while_focused_on_a_branch(): void
+    {
+        // No duration, as most of the client's menu was entered.
+        $item = $this->salonItem(['price' => 3500, 'duration_minutes' => null]);
+        $this->actingAsSuperAdmin();
+        $this->withHeader('X-Branch', $this->city->uuid)
+            ->putJson("/api/v1/services/{$item->uuid}/branch-settings", ['price' => 5000])
+            ->assertOk();
+
+        // The admin form sends a blank field as "" (multipart has no null).
+        $this->withHeader('X-Branch', $this->city->uuid)
+            ->putJson("/api/v1/services/{$item->uuid}", $this->servicePayload(['name' => 'Gel Manicure Deluxe', 'price' => 4000, 'duration_minutes' => '', 'discount_price' => '']))
+            ->assertOk()
+            ->assertJsonPath('data.scope', 'salon')
+            ->assertJsonPath('data.base_price', 4000);
+
+        $item->refresh();
+        $this->assertSame('Gel Manicure Deluxe', $item->name);
+        $this->assertNull($item->duration_minutes);
+        $this->assertNull($item->branch_id);
+        // The salon price moved; City keeps the price it set for itself.
+        $this->assertSame(4000, $this->publicMenu()[$item->uuid]['effective_price']);
+        $this->assertSame(5000, $this->publicMenu($this->city)[$item->uuid]['effective_price']);
+    }
+
     public function test_branch_settings_need_a_branch(): void
     {
         $item = $this->salonItem();

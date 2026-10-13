@@ -17,22 +17,26 @@ export const dashboardKeys = {
 }
 
 export function useDashboardStats() {
-  return useQuery({ queryKey: dashboardKeys.stats(), queryFn: dashboardApi.stats })
+  return useQuery({
+    refetchInterval: 30000, queryKey: dashboardKeys.stats(), queryFn: dashboardApi.stats })
 }
 
 export function useRevenueChart(months = 12) {
   return useQuery({
+    refetchInterval: 30000,
     queryKey: dashboardKeys.revenue(months),
     queryFn: () => dashboardApi.revenue(months),
   })
 }
 
 export function usePaymentMethodBreakdown() {
-  return useQuery({ queryKey: dashboardKeys.paymentMethods(), queryFn: dashboardApi.paymentMethods })
+  return useQuery({
+    refetchInterval: 30000, queryKey: dashboardKeys.paymentMethods(), queryFn: dashboardApi.paymentMethods })
 }
 
 export function useRecentCustomers(limit = 5) {
   return useQuery({
+    refetchInterval: 30000,
     queryKey: dashboardKeys.recentCustomers(limit),
     queryFn: () => dashboardApi.recentCustomers(limit),
   })
@@ -40,6 +44,7 @@ export function useRecentCustomers(limit = 5) {
 
 export function useRecentBookings(limit = 5) {
   return useQuery({
+    refetchInterval: 30000,
     queryKey: dashboardKeys.recentBookings(limit),
     queryFn: () => dashboardApi.recentBookings(limit),
   })
@@ -47,6 +52,7 @@ export function useRecentBookings(limit = 5) {
 
 export function useRecentActivities(limit = 8) {
   return useQuery({
+    refetchInterval: 30000,
     queryKey: dashboardKeys.activities(limit),
     queryFn: () => dashboardApi.activities(limit),
   })
@@ -54,6 +60,7 @@ export function useRecentActivities(limit = 8) {
 
 export function useCalendar(year, month) {
   return useQuery({
+    refetchInterval: 30000,
     queryKey: dashboardKeys.calendar(year, month),
     queryFn: () => dashboardApi.calendar({ year, month }),
   })

@@ -1,3 +1,5 @@
+import { DashboardLink } from '@/components/dashboard/DashboardLink'
+import { ROUTES } from '@/constants/routes'
 import { Users } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { Table } from '@/components/ui/Table'
@@ -9,7 +11,7 @@ export function RecentCustomers({ customers, isLoading }) {
   return (
     <Card className="h-full">
       <Card.Header>
-        <Card.Title>Recent Customers</Card.Title>
+        <Card.Title><DashboardLink allBranches to={ROUTES.CUSTOMERS} className="hover:text-primary-text hover:underline focus-visible:underline">Recent Customers</DashboardLink></Card.Title>
       </Card.Header>
       <Card.Body className="p-0">
         {isLoading ? (

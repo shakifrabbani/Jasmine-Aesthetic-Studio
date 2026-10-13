@@ -1,3 +1,5 @@
+import { ROUTES } from '@/constants/routes'
+import { dashboardDates, dashboardHref } from '@/utils/dashboardLinks'
 import { Link } from 'react-router-dom'
 import {
   ResponsiveContainer,
@@ -46,7 +48,7 @@ export function SalesTrendCard({ daily, isLoading }) {
   return (
     <Card className="h-full">
       <Card.Header>
-        <Card.Title>Till sales</Card.Title>
+        <Card.Title><Link to={ROUTES.KIOSK} className="hover:text-primary-text hover:underline">Till sales</Link></Card.Title>
         <span className="text-xs text-gray-400">Last {data.length || 14} days</span>
       </Card.Header>
       <Card.Body>
@@ -122,7 +124,7 @@ export function TakingsCard({ byMethod, collected, isLoading }) {
   return (
     <Card className="h-full">
       <Card.Header>
-        <Card.Title>Today&apos;s takings</Card.Title>
+        <Card.Title><Link to={dashboardHref(ROUTES.FINANCE, { tab: 'payments', status: 'completed', ...dashboardDates('today') })} className="hover:text-primary-text hover:underline">Today&apos;s takings</Link></Card.Title>
         <Wallet size={16} className="text-gray-400" />
       </Card.Header>
       <Card.Body className="space-y-4">
@@ -168,6 +170,7 @@ export function TakingsCard({ byMethod, collected, isLoading }) {
 /** A short leaderboard with proportional bars (best sellers, artists, POS logins). */
 export function RankedCard({
   title,
+  to,
   subtitle,
   rows,
   valueOf,
@@ -183,7 +186,7 @@ export function RankedCard({
   return (
     <Card className="h-full">
       <Card.Header>
-        <Card.Title>{title}</Card.Title>
+        <Card.Title>{to ? <Link to={to} className="hover:text-primary-text hover:underline">{title}</Link> : title}</Card.Title>
         {subtitle && <span className="text-xs text-gray-400">{subtitle}</span>}
       </Card.Header>
       <Card.Body>
@@ -234,7 +237,7 @@ export function AppointmentsTodayCard({ counts, upcoming, isLoading, appointment
   return (
     <Card className="h-full">
       <Card.Header>
-        <Card.Title>Today&apos;s appointments</Card.Title>
+        <Card.Title><Link to={dashboardHref(appointmentsHref, dashboardDates('today'))} className="hover:text-primary-text hover:underline">Today&apos;s appointments</Link></Card.Title>
         <ViewAll to={appointmentsHref}>Appointments</ViewAll>
       </Card.Header>
       <Card.Body>
@@ -244,10 +247,10 @@ export function AppointmentsTodayCard({ counts, upcoming, isLoading, appointment
           <>
             <div className="grid grid-cols-4 gap-2">
               {STATUS_CHIPS.map(([key, label, tone]) => (
-                <div key={key} className={cn('rounded-lg px-2 py-2.5 text-center', tone)}>
+                <Link key={key} to={dashboardHref(appointmentsHref, { status: key, ...dashboardDates('today') })} className={cn('rounded-lg px-2 py-2.5 text-center hover:ring-1 hover:ring-current focus-visible:ring-2', tone)}>
                   <p className="text-lg leading-none font-semibold">{counts?.[key] ?? 0}</p>
                   <p className="mt-1 text-[11px] font-medium">{label}</p>
-                </div>
+                </Link>
               ))}
             </div>
 
@@ -301,7 +304,7 @@ export function RecentBillsCard({ bills, isLoading, allBillsHref }) {
   return (
     <Card className="h-full">
       <Card.Header>
-        <Card.Title>Latest bills</Card.Title>
+        <Card.Title><Link to={allBillsHref} className="hover:text-primary-text hover:underline">Latest bills</Link></Card.Title>
         <ViewAll to={allBillsHref}>All POS bills</ViewAll>
       </Card.Header>
       <Card.Body>

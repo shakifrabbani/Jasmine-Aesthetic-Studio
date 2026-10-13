@@ -19,20 +19,6 @@ const STATUS_OPTIONS = [
   { value: 'on_leave', label: 'On Leave' },
 ]
 
-// The nail bar's roles. Kept as a flat list (not an enum) so an existing
-// free-text value from before this became a dropdown still works — see
-// knownDesignations below, which adds it as a selectable extra option rather
-// than silently dropping it.
-const DESIGNATION_OPTIONS = [
-  'Senior Nail Technician',
-  'Nail Artist',
-  'Nail Technician',
-  'Gel Specialist',
-  'Extension Specialist',
-  'Pedicure Specialist',
-  'Trainee',
-]
-
 // Numeric/time fields stay strings end-to-end — see ServiceFormDrawer's
 // schema comment for why (empty-clears-field vs. Zod coercing to 0/undefined).
 const staffSchema = z
@@ -41,10 +27,9 @@ const staffSchema = z
     name: z.string().trim().min(1, 'Name is required').max(255),
     email: z.string().trim().email('Enter a valid email').or(z.literal('')),
     phone: z.string().max(32).or(z.literal('')),
-    designation: z.string().max(255).or(z.literal('')),
     experience_years: z.string().refine((v) => v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0), 'Enter whole years'),
     salary: z.string().refine((v) => v === '' || (!isNaN(Number(v)) && Number(v) >= 0), 'Enter a valid amount'),
-    specialization: z.string().max(255).or(z.literal('')),
+    specialization: z.string().trim().max(255).or(z.literal('')),
     working_hours_start: z.string(),
     working_hours_end: z.string(),
     hired_at: z.string(),
@@ -62,7 +47,6 @@ const emptyValues = {
   name: '',
   email: '',
   phone: '',
-  designation: '',
   experience_years: '',
   salary: '',
   specialization: '',
@@ -80,10 +64,9 @@ function valuesFromStaff(staff) {
     name: staff.name,
     email: staff.email ?? '',
     phone: staff.phone ?? '',
-    designation: staff.designation ?? '',
     experience_years: staff.experience_years !== null ? String(staff.experience_years) : '',
     salary: staff.salary !== null ? String(staff.salary) : '',
-    specialization: staff.specialization ?? '',
+    specialization: staff.specialization ?? staff.designation ?? '',
     working_hours_start: (staff.working_hours_start ?? '').slice(0, 5),
     working_hours_end: (staff.working_hours_end ?? '').slice(0, 5),
     hired_at: staff.hired_at ? staff.hired_at.slice(0, 10) : '',
@@ -100,22 +83,6 @@ export function StaffFormDrawer({ isOpen, onClose, staff }) {
   const toast = useToast()
   const { needsBranchField, hasMultipleBranches } = useBranchFocus()
 
-  // Preserve a pre-existing designation (typed before this became a dropdown)
-  // as a selectable option instead of silently dropping it on save.
-  const knownDesignations =
-    staff?.designation && !DESIGNATION_OPTIONS.includes(staff.designation)
-      ? [staff.designation, ...DESIGNATION_OPTIONS]
-      : DESIGNATION_OPTIONS
-  const designationOptions = [
-    { value: '', label: 'Select designation' },
-    ...knownDesignations.map((value) => ({ value, label: value })),
-  ]
-
-  // The real Categories admin section is what populates Specialization —
-  // matching services.category exactly is what lets the website's booking
-  // form match a selected service to its specialist (PublicContentService::
-  // staff()). Same "preserve a legacy/archived value" fallback as
-  // ServiceFormDrawer's own Category field.
   const { data: categoriesPage } = useCategoriesList({ per_page: 100, 'filter[status]': 'published' })
   const specializationOptions = useMemo(() => {
     const names = (categoriesPage?.data ?? []).map((c) => c.name)
@@ -300,7 +267,12 @@ export function StaffFormDrawer({ isOpen, onClose, staff }) {
         </div>
 
         <div className="grid grid-cols-2 gap-4">
-          <Select label="Designation" options={designationOptions} error={errors.designation?.message} {...register('designation')} />
+          <div>
+            <Input label="Specialization" list="staff-specializations" placeholder="Select or type a specialization" helperText="Choose a suggestion or enter your own specialization." error={errors.specialization?.message} {...register('specialization')} />
+            <datalist id="staff-specializations">
+              {specializationOptions.filter((option) => option.value).map((option) => <option key={option.value} value={option.value} />)}
+            </datalist>
+          </div>
           <Input label="Experience (years)" type="number" min="0" error={errors.experience_years?.message} {...register('experience_years')} />
         </div>
 
@@ -309,13 +281,6 @@ export function StaffFormDrawer({ isOpen, onClose, staff }) {
           <Input label="Hired on" type="date" error={errors.hired_at?.message} {...register('hired_at')} />
         </div>
 
-        <Select
-          label="Specialization"
-          options={specializationOptions}
-          helperText={specializationOptions.length <= 1 ? 'Add one under Categories first.' : 'Which service category this artist is booked for on the website.'}
-          error={errors.specialization?.message}
-          {...register('specialization')}
-        />
 
         <div>
           <label className="mb-1 block text-sm font-medium text-gray-700">Working days</label>

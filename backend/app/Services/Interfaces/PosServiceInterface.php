@@ -23,6 +23,10 @@ interface PosServiceInterface
      * them), free-text lines go on the invoice only, a real Invoice is issued
      * under the branch's own numbering, and it's paid in full right away.
      *
+     * Safe to retry: a checkout repeated with the same `idempotency_key`
+     * (the till never got the first reply) returns the bill it already
+     * issued instead of ringing the sale up twice.
+     *
      * @param  array{name?: ?string, phone?: ?string, email?: ?string, notes?: ?string, staff_uuid?: ?string, scheduled_at?: ?string, service_uuids?: string[], service_prices?: array<int, float|null>, custom_items?: array<int, array{description: string, unit_price: float}>, discount_amount?: ?float, discount_percent?: ?float, payment_method?: ?string, payment_reference?: ?string}  $data
      * @return array{bookings: Collection<int, Booking>, invoice: Invoice}
      */

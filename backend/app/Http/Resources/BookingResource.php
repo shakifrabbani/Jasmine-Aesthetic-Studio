@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Models\Booking;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** @mixin \App\Models\Booking */
+/** @mixin Booking */
 class BookingResource extends JsonResource
 {
     /** @return array<string, mixed> */
@@ -16,6 +17,7 @@ class BookingResource extends JsonResource
         return [
             'uuid' => $this->uuid,
             'reference' => $this->reference,
+            'branch' => $this->whenLoaded('branch', fn () => $this->branch ? new BranchSummaryResource($this->branch) : null),
             'scheduled_at' => $this->scheduled_at,
             'ends_at' => $this->ends_at,
             'status' => $this->status->value,

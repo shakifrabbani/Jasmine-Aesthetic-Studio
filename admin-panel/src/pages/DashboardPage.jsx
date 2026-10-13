@@ -1,8 +1,4 @@
-import { useSearchParams } from 'react-router-dom'
-import { Store } from 'lucide-react'
 import { Alert } from '@/components/ui/Alert'
-import { Button } from '@/components/ui/Button'
-import { Tabs } from '@/components/ui/Tabs'
 import { StatsGrid } from '@/components/dashboard/StatsGrid'
 import { RevenueChart } from '@/components/dashboard/RevenueChart'
 import { BookingsStatusChart } from '@/components/dashboard/BookingsStatusChart'
@@ -21,77 +17,20 @@ import {
   useRecentActivities,
 } from '@/hooks/useDashboard'
 import { useAuth } from '@/hooks/useAuth'
-import { useBranchFocus, useOpenBranch } from '@/hooks/useBranches'
+import { useBranchFocus } from '@/hooks/useBranches'
 import { BranchOverview } from '@/components/branches/BranchOverview'
 import { useRole } from '@/hooks/useRole'
 import { PosDashboardPage } from '@/pages/PosDashboardPage'
 
-/**
- * Home screen.
- * - Branch Admin: their branch's POS dashboard (the API refuses them the
- *   salon-wide /dashboard endpoints, so this isn't just hidden).
- * - Super Admin with a branch open (Branches → Open, or the topbar
- *   switcher): that branch exactly as its admin sees it, plus the branch's
- *   overview on a second tab.
- * - Super Admin on "All branches": the salon-wide dashboard.
- */
+/** The owner always sees all branches; a branch admin sees their own POS. */
 export function DashboardPage() {
   const { isBranchAdmin } = useRole()
-  const { selectedBranch } = useBranchFocus()
-
-  if (isBranchAdmin) return <PosDashboardPage />
-  if (selectedBranch) return <BranchDashboard branch={selectedBranch} />
-  return <SalonDashboard />
+  return isBranchAdmin ? <PosDashboardPage /> : <SalonDashboard />
 }
 
-const BRANCH_VIEWS = [
-  { value: 'pos', label: 'POS Dashboard' },
-  { value: 'overview', label: 'Branch Overview' },
-]
-
-function BranchDashboard({ branch }) {
-  const openBranch = useOpenBranch()
-  const [params, setParams] = useSearchParams()
-  const view = params.get('view') === 'overview' ? 'overview' : 'pos'
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="bg-primary-tint text-primary-text inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold">
-            <Store size={13} /> Branch view · as Super Admin
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold text-gray-900">{branch.name}</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            {view === 'pos'
-              ? 'Exactly what this branch’s admin sees on their home screen — updates every 30 seconds.'
-              : 'Bookings, revenue, customers and activity for this branch.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Tabs
-            tabs={BRANCH_VIEWS}
-            active={view}
-            onChange={(next) => setParams(next === 'pos' ? {} : { view: next }, { replace: true })}
-          />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => openBranch(null, { goToDashboard: false })}
-          >
-            All branches
-          </Button>
-        </div>
-      </div>
-
-      {view === 'pos' ? <PosDashboardPage embedded /> : <SalonDashboard embedded />}
-    </div>
-  )
-}
-
-function SalonDashboard({ embedded = false }) {
+function SalonDashboard() {
   const { user } = useAuth()
-  const { isAllBranches, selectedBranch, hasMultipleBranches } = useBranchFocus()
+  const { hasMultipleBranches } = useBranchFocus()
   const stats = useDashboardStats()
   const revenue = useRevenueChart(12)
   const paymentMethods = usePaymentMethodBreakdown()
@@ -105,14 +44,12 @@ function SalonDashboard({ embedded = false }) {
 
   return (
     <div className="space-y-6">
-      <div className={embedded ? 'hidden' : undefined}>
+      <div>
         <h1 className="text-2xl font-semibold text-gray-900">
           Welcome back{user?.name ? `, ${user.name.split(' ')[0]}` : ''}
         </h1>
         <p className="mt-1 text-sm text-gray-500">
-          {isAllBranches
-            ? `Here's what's happening across ${hasMultipleBranches ? 'all your branches' : 'your salon'} today.`
-            : `Here's what's happening at ${selectedBranch.name} today.`}
+          Appointments, received payments and staff across all branches.
         </p>
       </div>
 
@@ -124,7 +61,7 @@ function SalonDashboard({ embedded = false }) {
 
       <StatsGrid stats={stats.data} isLoading={stats.isLoading} />
 
-      {isAllBranches && hasMultipleBranches && <BranchOverview />}
+      {hasMultipleBranches && <BranchOverview />}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">

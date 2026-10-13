@@ -11,12 +11,14 @@ export function useAuth() {
 }
 
 export function useLogin() {
+  const queryClient = useQueryClient()
   const dispatch = useDispatch()
   const navigate = useNavigate()
 
   return useMutation({
     mutationFn: authApi.login,
     onSuccess: (data) => {
+      queryClient.clear()
       dispatch(setCredentials(data))
       navigate(ROUTES.DASHBOARD, { replace: true })
     },

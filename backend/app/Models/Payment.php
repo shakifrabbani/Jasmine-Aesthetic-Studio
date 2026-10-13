@@ -36,12 +36,14 @@ class Payment extends Model
 
     public function invoice(): BelongsTo
     {
-        return $this->belongsTo(Invoice::class);
+        // withTrashed: a payment still shows which bill it was taken against
+        // after that bill is deleted.
+        return $this->belongsTo(Invoice::class)->withTrashed();
     }
 
     public function customer(): BelongsTo
     {
-        return $this->belongsTo(Customer::class);
+        return $this->belongsTo(Customer::class)->withTrashed();
     }
 
     public function createdBy(): BelongsTo

@@ -94,7 +94,7 @@ export function StaffListPage() {
                 <Table.Row>
                   <Table.HeaderCell>Staff</Table.HeaderCell>
                   {showBranchColumn && <Table.HeaderCell>Branch</Table.HeaderCell>}
-                  <Table.HeaderCell>Designation</Table.HeaderCell>
+                  <Table.HeaderCell>Specialization</Table.HeaderCell>
                   <Table.HeaderCell>Experience</Table.HeaderCell>
                   <Table.HeaderCell>Salary</Table.HeaderCell>
                   <Table.HeaderCell>Status</Table.HeaderCell>
@@ -124,7 +124,7 @@ export function StaffListPage() {
                         <BranchBadge branch={member.branch} />
                       </Table.Cell>
                     )}
-                    <Table.Cell>{member.designation ?? '—'}</Table.Cell>
+                    <Table.Cell>{member.specialization ?? member.designation ?? '—'}</Table.Cell>
                     <Table.Cell>{member.experience_years !== null ? `${member.experience_years} yrs` : '—'}</Table.Cell>
                     <Table.Cell>{member.salary !== null ? formatCurrencyPrecise(member.salary) : '—'}</Table.Cell>
                     <Table.Cell>

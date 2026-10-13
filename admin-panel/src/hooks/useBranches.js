@@ -111,7 +111,7 @@ export function useOpenBranch() {
   return (uuid, { goToDashboard = true } = {}) => {
     dispatch(selectBranch(uuid))
     queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== 'branches' })
-    if (goToDashboard) navigate(ROUTES.DASHBOARD)
+    if (goToDashboard) navigate(ROUTES.KIOSK)
   }
 }
 

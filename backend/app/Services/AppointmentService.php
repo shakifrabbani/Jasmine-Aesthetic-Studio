@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\BookingStatus;
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Events\BookingCancelled;
 use App\Events\BookingConfirmed;
@@ -25,8 +26,10 @@ use App\Services\Interfaces\AppointmentServiceInterface;
 use App\Services\Interfaces\BookingAvailabilityServiceInterface;
 use App\Services\Interfaces\BranchMenuServiceInterface;
 use App\Services\Interfaces\InvoiceServiceInterface;
+use App\Services\Interfaces\PaymentServiceInterface;
 use App\Support\BranchContext;
 use App\Support\SalonTime;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -44,6 +47,12 @@ use RuntimeException;
  * relationship buys nothing here. An invoice number is minted the first
  * time a booking is either completed or paid, whichever happens first, and
  * is then stable.
+ *
+ * That holds only until an appointment is billed. Once a real Invoice exists
+ * for it (completed from the admin panel, or checked out at the till) the
+ * invoice is the ledger: these columns just mirror it (InvoiceService::
+ * syncBookingPayments()), and recordPayment() takes the money as a real
+ * Payment against that invoice rather than flipping a flag here.
  *
  * Every write that touches `scheduled_at`/`staff_id` goes through
  * BookingAvailabilityService::assertBookable() inside a DB transaction that
@@ -64,6 +73,7 @@ final class AppointmentService implements AppointmentServiceInterface
         private readonly BookingAvailabilityServiceInterface $availability,
         private readonly ActivityLogServiceInterface $activityLog,
         private readonly InvoiceServiceInterface $invoices,
+        private readonly PaymentServiceInterface $payments,
         private readonly BranchContext $branchContext,
         private readonly BranchMenuServiceInterface $branchMenu,
     ) {}
@@ -269,8 +279,8 @@ final class AppointmentService implements AppointmentServiceInterface
     {
         $booking = $this->complete($uuid, $actor);
 
-        if ($booking->customer && ! Invoice::query()->where('booking_id', $booking->getKey())->exists()) {
-            $this->invoices->create(
+        if ($booking->customer && ! $this->billFor($booking)) {
+            $invoice = $this->invoices->create(
                 [
                     'customer_uuid' => $booking->customer->uuid,
                     'booking_uuid' => $booking->uuid,
@@ -283,6 +293,11 @@ final class AppointmentService implements AppointmentServiceInterface
                 ]],
                 $actor,
             );
+
+            // Same link a till checkout makes — it's how the appointment
+            // shows its bill's number and follows its payment status.
+            Booking::query()->whereKey($booking->getKey())->update(['invoice_id' => $invoice->getKey()]);
+            $booking = $this->find($uuid);
         }
 
         return $booking;
@@ -336,6 +351,10 @@ final class AppointmentService implements AppointmentServiceInterface
     {
         $booking = $this->find($uuid);
 
+        if ($invoice = $this->billFor($booking)) {
+            return $this->payBill($booking, $invoice, $data, $actor);
+        }
+
         $update = [
             'payment_status' => $data['payment_status'],
             'payment_method' => $data['payment_method'] ?? null,
@@ -353,6 +372,50 @@ final class AppointmentService implements AppointmentServiceInterface
         $this->activityLog->log($actor, 'booking.payment_recorded', "Payment recorded for appointment {$booking->reference}", $booking);
 
         return $booking;
+    }
+
+    /**
+     * "Mark as paid" on an appointment that already has a bill: the balance
+     * is taken as a real Payment against that bill, so the invoice, the
+     * day's takings and the appointment all agree. Anything other than
+     * "paid" would rewrite the appointment behind the bill's back — refunds
+     * and reversals belong on the invoice.
+     */
+    private function payBill(Booking $booking, Invoice $invoice, array $data, ?User $actor): Booking
+    {
+        if ($data['payment_status'] !== PaymentStatus::Paid->value) {
+            throw ValidationException::withMessages([
+                'payment_status' => ["This appointment is billed on invoice {$invoice->invoice_number} — refund or void it from Invoices instead."],
+            ]);
+        }
+
+        if ($invoice->isVoided()) {
+            throw ValidationException::withMessages([
+                'payment_status' => ["Invoice {$invoice->invoice_number} is void — it can't take payments."],
+            ]);
+        }
+
+        $remaining = $invoice->remainingAmount();
+        if ($remaining > 0) {
+            $this->payments->record([
+                'invoice_uuid' => $invoice->uuid,
+                'amount' => $remaining,
+                'method' => $data['payment_method'] ?? PaymentMethod::Cash->value,
+            ], $actor);
+        }
+
+        $booking = $this->find($booking->uuid);
+        $this->activityLog->log($actor, 'booking.payment_recorded', "Payment recorded for appointment {$booking->reference}", $booking);
+
+        return $booking;
+    }
+
+    /** The bill an appointment was charged on, if it has one. */
+    private function billFor(Booking $booking): ?Invoice
+    {
+        return Invoice::query()
+            ->where(fn (Builder $q) => $q->where('id', $booking->invoice_id)->orWhere('booking_id', $booking->getKey()))
+            ->first();
     }
 
     public function sendReminder(string $uuid, ?User $actor): Booking

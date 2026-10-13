@@ -43,6 +43,8 @@ class PosAppointmentCheckoutRequest extends FormRequest
             'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'payment_method' => ['nullable', Rule::in(PaymentMethod::values())],
             'payment_reference' => ['nullable', 'string', 'max:255'],
+            // Same as PosCheckoutRequest — a retried checkout returns its bill.
+            'idempotency_key' => ['nullable', 'uuid'],
         ];
     }
 }
