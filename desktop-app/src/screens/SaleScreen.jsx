@@ -23,7 +23,7 @@ const freshPayment = { method: 'cash', tendered: '', reference: '' }
  */
 export function SaleScreen({ prefs, onSaleCompleted }) {
   const cart = useCart()
-  const { services, isLoading, error, reload } = useCatalog()
+  const { services, categories, isLoading, error, reload } = useCatalog()
   const { settings } = useSession()
   const [payment, setPayment] = useState(freshPayment)
   const [isCharging, setIsCharging] = useState(false)
@@ -73,7 +73,7 @@ export function SaleScreen({ prefs, onSaleCompleted }) {
           ) : isLoading ? (
             <Spinner label="Loading the menu…" />
           ) : (
-            <MenuGrid services={services} selectedUuids={selectedUuids} onToggle={cart.toggleService} currency={settings?.currency ?? 'PKR'} />
+            <MenuGrid services={services} categories={categories} selectedUuids={selectedUuids} onToggle={cart.toggleService} currency={settings?.currency ?? 'PKR'} />
           )}
         </div>
       </div>

@@ -1,20 +1,20 @@
 import { useMemo, useState } from 'react'
 import { Check, ChevronLeft, Clock, Search, Sparkles, X } from 'lucide-react'
 import { menuCategories, startingPrice } from '../../lib/catalog'
-import { categoryPhoto } from '../../lib/categoryPhotos'
 import { formatMoney } from '../../lib/format'
 
 /**
- * The menu in two steps: pick a category (photo tiles, in the salon's menu
- * order), then tap its services onto the bill. A ticked service is already
- * in the cart; tapping it again takes it out. Typing in the search box skips
- * the steps and looks through the whole menu.
+ * The menu in two steps: pick a category (photo tiles, in the order and with
+ * the pictures set under Catalogue → Categories in the admin panel), then tap
+ * its services onto the bill. A ticked service is already in the cart;
+ * tapping it again takes it out. Typing in the search box skips the steps and
+ * looks through the whole menu.
  */
-export function MenuGrid({ services, selectedUuids, onToggle, currency }) {
+export function MenuGrid({ services, categories: menuOrder, selectedUuids, onToggle, currency }) {
   const [query, setQuery] = useState('')
   const [openSlug, setOpenSlug] = useState(null)
 
-  const categories = useMemo(() => menuCategories(services), [services])
+  const categories = useMemo(() => menuCategories(services, menuOrder), [services, menuOrder])
   // Looked up on every render, so a category that leaves the menu on a
   // reload falls back to the category tiles instead of an empty page.
   const open = categories.find((category) => category.slug === openSlug) ?? null
@@ -107,9 +107,10 @@ export function MenuGrid({ services, selectedUuids, onToggle, currency }) {
   )
 }
 
-/** A category's photo (or the placeholder until one is added), its name, size and starting price. */
+/** A category's picture from the admin (or the placeholder until one is added), its name, size and starting price. */
 function CategoryTile({ category, onBill, currency, onOpen }) {
-  const photo = categoryPhoto(category)
+  const [failed, setFailed] = useState(false)
+  const photo = failed ? null : category.photo
   const count = category.services.length
 
   return (
@@ -123,7 +124,7 @@ function CategoryTile({ category, onBill, currency, onOpen }) {
       {/* Square, like the salon's category posters — their titles sit at the very top and would be cropped by a wider tile. */}
       <div className="relative aspect-square w-full overflow-hidden bg-gradient-to-br from-primary-tint via-white to-brand-blush">
         {photo ? (
-          <img src={photo} alt="" draggable="false" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+          <img src={photo} alt="" draggable="false" onError={() => setFailed(true)} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
         ) : (
           <div className="flex h-full items-center justify-center">
             <Sparkles size={34} strokeWidth={1.3} className="text-primary/60" />

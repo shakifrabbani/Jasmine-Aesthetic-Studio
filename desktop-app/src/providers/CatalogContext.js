@@ -4,7 +4,7 @@ export const CatalogContext = createContext(null)
 
 /**
  * @returns {{
- *   services: object[], deals: object[], staff: object[],
+ *   services: object[], deals: object[], categories: object[], staff: object[],
  *   isLoading: boolean, error: Error|null, reload: () => void,
  * }}
  */

@@ -68,17 +68,19 @@ src/
   providers/                 Session (sign-in, refresh), Catalog (menu + team), Cart
   screens/                   one file per screen above
   components/                layout, sale (menu, bill, payment), receipt, appointments, ui kit
-  lib/                       platform bridge with browser fallback, formatting
-  assets/categories/         category photos for the Services screen (CAT1.jpg … — see its README)
+  lib/                       platform bridge with browser fallback, formatting, menu grouping
 ```
 
 ## Menu categories
 
 The Services screen opens on the menu's categories and shows a category's
-services once it is tapped. The order — and each category's photo number — is
-`MENU_CATEGORIES` in `src/lib/catalog.js`; photos go in `src/assets/categories/`
-(`CAT1.jpg` for the first category, and so on). Categories a branch adds for
-itself appear after the salon's own.
+services once it is tapped. Everything about the tiles comes from the admin
+panel's **Catalogue → Categories**: which categories there are (published
+ones only), their order (*Menu position*) and their pictures (the category
+image — a square picture shows whole). Changes show on the till after
+**Settings → Reload menu**, with no new installer. A service is always filed
+under one of those categories; deals (*Deals & Packages*) have their own
+screen.
 
 ## Appointment visibility (1.4.1)
 

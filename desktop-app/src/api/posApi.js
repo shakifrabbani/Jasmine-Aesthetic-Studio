@@ -24,6 +24,8 @@ export const posApi = {
   // ---- Menu ----------------------------------------------------------------
   // This branch's menu: salon items at its prices (minus any it hides) + its own items.
   services: (branchUuid) => apiClient.get('/public/services', { params: { branch: branchUuid } }).then(unwrap),
+  // The admin's published categories, in menu order, with their pictures — the till's category tiles.
+  categories: () => apiClient.get('/public/categories').then(unwrap),
 
   // ---- Branch records ------------------------------------------------------
   staff: () => apiClient.get('/staff', { params: { per_page: 100, 'filter[status]': 'active', sort_by: 'name', sort_dir: 'asc' } }).then((r) => r.data.data),
