@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\CategoryStatus;
 use App\Enums\ServiceGender;
 use App\Enums\ServiceStatus;
 use App\Traits\HasUuid;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,6 +29,9 @@ class Service extends Model
      */
     public const int DEFAULT_DURATION_MINUTES = 60;
 
+    /** Deals and packages are Service rows under this name; it is not a menu category (no Category row, no category_id). */
+    public const string DEALS_CATEGORY = 'Deals & Packages';
+
     protected $fillable = [
         'branch_id', 'name', 'slug', 'category', 'gender', 'description', 'price', 'discount_price',
         'duration_minutes', 'image_path', 'is_featured', 'meta_title', 'meta_description', 'status',
@@ -44,6 +49,57 @@ class Service extends Model
             'status' => ServiceStatus::class,
             'gender' => ServiceGender::class,
         ];
+    }
+
+    /**
+     * `category` is always the linked Category's name, whoever saves the
+     * service — the admin API (which only accepts existing categories), a
+     * seeder or an import. A name no category has yet gets one, published,
+     * so nothing can sit on a menu outside the Categories list again.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Service $service): void {
+            if (! $service->isDirty('category') && ($service->category_id !== null || $service->isDeal())) {
+                return;
+            }
+
+            $name = trim((string) $service->category);
+            if ($name === '' || $service->isDeal()) {
+                $service->category_id = null;
+
+                return;
+            }
+
+            $category = Category::findByName($name) ?? Category::query()->create([
+                'name' => $name,
+                'slug' => Category::uniqueSlug($name),
+                'status' => CategoryStatus::Published,
+                'display_order' => Category::nextDisplayOrder(),
+            ]);
+
+            $service->category_id = $category->id;
+            $service->category = $category->name;
+        });
+    }
+
+    /** Named apart from the `category` column (the name), which an Eloquent relation of the same name would shadow when serialised. */
+    public function menuCategory(): BelongsTo
+    {
+        return $this->belongsTo(Category::class, 'category_id');
+    }
+
+    public function isDeal(): bool
+    {
+        return $this->category === self::DEALS_CATEGORY;
+    }
+
+    /** What a menu shows: services whose category is published, plus deals (which have none). */
+    public function scopeInPublishedCategory(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $inner) => $inner
+            ->where('services.category', self::DEALS_CATEGORY)
+            ->orWhereHas('menuCategory', fn (Builder $category) => $category->where('status', CategoryStatus::Published)));
     }
 
     public function bookings(): HasMany

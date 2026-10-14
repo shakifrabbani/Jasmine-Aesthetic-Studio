@@ -6,6 +6,7 @@ namespace App\Http\Requests\Service;
 
 use App\Enums\ServiceGender;
 use App\Enums\ServiceStatus;
+use App\Rules\MenuCategory;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -44,7 +45,7 @@ class StoreServiceRequest extends FormRequest
             // name. Provided, it must already look like a slug: lowercase
             // words joined by single hyphens, no leading/trailing hyphen.
             'slug' => ['nullable', 'string', 'max:255', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('services', 'slug')],
-            'category' => ['required', 'string', 'max:255'],
+            'category' => ['required', 'string', 'max:255', new MenuCategory],
             'gender' => ['nullable', Rule::in(ServiceGender::values())],
             'description' => ['nullable', 'string'],
             'price' => ['required', 'numeric', 'min:0', 'max:99999.99'],

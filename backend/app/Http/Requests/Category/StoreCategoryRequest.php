@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Category;
 
 use App\Enums\CategoryStatus;
+use App\Models\Service;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,16 +19,26 @@ class StoreCategoryRequest extends FormRequest
     /** See UpdateCategoryRequest's docblock — same empty-string-on-multipart reasoning. */
     protected function prepareForValidation(): void
     {
-        $this->merge(['slug' => $this->slug === '' ? null : $this->slug]);
+        $this->merge([
+            'slug' => $this->slug === '' ? null : $this->slug,
+            'display_order' => $this->display_order === '' ? null : $this->display_order,
+        ]);
     }
 
     /** @return array<string, mixed> */
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
+            // One category per name — services find theirs by it — and not
+            // the name deals live under, which isn't a menu category.
+            'name' => [
+                'required', 'string', 'max:255',
+                Rule::unique('categories', 'name')->whereNull('deleted_at'),
+                Rule::notIn([Service::DEALS_CATEGORY]),
+            ],
             'slug' => ['nullable', 'string', 'max:255', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('categories', 'slug')],
             'status' => ['required', Rule::in(CategoryStatus::values())],
+            'display_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'image' => ['nullable', 'image', 'max:5120'],
         ];
     }

@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Public;
 
+use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
 
-/** @mixin \App\Models\Category */
+/** @mixin Category */
 class PublicCategoryResource extends JsonResource
 {
     /** @return array<string, mixed> */
@@ -18,6 +19,7 @@ class PublicCategoryResource extends JsonResource
             'uuid' => $this->uuid,
             'name' => $this->name,
             'slug' => $this->slug,
+            'display_order' => $this->display_order,
             'image_path' => $this->image_path,
             'image_url' => $this->image_path ? Storage::disk('public')->url($this->image_path) : null,
         ];

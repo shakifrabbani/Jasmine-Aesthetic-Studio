@@ -125,7 +125,7 @@ class BranchIsolationTest extends TestCase
         $this->getJson('/api/v1/hero-slides')->assertStatus(403);
         // The salon menu is the Super Admin's (a branch only sets its own price / hides).
         $salonItem = Service::factory()->create();
-        $this->putJson("/api/v1/services/{$salonItem->uuid}", ['name' => 'X', 'category' => 'Y', 'price' => 1, 'status' => 'published'])->assertStatus(403);
+        $this->putJson("/api/v1/services/{$salonItem->uuid}", ['name' => 'X', 'category' => $salonItem->category, 'price' => 1, 'status' => 'published'])->assertStatus(403);
         $this->deleteJson("/api/v1/services/{$salonItem->uuid}")->assertStatus(403);
         $this->getJson('/api/v1/services/trashed')->assertStatus(403);
         $this->getJson('/api/v1/customers/export')->assertStatus(403);

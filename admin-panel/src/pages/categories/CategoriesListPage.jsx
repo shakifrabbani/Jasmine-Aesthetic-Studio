@@ -8,6 +8,9 @@ import { useToast } from '@/hooks/useToast'
 const PER_PAGE = 10
 const STATUS_VARIANT = { draft: 'default', published: 'success', archived: 'warning' }
 
+// A category still holding services is refused by the API with the reason under `category`.
+const deleteError = (error) => error?.response?.data?.errors?.category?.[0] ?? error?.response?.data?.message ?? 'Please try again.'
+
 export function CategoriesListPage() {
   const [page, setPage] = useState(1)
   const [searchInput, setSearchInput] = useState('')
@@ -51,7 +54,7 @@ export function CategoriesListPage() {
           setSelected([])
           setConfirmDelete(null)
         },
-        onError: () => toast.error('Delete failed', 'Please try again.'),
+        onError: (error) => toast.error('Delete failed', deleteError(error)),
       })
     } else {
       deleteCategory.mutate(target.uuid, {
@@ -59,7 +62,7 @@ export function CategoriesListPage() {
           toast.success('Category deleted', `"${target.name}" has been removed.`)
           setConfirmDelete(null)
         },
-        onError: () => toast.error('Delete failed', 'Please try again.'),
+        onError: (error) => toast.error('Delete failed', deleteError(error)),
       })
     }
   }
@@ -69,7 +72,7 @@ export function CategoriesListPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Categories</h1>
-          <p className="mt-1 text-sm text-gray-500">Organize your services into categories</p>
+          <p className="mt-1 text-sm text-gray-500">The menu's categories — the till's category tiles and the website follow this list, in this order. Only published ones are shown there.</p>
         </div>
         <Button leadingIcon={Plus} onClick={() => setFormTarget({ category: null })}>
           New Category
@@ -93,7 +96,7 @@ export function CategoriesListPage() {
           )}
 
           {query.isLoading ? (
-            <SkeletonTable rows={PER_PAGE} columns={4} />
+            <SkeletonTable rows={PER_PAGE} columns={6} />
           ) : categories.length === 0 ? (
             <EmptyState title="No categories found" description="Try a different search, or add a new category." />
           ) : (
@@ -109,7 +112,9 @@ export function CategoriesListPage() {
                       aria-label="Select all"
                     />
                   </Table.HeaderCell>
+                  <Table.HeaderCell className="w-16">Position</Table.HeaderCell>
                   <Table.HeaderCell>Category</Table.HeaderCell>
+                  <Table.HeaderCell>Services</Table.HeaderCell>
                   <Table.HeaderCell>Status</Table.HeaderCell>
                   <Table.HeaderCell className="text-right">Actions</Table.HeaderCell>
                 </Table.Row>
@@ -126,6 +131,7 @@ export function CategoriesListPage() {
                         aria-label={`Select ${category.name}`}
                       />
                     </Table.Cell>
+                    <Table.Cell className="tabular-nums text-gray-500">{category.display_order}</Table.Cell>
                     <Table.Cell>
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100">
@@ -141,6 +147,7 @@ export function CategoriesListPage() {
                         </div>
                       </div>
                     </Table.Cell>
+                    <Table.Cell className="tabular-nums text-gray-600">{category.services_count ?? '—'}</Table.Cell>
                     <Table.Cell>
                       <Badge variant={STATUS_VARIANT[category.status]}>{category.status}</Badge>
                     </Table.Cell>

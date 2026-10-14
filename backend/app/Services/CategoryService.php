@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Category;
+use App\Models\Service;
+use App\Models\Staff;
 use App\Models\User;
 use App\Repositories\Interfaces\CategoryRepositoryInterface;
 use App\Services\Interfaces\ActivityLogServiceInterface;
@@ -14,8 +16,16 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
+/**
+ * Categories are the one list every menu follows: each service is linked to
+ * one (services.category_id) and carries its name. So a rename here renames
+ * it on every service — and on the staff who specialise in it — and a
+ * category still holding services can't be deleted out from under them.
+ */
 final class CategoryService implements CategoryServiceInterface
 {
     private const string IMAGE_DIRECTORY = 'categories';
@@ -40,6 +50,7 @@ final class CategoryService implements CategoryServiceInterface
     public function create(array $data, ?UploadedFile $image, ?User $actor): Category
     {
         $data['slug'] = $this->resolveSlug($data['name'], $data['slug'] ?? null);
+        $data['display_order'] ??= Category::nextDisplayOrder();
 
         if ($image) {
             $data['image_path'] = $this->fileUpload->uploadImage($image, self::IMAGE_DIRECTORY);
@@ -60,13 +71,29 @@ final class CategoryService implements CategoryServiceInterface
         $data['slug'] = $data['slug']
             ?? ($data['name'] !== $existing->name ? $this->resolveSlug($data['name'], null, $uuid) : $existing->slug);
 
+        if (($data['display_order'] ?? null) === null) {
+            unset($data['display_order']);
+        }
+
         if ($image) {
             $this->fileUpload->delete($existing->image_path);
             $data['image_path'] = $this->fileUpload->uploadImage($image, self::IMAGE_DIRECTORY);
         }
 
-        $category = $this->repository->updateByUuid($uuid, Arr::except($data, ['image']));
+        $category = DB::transaction(function () use ($uuid, $data, $existing): Category {
+            $category = $this->repository->updateByUuid($uuid, Arr::except($data, ['image']));
 
+            if ($category->name !== $existing->name) {
+                Service::query()->withTrashed()->where('category_id', $category->id)->update(['category' => $category->name]);
+                // Every branch's staff, deleted ones included — not just the branch in context.
+                Staff::query()->withoutGlobalScopes()->where('specialization', $existing->name)->update(['specialization' => $category->name]);
+            }
+
+            return $category;
+        });
+
+        // Its name and status decide what the menus show under it.
+        PublicContentService::forgetServicesCache();
         $this->activityLog->log($actor, 'category.updated', "Category \"{$category->name}\" was updated", $category);
 
         return $category;
@@ -75,6 +102,7 @@ final class CategoryService implements CategoryServiceInterface
     public function delete(string $uuid, ?User $actor): void
     {
         $category = $this->find($uuid);
+        $this->assertNotInUse([$category->id]);
 
         $this->repository->deleteByUuid($uuid);
 
@@ -83,11 +111,35 @@ final class CategoryService implements CategoryServiceInterface
 
     public function bulkDelete(array $uuids, ?User $actor): int
     {
+        $this->assertNotInUse(Category::query()->whereIn('uuid', $uuids)->pluck('id')->all());
+
         $count = $this->repository->bulkDeleteByUuids($uuids);
 
         $this->activityLog->log($actor, 'category.bulk_deleted', "{$count} categorie(s) deleted in bulk");
 
         return $count;
+    }
+
+    /**
+     * Deleting a category its services still sit under would drop them off
+     * every menu with no category to show them in — the admin moves or
+     * deletes them first.
+     *
+     * @param  int[]  $ids
+     */
+    private function assertNotInUse(array $ids): void
+    {
+        $inUse = Category::query()->whereIn('id', $ids)->whereHas('services')->withCount('services')->orderBy('name')->get();
+
+        if ($inUse->isEmpty()) {
+            return;
+        }
+
+        $list = $inUse->map(fn (Category $category): string => "\"{$category->name}\" ({$category->services_count} service".($category->services_count === 1 ? '' : 's').')')->implode(', ');
+
+        throw ValidationException::withMessages([
+            'category' => "Move or delete the services in {$list} first — a category can't be deleted while services are in it.",
+        ]);
     }
 
     private function resolveSlug(string $name, ?string $provided, ?string $exceptUuid = null): string

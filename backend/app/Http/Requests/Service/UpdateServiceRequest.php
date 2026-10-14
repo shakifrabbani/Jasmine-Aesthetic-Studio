@@ -6,6 +6,7 @@ namespace App\Http\Requests\Service;
 
 use App\Enums\ServiceGender;
 use App\Enums\ServiceStatus;
+use App\Rules\MenuCategory;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -45,7 +46,7 @@ class UpdateServiceRequest extends FormRequest
                 'nullable', 'string', 'max:255', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/',
                 Rule::unique('services', 'slug')->ignore($this->route('service'), 'uuid'),
             ],
-            'category' => ['required', 'string', 'max:255'],
+            'category' => ['required', 'string', 'max:255', new MenuCategory],
             'gender' => ['nullable', Rule::in(ServiceGender::values())],
             'description' => ['nullable', 'string'],
             'price' => ['required', 'numeric', 'min:0', 'max:99999.99'],

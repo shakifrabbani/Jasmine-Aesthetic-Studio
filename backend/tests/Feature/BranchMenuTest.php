@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Booking;
 use App\Models\Branch;
+use App\Models\Category;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\StaffWorkingHour;
@@ -30,6 +31,8 @@ class BranchMenuTest extends TestCase
     {
         parent::setUp();
         $this->city = Branch::factory()->create(['code' => 'CITY', 'name' => 'City Branch']);
+        // Services are added under one of the admin's categories.
+        Category::query()->create(['name' => 'Nail Art', 'slug' => 'nail-art', 'status' => 'published']);
     }
 
     private function salonItem(array $attributes = []): Service

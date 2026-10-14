@@ -25,12 +25,13 @@ const categorySchema = z.object({
     .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Use lowercase letters, numbers, and hyphens only')
     .or(z.literal('')),
   status: z.enum(['draft', 'published', 'archived']),
+  display_order: z.string().refine((v) => v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0), 'Whole number, 0 or more'),
 })
 
-const emptyValues = { name: '', slug: '', status: 'draft' }
+const emptyValues = { name: '', slug: '', status: 'draft', display_order: '' }
 
 function valuesFromCategory(category) {
-  return { name: category.name, slug: category.slug ?? '', status: category.status }
+  return { name: category.name, slug: category.slug ?? '', status: category.status, display_order: String(category.display_order ?? '') }
 }
 
 export function CategoryFormDrawer({ isOpen, onClose, category }) {
@@ -132,6 +133,7 @@ export function CategoryFormDrawer({ isOpen, onClose, category }) {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
         <div>
           <label className="mb-1 block text-sm font-medium text-gray-700">Image</label>
+          <p className="mb-2 text-xs text-gray-500">The picture on this category's tile at the till. A square picture shows whole.</p>
           <div className="flex items-center gap-4">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-gray-300 bg-gray-50">
               {imagePreview ? (
@@ -170,7 +172,21 @@ export function CategoryFormDrawer({ isOpen, onClose, category }) {
           {...register('slug', { onChange: () => setSlugTouched(true) })}
         />
 
-        <Select label="Status" options={STATUS_OPTIONS} {...register('status')} />
+        <Input
+          label="Menu position"
+          type="number"
+          min="0"
+          error={errors.display_order?.message}
+          helperText={isEditing ? 'Lower shows first, on the till and the website.' : 'Lower shows first. Leave blank to add it at the end.'}
+          {...register('display_order')}
+        />
+
+        <Select
+          label="Status"
+          options={STATUS_OPTIONS}
+          helperText="Only published categories, and their services, are on the till and the website. Renaming one renames it on its services too."
+          {...register('status')}
+        />
       </form>
     </Drawer>
   )

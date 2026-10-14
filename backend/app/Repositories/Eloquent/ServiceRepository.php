@@ -27,7 +27,7 @@ class ServiceRepository extends BaseRepository implements ServiceRepositoryInter
      * category (i.e. the Deals tab's own `filter[category]=Deals &
      * Packages` request still works normally).
      */
-    private const string DEALS_CATEGORY = 'Deals & Packages';
+    private const string DEALS_CATEGORY = Service::DEALS_CATEGORY;
 
     public function __construct(Service $model)
     {

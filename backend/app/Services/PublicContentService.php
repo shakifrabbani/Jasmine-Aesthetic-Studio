@@ -154,6 +154,7 @@ final class PublicContentService implements PublicContentServiceInterface
 
         return Cache::remember($key, now()->addMinutes(10), fn () => $this->menuQuery($branchUuid)
             ->where('status', ServiceStatus::Published)
+            ->inPublishedCategory()
             ->when($category, fn ($query) => $query->where('category', $category))
             ->when($gender, fn ($query) => $query->where('gender', $gender))
             ->when($featuredOnly, fn ($query) => $query->where('is_featured', true))
@@ -168,7 +169,7 @@ final class PublicContentService implements PublicContentServiceInterface
 
     public function categories(): Collection
     {
-        return Category::query()->where('status', CategoryStatus::Published)->orderBy('name')->get();
+        return Category::query()->where('status', CategoryStatus::Published)->orderBy('display_order')->orderBy('name')->get();
     }
 
     public function staff(bool $featuredOnly, ?array $serviceUuids = null, ?string $branchUuid = null): Collection
