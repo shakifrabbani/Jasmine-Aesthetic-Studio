@@ -7,6 +7,7 @@ import { Container, Skeleton, EmptyState } from '@/components/ui'
 import { Seo } from '@/components/seo'
 import { usePublicServices, useWebsiteSettings } from '@/hooks/usePublicContent'
 import { groupServicesByCategory } from '@/utils/groupServicesByCategory'
+import { excludeMaleServices } from '@/utils/excludeMaleServices'
 import heroImg from '@/assets/images/nails/gel.webp'
 
 const DEALS_CATEGORY = 'Deals & Packages'
@@ -16,12 +17,15 @@ export default function Services() {
   const [searchParams] = useSearchParams()
   const [query, setQuery] = useState(() => searchParams.get('q') ?? '')
 
-  const { data: services, isLoading } = usePublicServices({ gender: 'female' })
+  // Not `gender: 'female'` — that is a server-side match, so it hid every
+  // service with no gender set (the salon's whole imported menu). Male-tagged
+  // leftovers are dropped here, the same as in the booking form and the till.
+  const { data: services, isLoading } = usePublicServices()
   const { data: settings } = useWebsiteSettings()
   const categories = useMemo(
     () =>
       groupServicesByCategory(
-        (services ?? []).filter((s) => s.category !== DEALS_CATEGORY),
+        excludeMaleServices(services).filter((s) => s.category !== DEALS_CATEGORY),
         settings?.currency,
       ),
     [services, settings?.currency],
