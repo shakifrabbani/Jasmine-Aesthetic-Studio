@@ -1,22 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Clock, WifiOff } from 'lucide-react'
+import { Clock } from 'lucide-react'
+import { SyncStatus } from './SyncStatus'
 
-/** Page title on the left; live clock and connection state on the right. */
+/** Page title on the left; live clock and connection / sync state on the right. */
 export function TopBar({ title, subtitle, actions }) {
   const [now, setNow] = useState(() => new Date())
-  const [online, setOnline] = useState(() => navigator.onLine)
 
   useEffect(() => {
     const tick = setInterval(() => setNow(new Date()), 15000)
-    const up = () => setOnline(true)
-    const down = () => setOnline(false)
-    window.addEventListener('online', up)
-    window.addEventListener('offline', down)
-    return () => {
-      clearInterval(tick)
-      window.removeEventListener('online', up)
-      window.removeEventListener('offline', down)
-    }
+    return () => clearInterval(tick)
   }, [])
 
   return (
@@ -27,11 +19,7 @@ export function TopBar({ title, subtitle, actions }) {
       </div>
       <div className="flex shrink-0 items-center gap-3">
         {actions}
-        {!online && (
-          <span className="flex items-center gap-1.5 rounded-full bg-error-tint px-3 py-1.5 text-xs font-semibold text-error">
-            <WifiOff size={14} /> Offline
-          </span>
-        )}
+        <SyncStatus />
         <span className="flex items-center gap-2 rounded-full bg-neutral-100 px-3.5 py-1.5 text-sm font-medium text-neutral-600">
           <Clock size={15} />
           {now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} ·{' '}

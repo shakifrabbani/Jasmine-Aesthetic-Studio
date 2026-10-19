@@ -7,14 +7,17 @@ namespace App\Services;
 use App\Enums\BookingStatus;
 use App\Enums\InvoicePaymentStatus;
 use App\Enums\InvoiceSource;
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentTransactionStatus;
 use App\Models\Booking;
 use App\Models\Branch;
+use App\Models\CashSession;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Payment;
+use App\Models\Staff;
 use App\Models\User;
 use App\Notifications\InvoiceNotification;
 use App\Repositories\Interfaces\BookingRepositoryInterface;
@@ -23,8 +26,11 @@ use App\Repositories\Interfaces\InvoiceRepositoryInterface;
 use App\Repositories\Interfaces\PaymentRepositoryInterface;
 use App\Repositories\Interfaces\ServiceRepositoryInterface;
 use App\Services\Interfaces\ActivityLogServiceInterface;
+use App\Services\Interfaces\CashRegisterServiceInterface;
+use App\Services\Interfaces\CouponServiceInterface;
 use App\Services\Interfaces\InvoiceServiceInterface;
 use App\Support\BranchContext;
+use App\Support\DatabaseConflicts;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -55,6 +61,8 @@ final class InvoiceService implements InvoiceServiceInterface
         private readonly ServiceRepositoryInterface $serviceRepository,
         private readonly ActivityLogServiceInterface $activityLog,
         private readonly BranchContext $branchContext,
+        private readonly CouponServiceInterface $coupons,
+        private readonly CashRegisterServiceInterface $cashRegister,
     ) {}
 
     public function list(int $perPage = 15): LengthAwarePaginator
@@ -82,7 +90,11 @@ final class InvoiceService implements InvoiceServiceInterface
         // An invoice for a booking always belongs to that booking's branch.
         $branch = $this->branchContext->resolveForWrite($data['branch_uuid'] ?? null, $booking?->branch_id);
 
-        $invoice = DB::transaction(function () use ($data, $items, $customer, $booking, $branch, $actor): Invoice {
+        $servedBy = $this->servedBy($data, $booking);
+
+        // The branch's next number is taken under a lock another bill may be
+        // holding: on a collision the whole bill is raised again.
+        $invoice = DatabaseConflicts::retry(fn (): Invoice => DB::transaction(function () use ($data, $items, $customer, $booking, $branch, $actor, $servedBy): Invoice {
             $invoiceNumber = $this->nextInvoiceNumber($branch);
             $totals = $this->computeTotals($items, $data);
 
@@ -92,6 +104,10 @@ final class InvoiceService implements InvoiceServiceInterface
                 'invoice_number' => $invoiceNumber,
                 'customer_id' => $customer->id,
                 'booking_id' => $booking?->id,
+                ...$servedBy,
+                // The coupon — set by the till's checkout.
+                'coupon_id' => $data['coupon_id'] ?? null,
+                'coupon_code' => $data['coupon_code'] ?? null,
                 'source' => $data['source'] ?? InvoiceSource::Admin->value,
                 // Only named when the till sent one, so bills raised without a
                 // key never depend on that column.
@@ -106,12 +122,16 @@ final class InvoiceService implements InvoiceServiceInterface
                 'payment_status' => InvoicePaymentStatus::Unpaid->value,
                 'notes' => $data['notes'] ?? null,
                 'created_by' => $actor?->id,
+                // The till: its counter session, and an offline sale's flags.
+                'cash_session_id' => $data['cash_session_id'] ?? null,
+                'offline_recorded_at' => $data['offline_recorded_at'] ?? null,
+                'review_reason' => $data['review_reason'] ?? null,
             ]);
 
             $this->saveItems($invoice, $totals['items']);
 
             return $invoice;
-        });
+        }));
 
         $this->activityLog->log($actor, 'invoice.created', "Invoice {$invoice->invoice_number} created for \"{$customer->name}\"", $invoice);
 
@@ -130,8 +150,14 @@ final class InvoiceService implements InvoiceServiceInterface
 
         $items = $this->resolveItemServices($items);
 
+        // A line keeps the menu price it was sold at (the admin form doesn't
+        // send it): matched by the service it was rung up from.
+        $listPrices = $existing->items->whereNotNull('list_price')->pluck('list_price', 'service_id');
+        $items = array_map(fn (array $item) => $item + ['list_price' => $listPrices->get($item['service_id'] ?? '')], $items);
+
         $invoice = DB::transaction(function () use ($existing, $data, $items): Invoice {
-            $totals = $this->computeTotals($items, $data);
+            // The bill keeps the discount it was issued with (its coupon's).
+            $totals = $this->computeTotals($items, [...$data, 'discount_amount' => (float) $existing->discount_amount]);
 
             // Money already taken can't exceed what the bill is for: that
             // would leave a "paid" bill with a negative balance and cash in
@@ -196,9 +222,9 @@ final class InvoiceService implements InvoiceServiceInterface
         return $invoice;
     }
 
-    public function void(string $uuid, string $reason, ?User $actor): Invoice
+    public function void(string $uuid, string $reason, ?User $actor, ?CashSession $drawer = null): Invoice
     {
-        $invoice = DB::transaction(function () use ($uuid, $reason, $actor): Invoice {
+        $invoice = DatabaseConflicts::retry(fn (): Invoice => DB::transaction(function () use ($uuid, $reason, $actor, $drawer): Invoice {
             // find() goes through the branch scope: a branch can only ever
             // void its own bills (anything else is a 404).
             $found = $this->find($uuid);
@@ -210,10 +236,14 @@ final class InvoiceService implements InvoiceServiceInterface
                 throw ValidationException::withMessages(['invoice' => ["Invoice {$invoice->invoice_number} is already void."]]);
             }
 
-            Payment::query()
-                ->where('invoice_id', $invoice->getKey())
-                ->where('status', PaymentTransactionStatus::Completed->value)
-                ->update(['status' => PaymentTransactionStatus::Refunded->value]);
+            // Refunded now; cash goes out of the drawer the admin named (if
+            // any) — card/bank/online money goes back where it came from.
+            $drawer = $drawer ? $this->cashRegister->admit($drawer, null) : null;
+            $completed = Payment::query()->where('invoice_id', $invoice->getKey())->where('status', PaymentTransactionStatus::Completed->value);
+            (clone $completed)->where('method', PaymentMethod::Cash->value)->update([
+                'status' => PaymentTransactionStatus::Refunded->value, 'refunded_at' => now(), 'refund_cash_session_id' => $drawer?->getKey(),
+            ]);
+            $completed->update(['status' => PaymentTransactionStatus::Refunded->value, 'refunded_at' => now()]);
 
             $this->syncBookingPayments($invoice, InvoicePaymentStatus::Cancelled, null);
 
@@ -224,6 +254,11 @@ final class InvoiceService implements InvoiceServiceInterface
                 ->where('status', BookingStatus::Completed->value)
                 ->update(['status' => BookingStatus::Cancelled->value]);
 
+            // The sale never stands, so neither does its coupon use — a
+            // one-time coupon can be used again (the redemption stays on
+            // record as reversed).
+            $this->coupons->releaseForInvoice($invoice);
+
             $invoice->update([
                 'payment_status' => InvoicePaymentStatus::Cancelled->value,
                 'paid_amount' => 0,
@@ -233,7 +268,7 @@ final class InvoiceService implements InvoiceServiceInterface
             ]);
 
             return $invoice;
-        });
+        }));
 
         $this->activityLog->log($actor, 'invoice.voided', "Invoice {$invoice->invoice_number} was voided: {$reason}", $invoice);
 
@@ -362,6 +397,7 @@ final class InvoiceService implements InvoiceServiceInterface
                 'service_id' => $item['service_id'] ?? null,
                 'quantity' => $quantity,
                 'unit_price' => $unitPrice,
+                'list_price' => isset($item['list_price']) ? round((float) $item['list_price'], 2) : null,
                 'amount' => $amount,
             ];
         }
@@ -403,6 +439,30 @@ final class InvoiceService implements InvoiceServiceInterface
         $next = $this->repository->maxSequenceForPrefix($prefix) + 1;
 
         return sprintf('%s%05d', $prefix, $next);
+    }
+
+    /**
+     * Who served the client, as the bill will always print it. The till's
+     * checkout says so itself; a bill raised any other way for an
+     * appointment (Complete in the admin panel, the admin invoice form)
+     * names the staff member the appointment is assigned to, so every
+     * appointment bill carries the same snapshot however it was raised.
+     *
+     * @return array{staff_id: ?int, staff_name: ?string}
+     */
+    private function servedBy(array $data, ?Booking $booking): array
+    {
+        if (isset($data['staff_id'])) {
+            return ['staff_id' => $data['staff_id'], 'staff_name' => $data['staff_name'] ?? null];
+        }
+
+        // Unscoped and with trashed: a Super Admin on "All branches", or a
+        // stylist who has since left, is still named.
+        $staff = $booking?->staff_id
+            ? Staff::withoutGlobalScopes()->withTrashed()->find($booking->staff_id)
+            : null;
+
+        return ['staff_id' => $staff?->getKey(), 'staff_name' => $staff?->name];
     }
 
     private function resolveBooking(?string $bookingUuid): ?Booking

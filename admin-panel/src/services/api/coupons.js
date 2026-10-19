@@ -34,6 +34,12 @@ export const couponsApi = {
     return data.data
   },
 
+  // Every use of a coupon (each is a bill) — newest first.
+  redemptions: async (uuid, params = {}) => {
+    const { data } = await apiClient.get(ENDPOINTS.COUPONS.redemptions(uuid), { params })
+    return data
+  },
+
   validateCode: async (payload) => {
     const { data } = await apiClient.post(ENDPOINTS.COUPONS.VALIDATE, payload)
     return data.data

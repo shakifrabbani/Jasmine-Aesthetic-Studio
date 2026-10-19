@@ -56,9 +56,15 @@ final class CategoryService implements CategoryServiceInterface
             $data['image_path'] = $this->fileUpload->uploadImage($image, self::IMAGE_DIRECTORY);
         }
 
-        /** @var Category $category */
-        $category = $this->repository->create(Arr::except($data, ['image']));
+        $category = DB::transaction(function () use ($data): Category {
+            /** @var Category $category */
+            $category = $this->repository->create(Arr::except($data, ['image']));
+            $this->keepOnlyPriceEditable($category, $data);
 
+            return $category;
+        });
+
+        PublicContentService::forgetServicesCache();
         $this->activityLog->log($actor, 'category.created', "New category \"{$category->name}\" added", $category);
 
         return $category;
@@ -82,6 +88,7 @@ final class CategoryService implements CategoryServiceInterface
 
         $category = DB::transaction(function () use ($uuid, $data, $existing): Category {
             $category = $this->repository->updateByUuid($uuid, Arr::except($data, ['image']));
+            $this->keepOnlyPriceEditable($category, $data);
 
             if ($category->name !== $existing->name) {
                 Service::query()->withTrashed()->where('category_id', $category->id)->update(['category' => $category->name]);
@@ -158,5 +165,16 @@ final class CategoryService implements CategoryServiceInterface
         }
 
         return $slug;
+    }
+
+    /**
+     * Only one category is ever open-priced at the till: opening this one
+     * closes whichever had it before (the admin form says so up front).
+     */
+    private function keepOnlyPriceEditable(Category $category, array $data): void
+    {
+        if (filter_var($data['pos_price_editable'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            Category::query()->whereKeyNot($category->getKey())->where('pos_price_editable', true)->update(['pos_price_editable' => false]);
+        }
     }
 }

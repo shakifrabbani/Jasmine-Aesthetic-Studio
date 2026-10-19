@@ -142,7 +142,14 @@ export function CategoriesListPage() {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <div className="font-medium text-gray-900">{category.name}</div>
+                          <div className="font-medium text-gray-900">
+                            {category.name}
+                            {category.pos_price_editable && (
+                              <Badge variant="warning" className="ml-2" title="The till may set this category's prices on a bill">
+                                price set at till
+                              </Badge>
+                            )}
+                          </div>
                           <div className="truncate text-xs text-gray-400">/{category.slug}</div>
                         </div>
                       </div>

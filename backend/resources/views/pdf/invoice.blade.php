@@ -4,25 +4,32 @@
     <meta charset="utf-8">
     <title>Invoice {{ $invoice->invoice_number }}</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1f2937; }
+        /* A bill prints in solid black on white — no greys, tints or brand
+           pink, which a black-and-white printer turns into faint grey. */
+        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #000; background: #fff; }
         .header { display: flex; justify-content: space-between; margin-bottom: 24px; }
-        h1 { font-size: 20px; color: #e6007e; margin: 0 0 4px; }
+        h1 { font-size: 20px; color: #000; margin: 0 0 4px; }
         .logo { width: 78px; height: 78px; margin-bottom: 6px; }
-        .muted { color: #6b7280; }
+        .muted { color: #000; }
         table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-        th, td { padding: 8px; text-align: left; border-bottom: 1px solid #e5e7eb; }
-        th { background: #f9fafb; font-size: 11px; text-transform: uppercase; color: #6b7280; }
+        th, td { padding: 8px; text-align: left; border-bottom: 1px solid #000; color: #000; }
+        th { font-size: 11px; text-transform: uppercase; border-bottom: 2px solid #000; }
         .text-right { text-align: right; }
         .totals { width: 260px; margin-left: auto; margin-top: 16px; }
         .totals td { border: none; padding: 4px 8px; }
-        .totals .grand { font-size: 14px; font-weight: bold; border-top: 2px solid #1f2937; }
-        .badge { display: inline-block; padding: 2px 10px; border-radius: 10px; background: #f3f4f6; font-size: 11px; }
+        .totals .grand { font-size: 14px; font-weight: bold; border-top: 2px solid #000; }
+        .badge { display: inline-block; padding: 2px 10px; border: 1px solid #000; border-radius: 10px; font-size: 11px; }
+        tr { page-break-inside: avoid; }
+        .powered-by { margin-top: 32px; padding-top: 10px; border-top: 1px solid #000; text-align: center; page-break-inside: avoid; }
+        .powered-by p { margin: 0; font-size: 12px; }
+        .powered-by strong { font-size: 14px; letter-spacing: 0.5px; }
+        .powered-by .phone { margin-top: 2px; font-size: 11px; }
     </style>
 </head>
 <body>
     <div class="header">
         <div>
-            @php($logo = \App\Support\Brand::logoDataUri())
+            @php($logo = \App\Support\Brand::logoDataUri(mono: true))
             @if($logo)
                 <img src="{{ $logo }}" alt="" class="logo">
             @endif
@@ -46,6 +53,9 @@
         {{ $invoice->customer->phone }}<br>
         @if($invoice->customer->email) {{ $invoice->customer->email }} @endif
     </p>
+    @if($invoice->staff_name)
+        <p><strong>Served by:</strong> {{ $invoice->staff_name }}</p>
+    @endif
 
     <table>
         <thead>
@@ -71,7 +81,7 @@
     <table class="totals">
         @php($currency = \App\Support\Money::currency())
         <tr><td>Subtotal</td><td class="text-right">{{ $currency }} {{ number_format((float) $invoice->subtotal, 2) }}</td></tr>
-        <tr><td>Discount</td><td class="text-right">-{{ $currency }} {{ number_format((float) $invoice->discount_amount, 2) }}</td></tr>
+        <tr><td>{{ $invoice->coupon_code ? "Coupon {$invoice->coupon_code}" : 'Discount' }}</td><td class="text-right">-{{ $currency }} {{ number_format((float) $invoice->discount_amount, 2) }}</td></tr>
         <tr><td>Tax</td><td class="text-right">{{ $currency }} {{ number_format((float) $invoice->tax_amount, 2) }}</td></tr>
         <tr class="grand"><td>Total</td><td class="text-right">{{ $currency }} {{ number_format((float) $invoice->total, 2) }}</td></tr>
         <tr><td>Paid</td><td class="text-right">{{ $currency }} {{ number_format((float) $invoice->paid_amount, 2) }}</td></tr>
@@ -81,5 +91,11 @@
     @if($invoice->notes)
         <p style="margin-top: 24px;"><strong>Notes:</strong><br>{{ $invoice->notes }}</p>
     @endif
+
+    {{-- The software credit every bill ends with (same as the till's receipt). --}}
+    <div class="powered-by">
+        <p>Powered by <strong>ROBONEX</strong></p>
+        <p class="phone">Phone: 03014965717</p>
+    </div>
 </body>
 </html>

@@ -94,6 +94,16 @@ class Service extends Model
         return $this->category === self::DEALS_CATEGORY;
     }
 
+    /**
+     * Whether the till may charge a price of its own for this item: only
+     * items in the category the Super Admin opened for it (Categories →
+     * "Price set at the till"). A deal never — it has no category.
+     */
+    public function isPosPriceEditable(): bool
+    {
+        return ! $this->isDeal() && (bool) $this->menuCategory?->pos_price_editable;
+    }
+
     /** What a menu shows: services whose category is published, plus deals (which have none). */
     public function scopeInPublishedCategory(Builder $query): Builder
     {

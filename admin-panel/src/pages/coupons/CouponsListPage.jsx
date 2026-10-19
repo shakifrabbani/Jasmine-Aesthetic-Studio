@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, Pencil, Trash2, RotateCcw, FlaskConical, CheckCircle2, XCircle } from 'lucide-react'
+import { Plus, Pencil, Trash2, RotateCcw, FlaskConical, CheckCircle2, XCircle, History } from 'lucide-react'
 import { Button, Card, Table, Badge, Select, SearchBar, Pagination, SkeletonTable, EmptyState, Modal, Input } from '@/components/ui'
 import { CouponFormDrawer } from '@/components/coupons/CouponFormDrawer'
+import { CouponRedemptionsDrawer } from '@/components/coupons/CouponRedemptionsDrawer'
 import { useCouponsList, useTrashedCoupons, useDeleteCoupon, useRestoreCoupon, useValidateCoupon } from '@/hooks/useCoupons'
+import { useRole } from '@/hooks/useRole'
 import { useToast } from '@/hooks/useToast'
-import { formatCurrencyPrecise, formatDate } from '@/utils/format'
+import { formatCurrencyPrecise, formatDateTime } from '@/utils/format'
 
 const PER_PAGE = 10
 
@@ -76,6 +78,7 @@ export function CouponsListPage() {
   const [formTarget, setFormTarget] = useState(null)
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [testModalOpen, setTestModalOpen] = useState(false)
+  const [historyFor, setHistoryFor] = useState(null)
 
   const toast = useToast()
 
@@ -106,6 +109,7 @@ export function CouponsListPage() {
   const coupons = query.data?.data ?? []
   const meta = query.data?.meta
   const isTrashed = view === 'trashed'
+  const { isSuperAdmin } = useRole()
 
   const runDelete = () => {
     deleteCoupon.mutate(confirmDelete.uuid, {
@@ -129,7 +133,11 @@ export function CouponsListPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Coupons</h1>
-          <p className="mt-1 text-sm text-gray-500">Manage discount codes and redemption rules</p>
+          <p className="mt-1 text-sm text-gray-500">
+            {isSuperAdmin
+              ? 'Discount codes — the only way a bill is discounted. Branch admins can add their own branch’s.'
+              : 'Your branch’s discount codes — the only way a bill is discounted. The salon’s coupons are shown too; only the owner can change those.'}
+          </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" leadingIcon={FlaskConical} onClick={() => setTestModalOpen(true)}>
@@ -194,19 +202,37 @@ export function CouponsListPage() {
                     <Table.Cell>
                       <span className="font-mono font-medium text-gray-900">{coupon.code}</span>
                       {coupon.is_expired && <Badge variant="danger" className="ml-2">expired</Badge>}
+                      {coupon.name && <p className="text-xs text-gray-500">{coupon.name}</p>}
+                      {coupon.owner_branch ? (
+                        <p className="text-xs text-gray-500">{isSuperAdmin ? `${coupon.owner_branch.name}’s own coupon` : 'Your branch’s coupon'}</p>
+                      ) : coupon.branches?.length > 0 ? (
+                        <p className="text-xs text-gray-500">Salon coupon · only at {coupon.branches.map((b) => b.name).join(', ')}</p>
+                      ) : (
+                        !isSuperAdmin && <p className="text-xs text-gray-500">Salon coupon · every branch</p>
+                      )}
                     </Table.Cell>
                     <Table.Cell>{discountLabel(coupon)}</Table.Cell>
-                    <Table.Cell>{coupon.expires_at ? formatDate(coupon.expires_at) : 'Never'}</Table.Cell>
+                    <Table.Cell>{coupon.expires_at ? formatDateTime(coupon.expires_at) : 'Never'}</Table.Cell>
                     <Table.Cell>
                       {coupon.usage_count}
                       {coupon.usage_limit ? ` / ${coupon.usage_limit}` : ''}
+                      {coupon.usage_limit === 1 && <span className="ml-1 text-xs text-gray-500">(one-time)</span>}
                     </Table.Cell>
                     <Table.Cell>
                       <Badge variant={STATUS_VARIANT[coupon.status]}>{coupon.status}</Badge>
                     </Table.Cell>
                     <Table.Cell>
                       <div className="flex justify-end gap-1">
-                        {isTrashed ? (
+                        <button
+                          type="button"
+                          onClick={() => setHistoryFor(coupon)}
+                          className="rounded-md p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+                          aria-label={`Uses of ${coupon.code}`}
+                          title="Uses"
+                        >
+                          <History size={16} />
+                        </button>
+                        {!coupon.can_manage ? null : isTrashed ? (
                           <Button size="sm" variant="ghost" leadingIcon={RotateCcw} onClick={() => handleRestore(coupon)} isLoading={restoreCoupon.isPending}>
                             Restore
                           </Button>
@@ -246,6 +272,7 @@ export function CouponsListPage() {
 
       <CouponFormDrawer isOpen={Boolean(formTarget)} onClose={() => setFormTarget(null)} coupon={formTarget?.coupon} />
       <TestCouponModal isOpen={testModalOpen} onClose={() => setTestModalOpen(false)} />
+      <CouponRedemptionsDrawer coupon={historyFor} onClose={() => setHistoryFor(null)} />
 
       <Modal
         isOpen={Boolean(confirmDelete)}

@@ -49,8 +49,8 @@ class FreshStartCommandTest extends TestCase
 
         // Tryout activity in both branches.
         foreach ([$this->defaultBranch, $this->city] as $branch) {
-            $this->ringUp($branch);
             $staff = Staff::factory()->create(['branch_id' => $branch->id]);
+            $this->ringUp($branch, $staff);
             StaffWorkingHour::create(['staff_id' => $staff->id, 'day_of_week' => 1, 'start_time' => '11:00:00', 'end_time' => '23:00:00', 'is_available' => true]);
             Expense::factory()->create(['branch_id' => $branch->id]);
             User::factory()->branchAdmin($branch)->create()->createToken('admin-panel-session');
@@ -173,13 +173,13 @@ class FreshStartCommandTest extends TestCase
     }
 
     /** A sale through the real POS checkout, so invoices, items and payments exist. */
-    private function ringUp(Branch $branch): void
+    private function ringUp(Branch $branch, Staff $staff): void
     {
         $till = User::factory()->posUser($branch)->create();
         $till->createToken('pos-device');
         Sanctum::actingAs($till, ['*']);
         $service = Service::factory()->create(['price' => 2000, 'discount_price' => null]);
 
-        $this->postJson('/api/v1/pos/checkout', ['service_uuids' => [$service->uuid], 'payment_method' => 'cash'])->assertStatus(201);
+        $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$service->uuid], 'staff_uuid' => $staff->uuid, 'payment_method' => 'cash'], $branch))->assertStatus(201);
     }
 }

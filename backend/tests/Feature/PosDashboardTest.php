@@ -156,7 +156,7 @@ class PosDashboardTest extends TestCase
         Sanctum::actingAs($till, ['*']);
 
         return array_map(
-            fn (array $bill) => $this->postJson('/api/v1/pos/checkout', $bill)->assertStatus(201)->json('data.invoice.uuid'),
+            fn (array $bill) => $this->postJson('/api/v1/pos/checkout', $this->posSale($bill))->assertStatus(201)->json('data.invoice.uuid'),
             $bills,
         );
     }

@@ -11,8 +11,16 @@ interface CustomerRepositoryInterface extends BaseRepositoryInterface
 {
     public function findByUuid(string $uuid): ?Customer;
 
-    /** First match by phone — the guest-booking flow's find-or-create key (phone is the one field always collected, email isn't). */
+    /** The client with this phone number, however it's formatted (App\Support\Phone) — phone is the one field always collected, email isn't. */
     public function findByPhone(string $phone): ?Customer;
+
+    /**
+     * The client with this number, or a new one created for it — safe when
+     * two tills/bookings do this at once (the unique phone key decides, and
+     * the loser reads the winner's row). An existing client's details are
+     * never overwritten from here.
+     */
+    public function findOrCreateByPhone(string $name, string $phone, ?string $email = null): Customer;
 
     public function updateByUuid(string $uuid, array $attributes): Customer;
 

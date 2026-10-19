@@ -74,7 +74,7 @@ class ClearTestDataCommandTest extends TestCase
         Sanctum::actingAs(User::factory()->posUser($this->defaultBranch)->create(), ['*']);
         $service = Service::factory()->create(['price' => 2000, 'discount_price' => null]);
 
-        return $this->postJson('/api/v1/pos/checkout', ['name' => 'Test Client', 'phone' => '03001234567', 'service_uuids' => [$service->uuid]])
+        return $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$service->uuid]]))
             ->assertStatus(201)
             ->json('data.invoice.invoice_number');
     }

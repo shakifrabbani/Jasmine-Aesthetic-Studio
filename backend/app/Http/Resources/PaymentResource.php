@@ -21,7 +21,9 @@ class PaymentResource extends JsonResource
             'method_label' => $this->method->label(),
             'reference' => $this->reference,
             'paid_at' => $this->paid_at,
+            'received_at' => $this->received_at,
             'status' => $this->status->value,
+            'refunded_at' => $this->refunded_at,
             'notes' => $this->notes,
             'branch' => $this->whenLoaded('branch', fn () => $this->branch ? new BranchSummaryResource($this->branch) : null),
             'invoice' => $this->whenLoaded('invoice', fn () => $this->invoice ? [

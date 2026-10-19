@@ -10,6 +10,7 @@ use App\Http\Requests\Finance\UpdateInvoiceRequest;
 use App\Http\Requests\Finance\VoidInvoiceRequest;
 use App\Http\Resources\InvoiceResource;
 use App\Models\Invoice;
+use App\Services\Interfaces\CashRegisterServiceInterface;
 use App\Services\Interfaces\ExportServiceInterface;
 use App\Services\Interfaces\InvoicePdfServiceInterface;
 use App\Services\Interfaces\InvoiceServiceInterface;
@@ -85,7 +86,8 @@ class InvoiceController extends Controller
     public function void(VoidInvoiceRequest $request, string $invoice): JsonResponse
     {
         $this->authorize('update', $this->invoices->find($invoice));
-        $voided = $this->invoices->void($invoice, $request->validated('reason'), $request->user());
+        $drawer = $request->filled('cash_session_uuid') ? app(CashRegisterServiceInterface::class)->find($request->validated('cash_session_uuid')) : null;
+        $voided = $this->invoices->void($invoice, $request->validated('reason'), $request->user(), $drawer);
 
         return $this->success(new InvoiceResource($voided), "Invoice {$voided->invoice_number} voided — its payments were refunded.");
     }

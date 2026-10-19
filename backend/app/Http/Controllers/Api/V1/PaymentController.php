@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Finance\StorePaymentRequest;
 use App\Http\Resources\PaymentResource;
 use App\Models\Payment;
+use App\Services\Interfaces\CashRegisterServiceInterface;
 use App\Services\Interfaces\PaymentServiceInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -51,7 +52,10 @@ class PaymentController extends Controller
     public function refund(Request $request, string $payment): JsonResponse
     {
         $this->authorize('update', $this->payments->find($payment));
-        $refunded = $this->payments->refund($payment, $request->user());
+        // Optional: the open counter session a cash refund is paid out of.
+        $request->validate(['cash_session_uuid' => ['nullable', 'uuid']]);
+        $drawer = $request->filled('cash_session_uuid') ? app(CashRegisterServiceInterface::class)->find($request->input('cash_session_uuid')) : null;
+        $refunded = $this->payments->refund($payment, $request->user(), $drawer);
 
         return $this->success(new PaymentResource($refunded), 'Payment refunded successfully.');
     }

@@ -7,6 +7,8 @@ const { contextBridge, ipcRenderer } = require('electron')
  * - session: the signed-in branch admin's token, encrypted at rest by the OS
  * - prefs:   per-till preferences (receipt printer, Super Admin's branch)
  * - print / printers: silent receipt printing to the chosen printer
+ * - store / outbox: the durable local store (tabs, counter, transactions to sync)
+ * - deviceId: this computer's till id (its counter on the server)
  */
 contextBridge.exposeInMainWorld('pos', {
   session: {
@@ -18,6 +20,18 @@ contextBridge.exposeInMainWorld('pos', {
     get: () => ipcRenderer.invoke('pos:prefs:get'),
     set: (patch) => ipcRenderer.invoke('pos:prefs:set', patch),
   },
+  store: {
+    get: (scope, key) => ipcRenderer.invoke('pos:store:get', scope, key),
+    set: (scope, key, value) => ipcRenderer.invoke('pos:store:set', scope, key, value),
+    delete: (scope, key) => ipcRenderer.invoke('pos:store:delete', scope, key),
+  },
+  outbox: {
+    add: (scope, entry) => ipcRenderer.invoke('pos:outbox:add', scope, entry),
+    list: (scope) => ipcRenderer.invoke('pos:outbox:list', scope),
+    update: (scope, id, patch) => ipcRenderer.invoke('pos:outbox:update', scope, id, patch),
+    waiting: () => ipcRenderer.invoke('pos:outbox:waiting'),
+  },
+  deviceId: () => ipcRenderer.invoke('pos:device:id'),
   printers: () => ipcRenderer.invoke('pos:printers:list'),
   print: () => ipcRenderer.invoke('pos:print'),
   appInfo: () => ipcRenderer.invoke('pos:app:info'),

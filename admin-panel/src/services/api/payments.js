@@ -17,8 +17,9 @@ export const paymentsApi = {
     return data.data
   },
 
-  refund: async (uuid) => {
-    const { data } = await apiClient.post(ENDPOINTS.PAYMENTS.refund(uuid))
+  // `cashSessionUuid`: the counter whose drawer pays a cash refund out (optional).
+  refund: async (uuid, cashSessionUuid) => {
+    const { data } = await apiClient.post(ENDPOINTS.PAYMENTS.refund(uuid), cashSessionUuid ? { cash_session_uuid: cashSessionUuid } : {})
     return data.data
   },
 }

@@ -40,6 +40,7 @@ class User extends Authenticatable
         'phone',
         'password',
         'role',
+        'pos_tab_limit',
         'branch_id',
         'is_active',
         'last_login_at',
@@ -69,6 +70,7 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'pos_tab_limit' => 'integer',
             'is_active' => 'boolean',
         ];
     }

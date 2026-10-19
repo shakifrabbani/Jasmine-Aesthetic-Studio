@@ -1,58 +1,10 @@
-import { Banknote, CreditCard, Landmark, Percent, Smartphone } from 'lucide-react'
+import { Banknote, CreditCard, Landmark, Smartphone } from 'lucide-react'
 import { formatMoney } from '../../lib/format'
 import { Segmented } from '../ui/Feedback'
 
 const METHOD_ICONS = { cash: Banknote, card: CreditCard, bank_transfer: Landmark, online: Smartphone }
 // Short labels so all four methods fit on one row of the bill panel.
 const SHORT_LABELS = { bank_transfer: 'Bank', online: 'Online' }
-const QUICK_PERCENTS = [10, 20, 50]
-
-/** Bill discount: a percentage (e.g. the anniversary "flat 50% off") or a flat amount. */
-export function DiscountControl({ discount, onChange, currency }) {
-  return (
-    <div>
-      <div className="mb-1.5 flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Discount</span>
-        <div className="flex gap-1.5">
-          {QUICK_PERCENTS.map((pct) => (
-            <button
-              key={pct}
-              type="button"
-              onClick={() => onChange({ mode: 'percent', value: discount.mode === 'percent' && Number(discount.value) === pct ? '' : String(pct) })}
-              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                discount.mode === 'percent' && Number(discount.value) === pct ? 'bg-primary text-white' : 'bg-neutral-100 text-neutral-600 hover:bg-primary-tint'
-              }`}
-            >
-              {pct}%
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="flex gap-2">
-        <div className="w-44 shrink-0">
-          <Segmented
-            options={[
-              { value: 'percent', label: 'Percent', icon: Percent },
-              { value: 'amount', label: currency },
-            ]}
-            value={discount.mode}
-            onChange={(mode) => onChange({ mode, value: '' })}
-          />
-        </div>
-        <input
-          type="number"
-          min="0"
-          inputMode="decimal"
-          value={discount.value}
-          onChange={(e) => onChange({ ...discount, value: e.target.value })}
-          placeholder={discount.mode === 'percent' ? '0 %' : '0'}
-          className="h-11 min-w-0 flex-1 rounded-xl border border-neutral-200 px-3.5 text-right text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          aria-label="Discount value"
-        />
-      </div>
-    </div>
-  )
-}
 
 /**
  * Payment method + (for cash) the amount handed over, so the till can show

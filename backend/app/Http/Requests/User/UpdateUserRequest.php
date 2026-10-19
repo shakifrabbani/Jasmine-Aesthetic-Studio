@@ -44,6 +44,8 @@ class UpdateUserRequest extends FormRequest
                 Rule::exists('branches', 'uuid')->whereNull('deleted_at'),
             ],
             'is_active' => ['sometimes', 'boolean'],
+            // Billing tabs this POS login may hold at once (null = the default).
+            'pos_tab_limit' => ['nullable', 'integer', 'min:1', 'max:'.(int) config('pos.tabs.max', 50)],
         ];
     }
 

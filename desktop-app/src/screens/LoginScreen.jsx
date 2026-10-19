@@ -1,15 +1,21 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Eye, EyeOff, Lock, Mail, MonitorSmartphone } from 'lucide-react'
 import { useSession } from '../providers/SessionContext'
 import { apiErrorMessage } from '../api/client'
 import { BrandBadge, BrandLogo } from '../components/brand/BrandMark'
 import { Button } from '../components/ui/Button'
 import { TextField } from '../components/ui/Field'
+import { platform } from '../lib/platform'
+import { parseScope } from '../lib/scope'
 
 /**
  * Sign-in for a branch till — done once. The till signs in with a POS login
  * its Branch Admin created (admin panel -> POS Logins), lands straight in
  * that branch and stays signed in until the login is switched off.
+ *
+ * Transactions a previous login took on this till and couldn't sync yet are
+ * never dropped at sign-out: they are counted here, and sent as soon as a
+ * POS login of their branch signs in.
  */
 export function LoginScreen() {
   const { login, notice } = useSession()
@@ -18,6 +24,14 @@ export function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [waiting, setWaiting] = useState(0)
+
+  useEffect(() => {
+    platform.outbox
+      .waiting()
+      .then((byScope) => setWaiting(Object.entries(byScope ?? {}).reduce((sum, [scope, n]) => sum + (parseScope(scope).thisBackend ? n.pending + n.rejected + n.blocked : 0), 0)))
+      .catch(() => setWaiting(0))
+  }, [])
 
   const submit = async (event) => {
     event.preventDefault()
@@ -76,6 +90,11 @@ export function LoginScreen() {
           </p>
 
           {notice && <p className="mt-6 rounded-xl bg-warning-tint px-4 py-3 text-sm text-warning">{notice}</p>}
+          {waiting > 0 && (
+            <p className="mt-4 rounded-xl bg-warning-tint px-4 py-3 text-sm text-warning" data-testid="waiting-to-sync">
+              {waiting} transaction{waiting === 1 ? '' : 's'} taken on this till {waiting === 1 ? "isn't" : "aren't"} on the server yet. Sign in with a POS login of the same branch to send {waiting === 1 ? 'it' : 'them'}.
+            </p>
+          )}
 
           <div className="mt-8 space-y-4">
             <TextField

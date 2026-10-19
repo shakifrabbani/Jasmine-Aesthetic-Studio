@@ -5,6 +5,7 @@ export const couponKeys = {
   all: ['coupons'],
   list: (params) => [...couponKeys.all, 'list', params],
   trashed: (params) => [...couponKeys.all, 'trashed', params],
+  redemptions: (uuid, params) => [...couponKeys.all, 'redemptions', uuid, params],
 }
 
 export function useCouponsList(params) {
@@ -19,6 +20,15 @@ export function useTrashedCoupons(params) {
   return useQuery({
     queryKey: couponKeys.trashed(params),
     queryFn: () => couponsApi.trashed(params),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useCouponRedemptions(uuid, params) {
+  return useQuery({
+    queryKey: couponKeys.redemptions(uuid, params),
+    queryFn: () => couponsApi.redemptions(uuid, params),
+    enabled: Boolean(uuid),
     placeholderData: keepPreviousData,
   })
 }

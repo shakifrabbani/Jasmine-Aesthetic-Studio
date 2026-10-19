@@ -29,6 +29,8 @@ class PublicServiceResource extends JsonResource
             'discount_price' => $this->salePrice($setting),
             'effective_price' => $this->effectivePrice($setting),
             'is_branch_only' => $this->isBranchOnly(),
+            // Whether the till may price this item itself (its category is the open-price one). Never a deal.
+            'pos_price_editable' => $this->isPosPriceEditable(),
             'duration_minutes' => $this->duration_minutes,
             'image_path' => $this->image_path,
             'image_url' => $this->image_path ? Storage::disk('public')->url($this->image_path) : null,

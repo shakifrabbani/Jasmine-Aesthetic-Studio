@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\Branch;
+use App\Models\Coupon;
 use App\Models\User;
 use App\Services\PublicContentService;
 use Illuminate\Console\Command;
@@ -106,10 +107,19 @@ class PurgeBranchCommand extends Command
         // Money first (payments and lines hang off invoices), then what the
         // invoices and bookings point at, children before parents throughout.
         DB::table('payments')->where('branch_id', $branchId)->orWhereIn('invoice_id', $plan['invoices'])->delete();
+        // Coupon uses on its bills go with them, and the coupons' use counts follow (end of purge).
+        DB::table('coupon_redemptions')->where('branch_id', $branchId)->orWhereIn('invoice_id', $plan['invoices'])->delete();
         DB::table('invoice_items')->whereIn('invoice_id', $plan['invoices'])->delete();
         DB::table('bookings')->where('branch_id', $branchId)->delete();
         DB::table('invoices')->where('branch_id', $branchId)->delete();
         DB::table('expenses')->where('branch_id', $branchId)->delete();
+        // Its counters' cash register (sessions are referenced by the
+        // payments, bills and expenses above, so they go after them).
+        $sessions = DB::table('cash_sessions')->where('branch_id', $branchId)->pluck('id');
+        DB::table('cash_movements')->whereIn('cash_session_id', $sessions)->delete();
+        DB::table('cash_session_events')->whereIn('cash_session_id', $sessions)->delete();
+        DB::table('cash_sessions')->whereIn('id', $sessions)->delete();
+        DB::table('pos_counters')->where('branch_id', $branchId)->delete();
 
         foreach (['staff_working_hours', 'staff_attendances', 'staff_leaves', 'staff_service'] as $table) {
             DB::table($table)->whereIn('staff_id', $plan['staff'])->delete();
@@ -129,6 +139,9 @@ class PurgeBranchCommand extends Command
         DB::table('users')->whereIn('id', $plan['users'])->delete();
 
         DB::table('activity_logs')->where('branch_id', $branchId)->delete();
+        Coupon::forgetBranches([$branchId]);
         DB::table('branches')->where('id', $branchId)->delete();
+
+        Coupon::resyncUsageCounts();
     }
 }

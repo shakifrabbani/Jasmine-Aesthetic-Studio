@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentTransactionStatus;
+use App\Models\CashSession;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\User;
 use App\Repositories\Interfaces\PaymentRepositoryInterface;
 use App\Services\Interfaces\ActivityLogServiceInterface;
+use App\Services\Interfaces\CashRegisterServiceInterface;
 use App\Services\Interfaces\InvoiceServiceInterface;
 use App\Services\Interfaces\PaymentServiceInterface;
 use App\Support\Money;
@@ -31,6 +34,7 @@ final class PaymentService implements PaymentServiceInterface
         private readonly PaymentRepositoryInterface $repository,
         private readonly InvoiceServiceInterface $invoices,
         private readonly ActivityLogServiceInterface $activityLog,
+        private readonly CashRegisterServiceInterface $cashRegister,
     ) {}
 
     public function list(int $perPage = 15): LengthAwarePaginator
@@ -86,6 +90,9 @@ final class PaymentService implements PaymentServiceInterface
                 'method' => $data['method'],
                 'reference' => $data['reference'] ?? null,
                 'paid_at' => $data['paid_at'] ?? now()->toDateString(),
+                'received_at' => $data['received_at'] ?? now(),
+                'cash_session_id' => $data['cash_session_id'] ?? null,
+                'client_uuid' => $data['client_uuid'] ?? null,
                 'status' => PaymentTransactionStatus::Completed->value,
                 'notes' => $data['notes'] ?? null,
                 'created_by' => $actor?->id,
@@ -101,9 +108,9 @@ final class PaymentService implements PaymentServiceInterface
         return $this->find($payment->uuid);
     }
 
-    public function refund(string $uuid, ?User $actor): Payment
+    public function refund(string $uuid, ?User $actor, ?CashSession $drawer = null): Payment
     {
-        $payment = DB::transaction(function () use ($uuid): Payment {
+        $payment = DB::transaction(function () use ($uuid, $drawer): Payment {
             /** @var Payment $payment */
             $payment = Payment::query()->where('uuid', $uuid)->lockForUpdate()->first()
                 ?? throw (new ModelNotFoundException)->setModel(Payment::class, [$uuid]);
@@ -112,7 +119,13 @@ final class PaymentService implements PaymentServiceInterface
                 throw ValidationException::withMessages(['status' => ['This payment has already been refunded.']]);
             }
 
-            $payment->update(['status' => PaymentTransactionStatus::Refunded->value]);
+            // When, and — for cash — out of which open drawer it was paid.
+            $drawer = $drawer && $payment->method === PaymentMethod::Cash ? $this->cashRegister->admit($drawer, null) : null;
+            $payment->update([
+                'status' => PaymentTransactionStatus::Refunded->value,
+                'refunded_at' => now(),
+                'refund_cash_session_id' => $drawer?->getKey(),
+            ]);
 
             $invoice = Invoice::query()->findOrFail($payment->invoice_id);
             $this->invoices->recalculateBalance($invoice->uuid);

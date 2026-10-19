@@ -44,6 +44,8 @@ class UpdateCategoryRequest extends FormRequest
                 Rule::unique('categories', 'slug')->ignore($this->route('category'), 'uuid'),
             ],
             'status' => ['required', Rule::in(CategoryStatus::values())],
+            // The one category whose prices the till may change (CategoryService keeps it to one).
+            'pos_price_editable' => ['sometimes', 'boolean'],
             'display_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'image' => ['nullable', 'image', 'max:5120'],
         ];

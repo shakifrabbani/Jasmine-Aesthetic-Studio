@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\BlogCategoryController;
 use App\Http\Controllers\Api\V1\BlogPostController;
 use App\Http\Controllers\Api\V1\BlogTagController;
 use App\Http\Controllers\Api\V1\BranchController;
+use App\Http\Controllers\Api\V1\CashRegisterController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CouponController;
 use App\Http\Controllers\Api\V1\CustomerController;
@@ -139,6 +140,18 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
             Route::get('/team', [PosController::class, 'team'])->name('team');
         });
         Route::post('/checkout', [PosController::class, 'checkout'])->name('checkout');
+        Route::post('/coupons/check', [PosController::class, 'checkCoupon'])->name('coupons.check');
+
+        // The counter's cash register: Day Open, cash in/out, Counter Close.
+        Route::get('/counter', [CashRegisterController::class, 'counter'])->name('counter');
+        Route::post('/cash-sessions', [CashRegisterController::class, 'open'])->name('cash-sessions.open');
+        Route::get('/cash-sessions/{session}', [CashRegisterController::class, 'summary'])->name('cash-sessions.show');
+        Route::post('/cash-sessions/{session}/movements', [CashRegisterController::class, 'movement'])->name('cash-sessions.movements');
+        Route::post('/cash-sessions/{session}/close', [CashRegisterController::class, 'close'])->name('cash-sessions.close');
+
+        // Earlier bills still owing, and money collected against them at the till.
+        Route::get('/invoices/outstanding', [PosController::class, 'outstanding'])->name('invoices.outstanding');
+        Route::post('/invoices/{invoice}/payments', [PosController::class, 'collect'])->name('invoices.collect');
         Route::get('/appointments', [AppointmentController::class, 'index'])->name('appointments.index');
         Route::post('/appointments', [PosController::class, 'book'])->name('appointments.store');
         Route::post('/appointments/{appointment}/checkout', [PosController::class, 'checkoutAppointment'])->name('appointments.checkout');
@@ -249,18 +262,37 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
         Route::post('/{appointment}/approve', [AppointmentController::class, 'approve'])->name('approve');
         Route::post('/{appointment}/reject', [AppointmentController::class, 'reject'])->name('reject');
         Route::post('/{appointment}/cancel', [AppointmentController::class, 'cancel'])->name('cancel');
-        Route::post('/{appointment}/complete', [AppointmentController::class, 'complete'])->name('complete');
+        // Completing raises the appointment's bill and /payment takes money
+        // on it — admin panel work. A till bills an appointment only through
+        // its checkout (/pos/appointments/{appointment}/checkout), which
+        // enforces who served, the client and the price rules.
+        Route::middleware('role:super_admin,branch_admin')->group(function () {
+            Route::post('/{appointment}/complete', [AppointmentController::class, 'complete'])->name('complete');
+            Route::post('/{appointment}/payment', [AppointmentController::class, 'recordPayment'])->name('payment');
+        });
         Route::post('/{appointment}/no-show', [AppointmentController::class, 'markNoShow'])->name('no-show');
         Route::post('/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])->name('reschedule');
         Route::post('/{appointment}/assign-staff', [AppointmentController::class, 'assignStaff'])->name('assign-staff');
-        Route::post('/{appointment}/payment', [AppointmentController::class, 'recordPayment'])->name('payment');
         Route::post('/{appointment}/send-reminder', [AppointmentController::class, 'sendReminder'])->name('send-reminder');
     });
 
-    // Coupons are created centrally; any till can check/apply one.
+    // Coupons — the only way a bill is discounted. The Super Admin makes the
+    // salon's, a Branch Admin their own branch's (CouponPolicy/CouponService).
+    // Checking a code records nothing; a use is only ever recorded by the
+    // bill it discounts (POST /pos/checkout).
     Route::prefix('coupons')->name('coupons.')->group(function () {
         Route::post('/validate', [CouponController::class, 'validateCoupon'])->name('validate');
-        Route::post('/redeem', [CouponController::class, 'redeem'])->name('redeem');
+
+        Route::middleware('role:super_admin,branch_admin')->group(function () {
+            Route::get('/trashed', [CouponController::class, 'trashed'])->name('trashed');
+            Route::get('/', [CouponController::class, 'index'])->name('index');
+            Route::post('/', [CouponController::class, 'store'])->name('store');
+            Route::get('/{coupon}/redemptions', [CouponController::class, 'redemptions'])->name('redemptions');
+            Route::get('/{coupon}', [CouponController::class, 'show'])->name('show');
+            Route::put('/{coupon}', [CouponController::class, 'update'])->name('update');
+            Route::delete('/{coupon}', [CouponController::class, 'destroy'])->name('destroy');
+            Route::post('/{coupon}/restore', [CouponController::class, 'restore'])->name('restore');
+        });
     });
 
     Route::middleware('role:super_admin,branch_admin')->prefix('invoices')->name('invoices.')->group(function () {
@@ -282,6 +314,13 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
         Route::post('/{invoice}/send', [InvoiceController::class, 'send'])->name('send');
         Route::get('/{invoice}/pdf', [InvoiceController::class, 'downloadPdf'])->name('pdf');
         Route::get('/{invoice}/payments', [PaymentController::class, 'forInvoice'])->name('payments');
+    });
+
+    // Every counter's sessions (Day Open → Counter Close) and their audit trail.
+    Route::middleware('role:super_admin,branch_admin')->prefix('cash-sessions')->name('cash-sessions.')->group(function () {
+        Route::get('/', [CashRegisterController::class, 'index'])->name('index');
+        Route::get('/{session}', [CashRegisterController::class, 'show'])->name('show');
+        Route::post('/{session}/reopen', [CashRegisterController::class, 'reopen'])->name('reopen');
     });
 
     Route::middleware('role:super_admin,branch_admin')->prefix('payments')->name('payments.')->group(function () {
@@ -319,6 +358,8 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
     });
 
     Route::middleware('role:super_admin,branch_admin')->prefix('reports')->name('reports.')->group(function () {
+        // Static segment first — {type} below would otherwise swallow it.
+        Route::get('/cash-collections', [CashRegisterController::class, 'collections'])->name('cash-collections');
         Route::get('/{type}/export', [ReportController::class, 'export'])->name('export');
         Route::get('/{type}', [ReportController::class, 'show'])->name('show');
     });
@@ -412,17 +453,6 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
             Route::delete('/{plan}', [PricingPlanController::class, 'destroy'])->name('destroy');
             Route::post('/{plan}/restore', [PricingPlanController::class, 'restore'])->name('restore');
             Route::post('/{plan}/duplicate', [PricingPlanController::class, 'duplicate'])->name('duplicate');
-        });
-
-        Route::prefix('coupons')->name('coupons.')->group(function () {
-            Route::get('/trashed', [CouponController::class, 'trashed'])->name('trashed');
-
-            Route::get('/', [CouponController::class, 'index'])->name('index');
-            Route::post('/', [CouponController::class, 'store'])->name('store');
-            Route::get('/{coupon}', [CouponController::class, 'show'])->name('show');
-            Route::put('/{coupon}', [CouponController::class, 'update'])->name('update');
-            Route::delete('/{coupon}', [CouponController::class, 'destroy'])->name('destroy');
-            Route::post('/{coupon}/restore', [CouponController::class, 'restore'])->name('restore');
         });
 
         Route::prefix('offers')->name('offers.')->group(function () {

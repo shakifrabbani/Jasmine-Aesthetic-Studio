@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { ImagePlus, X } from 'lucide-react'
 import { Drawer } from '@/components/ui/Drawer'
-import { Button, Input, Select } from '@/components/ui'
+import { Button, Checkbox, Input, Select } from '@/components/ui'
 import { useCreateCategory, useUpdateCategory } from '@/hooks/useCategories'
 import { useToast } from '@/hooks/useToast'
 import { applyApiErrors } from '@/utils/applyApiErrors'
@@ -26,12 +26,19 @@ const categorySchema = z.object({
     .or(z.literal('')),
   status: z.enum(['draft', 'published', 'archived']),
   display_order: z.string().refine((v) => v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0), 'Whole number, 0 or more'),
+  pos_price_editable: z.boolean(),
 })
 
-const emptyValues = { name: '', slug: '', status: 'draft', display_order: '' }
+const emptyValues = { name: '', slug: '', status: 'draft', display_order: '', pos_price_editable: false }
 
 function valuesFromCategory(category) {
-  return { name: category.name, slug: category.slug ?? '', status: category.status, display_order: String(category.display_order ?? '') }
+  return {
+    name: category.name,
+    slug: category.slug ?? '',
+    status: category.status,
+    display_order: String(category.display_order ?? ''),
+    pos_price_editable: Boolean(category.pos_price_editable),
+  }
 }
 
 export function CategoryFormDrawer({ isOpen, onClose, category }) {
@@ -187,6 +194,14 @@ export function CategoryFormDrawer({ isOpen, onClose, category }) {
           helperText="Only published categories, and their services, are on the till and the website. Renaming one renames it on its services too."
           {...register('status')}
         />
+
+        <div className="rounded-lg border border-gray-200 p-3">
+          <Checkbox label="Prices can be set at the till" {...register('pos_price_editable')} />
+          <p className="mt-1.5 text-xs text-gray-500">
+            The till may charge its own price for this category's services on a bill (the menu price is kept beside it). Every other price, and
+            every deal, stays fixed. Only one category can have this — turning it on here turns it off wherever it was.
+          </p>
+        </div>
       </form>
     </Drawer>
   )

@@ -24,6 +24,7 @@ import { GalleryListPage } from '@/pages/gallery/GalleryListPage'
 import { TestimonialsListPage } from '@/pages/testimonials/TestimonialsListPage'
 import { ReviewsListPage } from '@/pages/reviews/ReviewsListPage'
 import { PromotionsPage } from '@/pages/promotions/PromotionsPage'
+import { CouponsListPage } from '@/pages/coupons/CouponsListPage'
 import { BlogPage } from '@/pages/blog/BlogPage'
 import { FaqListPage } from '@/pages/faq/FaqListPage'
 import { MediaLibraryPage } from '@/pages/media/MediaLibraryPage'
@@ -70,6 +71,8 @@ export function AppRouter() {
           <Route path={ROUTES.KIOSK} element={<KioskPage />} />
           <Route path={ROUTES.POS_LOGINS} element={<PosLoginsPage />} />
           <Route path={ROUTES.BRANCH_MENU} element={<BranchMenuPage />} />
+          {/* Coupons — the only discount on a bill: the salon's, and a branch's own. */}
+          <Route path={ROUTES.COUPONS} element={<CouponsListPage />} />
           {/* A Branch Admin's own branch; the Super Admin's currently open one. */}
           <Route path={ROUTES.MY_BRANCH} element={<MyBranchPage />} />
 

@@ -18,7 +18,22 @@ export const posApi = {
   // ---- Till ----------------------------------------------------------------
   session: () => apiClient.get('/pos/session').then(unwrap),
   checkout: (payload) => apiClient.post('/pos/checkout', payload).then(unwrap),
+  // What a coupon takes off this bill (or appointment) — records nothing; checkout re-checks it.
+  checkCoupon: (payload, config) => apiClient.post('/pos/coupons/check', payload, config).then(unwrap),
   bookAppointment: (payload) => apiClient.post('/pos/appointments', payload).then(unwrap),
+  ping: () => apiClient.get('/ping', { timeout: 8000 }),
+
+  // ---- Counter (Day Open → Counter Close) ----------------------------------
+  // This computer's counter and its open session with live figures.
+  counter: (deviceId) => apiClient.get('/pos/counter', { params: { device_id: deviceId } }).then(unwrap),
+  openCounter: (payload) => apiClient.post('/pos/cash-sessions', payload).then(unwrap),
+  counterSession: (uuid) => apiClient.get(`/pos/cash-sessions/${uuid}`).then(unwrap),
+  cashMovement: (uuid, payload) => apiClient.post(`/pos/cash-sessions/${uuid}/movements`, payload).then(unwrap),
+  closeCounter: (uuid, payload) => apiClient.post(`/pos/cash-sessions/${uuid}/close`, payload).then(unwrap),
+
+  // ---- Bills still to be paid ----------------------------------------------
+  outstanding: (search) => apiClient.get('/pos/invoices/outstanding', { params: { search: search || undefined } }).then(unwrap),
+  collect: (invoiceUuid, payload) => apiClient.post(`/pos/invoices/${invoiceUuid}/payments`, payload).then(unwrap),
   checkoutAppointment: (uuid, payload) => apiClient.post(`/pos/appointments/${uuid}/checkout`, payload).then(unwrap),
 
   // ---- Menu ----------------------------------------------------------------

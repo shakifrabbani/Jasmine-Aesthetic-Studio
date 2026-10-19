@@ -83,6 +83,7 @@ export function AppointmentsScreen({ prefs }) {
           invoice={receipt.invoice}
           tendered={receipt.tendered}
           autoPrint={prefs.autoPrint}
+          paperWidth={prefs.paperWidth}
           doneLabel="Back to appointments"
           onDone={() => {
             setReceipt(null)

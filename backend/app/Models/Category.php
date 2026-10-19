@@ -20,13 +20,13 @@ class Category extends Model
 {
     use HasUuid, SoftDeletes;
 
-    protected $fillable = ['name', 'slug', 'image_path', 'status', 'display_order'];
+    protected $fillable = ['name', 'slug', 'image_path', 'status', 'pos_price_editable', 'display_order'];
 
     protected $hidden = ['id'];
 
     protected function casts(): array
     {
-        return ['status' => CategoryStatus::class, 'display_order' => 'integer'];
+        return ['status' => CategoryStatus::class, 'pos_price_editable' => 'boolean', 'display_order' => 'integer'];
     }
 
     public function services(): HasMany

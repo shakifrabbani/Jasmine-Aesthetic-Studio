@@ -27,6 +27,12 @@ const baseShape = {
   role: z.enum(['branch_admin', 'super_admin', 'pos_user']),
   branch_uuid: z.string(),
   is_active: z.boolean(),
+  // Billing tabs a POS login may hold at once; '' = the system default.
+  pos_tab_limit: z
+    .string()
+    .trim()
+    .regex(/^\d*$/, 'Enter a whole number')
+    .refine((v) => v === '' || Number(v) >= 1, 'At least 1 bill'),
 }
 
 /**
@@ -64,6 +70,7 @@ function emptyValues(defaultBranchUuid, mode) {
     role: mode === 'pos' ? 'pos_user' : 'branch_admin',
     branch_uuid: defaultBranchUuid ?? '',
     is_active: true,
+    pos_tab_limit: '',
     password: '',
     password_confirmation: '',
   }
@@ -77,6 +84,7 @@ function valuesFromUser(user) {
     role: user.role,
     branch_uuid: user.branch?.uuid ?? '',
     is_active: Boolean(user.is_active),
+    pos_tab_limit: user.pos_tab_limit != null ? String(user.pos_tab_limit) : '',
   }
 }
 
@@ -141,6 +149,7 @@ export function UserFormDrawer({ isOpen, onClose, user, defaultBranchUuid, mode 
       role,
       is_active: values.is_active ?? user?.is_active ?? true,
       branch_uuid: BRANCH_ROLES.includes(role) && isSuperAdmin ? values.branch_uuid : null,
+      pos_tab_limit: role === 'pos_user' ? (values.pos_tab_limit === '' ? null : Number(values.pos_tab_limit)) : undefined,
     }
     const onError = (error) => {
       const message = applyApiErrors(error, setError, FIELDS.filter((field) => field !== 'user'))
@@ -221,6 +230,19 @@ export function UserFormDrawer({ isOpen, onClose, user, defaultBranchUuid, mode 
             helperText={isPos ? 'This till will only ever see this branch.' : 'They will only ever see and manage this branch.'}
             error={errors.branch_uuid?.message}
             {...register('branch_uuid')}
+          />
+        )}
+
+        {role === 'pos_user' && (
+          <Input
+            label="Bills open at once (billing tabs)"
+            type="number"
+            min="1"
+            inputMode="numeric"
+            placeholder={`Default (${user?.pos_tab_limit_effective && user?.pos_tab_limit == null ? user.pos_tab_limit_effective : 3})`}
+            helperText="How many clients' bills this till login can keep open side by side. Leave empty for the default. The cashier can't change it."
+            error={errors.pos_tab_limit?.message}
+            {...register('pos_tab_limit')}
           />
         )}
 

@@ -18,11 +18,11 @@ class Expense extends Model
     use BelongsToBranch, HasFactory, HasUuid, SoftDeletes;
 
     protected $fillable = [
-        'branch_id', 'title', 'category', 'amount', 'date', 'payment_method',
+        'branch_id', 'cash_session_id', 'title', 'category', 'amount', 'date', 'payment_method',
         'description', 'receipt_path', 'created_by',
     ];
 
-    protected $hidden = ['id', 'branch_id', 'created_by'];
+    protected $hidden = ['id', 'branch_id', 'cash_session_id', 'created_by'];
 
     protected function casts(): array
     {

@@ -9,7 +9,7 @@ const counter = () => {
 
 test('retrying the same bill keeps its key, so the server can return the bill it already issued', () => {
   const keys = createSaleKeys(counter())
-  const bill = { service_uuids: ['gel'], discount_percent: 10 }
+  const bill = { service_uuids: ['gel'], coupon_code: 'WELCOME10' }
 
   assert.equal(keys.for(bill), 'key-1')
   assert.equal(keys.for({ ...bill }), 'key-1')

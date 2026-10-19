@@ -1,69 +1,98 @@
-import { useEffect, useState } from 'react'
-import { Plus, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Lock } from 'lucide-react'
 import { posApi } from '../../api/posApi'
 import { apiErrorMessage } from '../../api/client'
+import { useCatalog } from '../../providers/CatalogContext'
 import { useSession } from '../../providers/SessionContext'
+import { useRegister } from '../../providers/RegisterContext'
+import { useSync } from '../../providers/SyncContext'
 import { formatMoney, formatTime } from '../../lib/format'
+import { isCurrentQuote, priceProblem } from '../../lib/sale'
 import { createSaleKeys } from '../../lib/saleKey'
 import { Button } from '../ui/Button'
+import { SelectField } from '../ui/Field'
 import { Modal } from '../ui/Feedback'
-import { DiscountControl, PaymentControl } from '../sale/PaymentControls'
+import { CouponControl } from '../sale/CouponControl'
+import { PaymentControl } from '../sale/PaymentControls'
 
 /**
- * Take payment for a booked appointment: its service (price adjustable),
- * optional extras (e.g. nail art add-on), a discount, and the payment —
- * one call to /pos/appointments/{uuid}/checkout completes it and issues the
- * invoice linked to the appointment.
+ * Take payment for a booked appointment: its service (at the price it was
+ * booked at — changeable only for an open-price item), who served the
+ * client (required; defaults to whoever it was booked with), a coupon or
+ * discount, and the payment — one call to /pos/appointments/{uuid}/checkout
+ * completes it and issues the invoice linked to the appointment, with the
+ * money in this counter's open session. It needs the server (appointments
+ * live there), so it is not available offline.
  */
 export function CheckoutAppointmentModal({ appointment, onClose, onCheckedOut }) {
   const { settings, paymentMethods } = useSession()
+  const { services, deals, staff } = useCatalog()
+  const register = useRegister()
+  const { connection } = useSync()
   const currency = settings?.currency ?? 'PKR'
   const [price, setPrice] = useState('')
-  const [extras, setExtras] = useState([])
-  const [extra, setExtra] = useState({ label: '', price: '' })
-  const [discount, setDiscount] = useState({ mode: 'percent', value: '' })
+  const [staffUuid, setStaffUuid] = useState('')
+  const [coupon, setCoupon] = useState(null)
   const [payment, setPayment] = useState({ method: 'cash', tendered: '', reference: '' })
   const [error, setError] = useState(null)
+  const [attempted, setAttempted] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [saleKeys] = useState(createSaleKeys)
+
+  // Open-price or not is the menu's say (the server checks it again).
+  const priceEditable = useMemo(
+    () => [...services, ...deals].find((item) => item.uuid === appointment?.service?.uuid)?.pos_price_editable === true,
+    [services, deals, appointment],
+  )
 
   useEffect(() => {
     if (appointment) {
       saleKeys.reset()
       setPrice(String(appointment.price ?? 0))
-      setExtras([])
-      setExtra({ label: '', price: '' })
-      setDiscount({ mode: 'percent', value: '' })
+      setStaffUuid(appointment.staff?.uuid ?? '')
+      setCoupon(null)
       setPayment({ method: 'cash', tendered: '', reference: '' })
       setError(null)
+      setAttempted(false)
     }
   }, [appointment, saleKeys])
 
   if (!appointment) return null
 
-  const subtotal = (Number(price) || 0) + extras.reduce((sum, e) => sum + e.price, 0)
-  const discountValue = Number(discount.value) || 0
-  const discountAmount = Math.min(subtotal, discount.mode === 'percent' ? (subtotal * Math.min(discountValue, 100)) / 100 : discountValue)
-  const total = Math.max(0, subtotal - discountAmount)
-
-  const addExtra = () => {
-    if (!extra.label.trim() || extra.price === '') return
-    setExtras((list) => [...list, { label: extra.label.trim(), price: Number(extra.price) }])
-    setExtra({ label: '', price: '' })
+  // The booked stylist may have left the active team; they can still be credited.
+  const staffOptions = staff.map((member) => ({ value: member.uuid, label: member.designation ? `${member.name} — ${member.designation}` : member.name }))
+  if (appointment.staff && !staffOptions.some((option) => option.value === appointment.staff.uuid)) {
+    staffOptions.unshift({ value: appointment.staff.uuid, label: `${appointment.staff.name} (booked)` })
   }
 
+  const priceChanged = priceEditable && Number(price) !== Number(appointment.price)
+  const subtotal = priceEditable ? Number(price) || 0 : Number(appointment.price) || 0
+  // The bill a coupon quote must be for: this appointment at this price.
+  const billKey = `${appointment.uuid}:${priceChanged ? Number(price) : ''}`
+  const couponPending = Boolean(coupon) && !isCurrentQuote(coupon, billKey)
+  const discountAmount = coupon && !couponPending ? Math.min(subtotal, coupon.discount) : 0
+  const total = Math.max(0, subtotal - discountAmount)
+  const priceError = priceEditable ? priceProblem(price) : null
+  const staffError = staffUuid ? null : 'Choose who served the client.'
+
   const submit = async () => {
+    if (isSaving) return
     setError(null)
+    setAttempted(true)
+    if (staffError || priceError) return setError(staffError ?? priceError)
+    if (couponPending) return setError('The coupon is being checked against this bill — try again in a moment.')
     const tendered = Number(payment.tendered) || 0
     if (payment.method === 'cash' && tendered > 0 && tendered < total) return setError('The cash received is less than the total.')
+    if (connection === 'offline') return setError('No connection — an appointment can only be checked out online. Ring it up on Services to take it offline.')
+    if (register.needsDayOpen) return setError('Open the counter (Counter → Day Open) before taking money.')
+    if (register.available && !register.session?.server_uuid) return setError("The counter's Day Open hasn't reached the server yet — wait a moment for the till to sync.")
 
     setIsSaving(true)
     try {
       const bill = {
-        price: Number(price) !== Number(appointment.price) ? Number(price) : undefined,
-        custom_items: extras.length ? extras.map((e) => ({ description: e.label, unit_price: e.price })) : undefined,
-        discount_percent: discount.mode === 'percent' && discountValue > 0 ? Math.min(discountValue, 100) : undefined,
-        discount_amount: discount.mode === 'amount' && discountValue > 0 ? discountValue : undefined,
+        price: priceChanged ? Number(price) : undefined,
+        staff_uuid: staffUuid,
+        coupon_code: coupon?.code,
       }
       const result = await posApi.checkoutAppointment(appointment.uuid, {
         ...bill,
@@ -71,7 +100,10 @@ export function CheckoutAppointmentModal({ appointment, onClose, onCheckedOut })
         payment_reference: payment.reference || undefined,
         // Same bill charged again (the reply was lost) = same key = same invoice.
         idempotency_key: saleKeys.for({ appointment: appointment.uuid, ...bill }),
+        cash_session_uuid: register.session?.server_uuid ?? undefined,
       })
+      // Taken straight on the server: the drawer's figures come from there.
+      register.refresh()
       onCheckedOut(result.invoice, payment.method === 'cash' && tendered > 0 ? tendered : null)
     } catch (err) {
       setError(apiErrorMessage(err, 'Checkout failed.'))
@@ -104,56 +136,58 @@ export function CheckoutAppointmentModal({ appointment, onClose, onCheckedOut })
     >
       <div className="space-y-5">
         <div className="rounded-xl bg-primary-tint/60 px-4 py-3 text-sm">
-          <p className="font-semibold">{appointment.customer?.name}</p>
+          <p className="font-semibold">
+            {appointment.customer?.name}
+            {appointment.customer?.phone ? <span className="font-normal text-neutral-600"> · {appointment.customer.phone}</span> : null}
+          </p>
           <p className="text-neutral-600">
-            {formatTime(appointment.scheduled_at)} · {appointment.staff?.name ?? 'No nail tech assigned'} · {appointment.reference}
+            {formatTime(appointment.scheduled_at)} · {appointment.reference}
           </p>
         </div>
 
-        <div className="divide-y divide-neutral-100 rounded-xl border border-neutral-200">
+        <SelectField
+          label="Served by *"
+          placeholder="Choose who served the client"
+          options={staffOptions}
+          value={staffUuid}
+          onChange={(e) => setStaffUuid(e.target.value)}
+          error={attempted ? staffError : null}
+          required
+        />
+
+        <div className="rounded-xl border border-neutral-200">
           <div className="flex items-center gap-3 px-3 py-2.5">
-            <span className="flex-1 text-sm font-medium">{appointment.service?.name}</span>
-            <input
-              type="number"
-              min="0"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              className="h-9 w-28 rounded-lg border border-neutral-200 px-2 text-right text-sm focus:border-primary focus:outline-none"
-              aria-label="Service price"
-            />
-          </div>
-          {extras.map((e, i) => (
-            <div key={`${e.label}-${i}`} className="flex items-center gap-3 px-3 py-2.5 text-sm">
-              <span className="flex-1">{e.label}</span>
-              <span className="font-medium">{formatMoney(e.price, currency)}</span>
-              <button type="button" onClick={() => setExtras((list) => list.filter((_, j) => j !== i))} className="rounded p-1 text-neutral-400 hover:text-error" aria-label={`Remove ${e.label}`}>
-                <X size={15} />
-              </button>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium">{appointment.service?.name}</p>
+              {priceError && attempted && <p className="text-[11px] text-error">{priceError}</p>}
             </div>
-          ))}
+            {priceEditable ? (
+              <input
+                type="number"
+                min="0.01"
+                step="any"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                className={`h-9 w-28 rounded-lg border px-2 text-right text-sm focus:border-primary focus:outline-none ${priceError ? 'border-error' : 'border-neutral-200'}`}
+                aria-label="Service price"
+              />
+            ) : (
+              <span className="flex items-center gap-1 text-sm font-medium" title="Price as booked — fixed">
+                <Lock size={11} className="text-neutral-400" aria-hidden="true" />
+                {formatMoney(appointment.price, currency)}
+              </span>
+            )}
+          </div>
         </div>
 
-        <div className="flex gap-2">
-          <input
-            value={extra.label}
-            onChange={(e) => setExtra((x) => ({ ...x, label: e.target.value }))}
-            placeholder="Add an extra (e.g. nail art add-on)"
-            className="h-10 min-w-0 flex-1 rounded-xl border border-dashed border-neutral-300 px-3 text-sm focus:border-primary focus:outline-none"
-          />
-          <input
-            type="number"
-            min="0"
-            value={extra.price}
-            onChange={(e) => setExtra((x) => ({ ...x, price: e.target.value }))}
-            placeholder="Price"
-            className="h-10 w-24 rounded-xl border border-dashed border-neutral-300 px-3 text-right text-sm focus:border-primary focus:outline-none"
-          />
-          <button type="button" onClick={addExtra} className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-tint text-primary-text hover:bg-primary-soft" aria-label="Add extra">
-            <Plus size={18} />
-          </button>
-        </div>
-
-        <DiscountControl discount={discount} onChange={setDiscount} currency={currency} />
+        <CouponControl
+          coupon={coupon}
+          onApply={setCoupon}
+          onRemove={() => setCoupon(null)}
+          check={(code, config) => posApi.checkCoupon({ code, appointment_uuid: appointment.uuid, price: priceChanged ? Number(price) : undefined }, config)}
+          billKey={billKey}
+          currency={currency}
+        />
         <PaymentControl methods={paymentMethods} payment={payment} onChange={setPayment} total={total} currency={currency} />
 
         {error && <p className="rounded-xl bg-error-tint px-3 py-2.5 text-sm text-error">{error}</p>}

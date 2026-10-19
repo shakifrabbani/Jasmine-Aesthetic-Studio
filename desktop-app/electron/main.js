@@ -2,6 +2,8 @@ import { app, BrowserWindow, Menu, globalShortcut, ipcMain, net, protocol, safeS
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { randomUUID } from 'node:crypto'
+import { createStore } from './store.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DIST_DIR = path.join(__dirname, '../dist')
@@ -27,6 +29,10 @@ protocol.registerSchemesAsPrivileged([
 // builds load from the app:// protocol and are unaffected.
 if (!app.isPackaged) {
   app.commandLine.appendSwitch('disable-http-cache')
+  // Dev/testing only: a separate profile (session, preferences, local store) —
+  // e.g. two tills on one machine, or an automated test that must not touch
+  // the developer's own signed-in till. Never honoured in a packaged build.
+  if (process.env.POS_USER_DATA_DIR) app.setPath('userData', path.resolve(process.env.POS_USER_DATA_DIR))
 }
 
 // No File/Edit/View menu — the POS has its own navigation.
@@ -80,6 +86,39 @@ function writePrefs(patch) {
   fs.writeFileSync(prefsFile(), JSON.stringify(next, null, 2))
   return next
 }
+
+/* ----------------------------------------------------------------------------
+ * The durable local store (electron/store.js): billing tabs, the counter
+ * session, cached menu, and the outbox of transactions waiting to sync.
+ * Opened on first use, after the app is ready (userData must exist).
+ * ------------------------------------------------------------------------- */
+let store = null
+function localStore() {
+  if (!store) {
+    const sealed = 'enc:'
+    store = createStore(path.join(app.getPath('userData'), 'pos-local.db'), {
+      seal: (text) => (safeStorage.isEncryptionAvailable() ? sealed + safeStorage.encryptString(text).toString('base64') : text),
+      open: (text) => (text.startsWith(sealed) ? safeStorage.decryptString(Buffer.from(text.slice(sealed.length), 'base64')) : text),
+    })
+    store.prune()
+  }
+  return store
+}
+
+ipcMain.handle('pos:store:get', (_e, scope, key) => localStore().kvGet(scope, key))
+ipcMain.handle('pos:store:set', (_e, scope, key, value) => localStore().kvSet(scope, key, value))
+ipcMain.handle('pos:store:delete', (_e, scope, key) => localStore().kvDelete(scope, key))
+ipcMain.handle('pos:outbox:add', (_e, scope, entry) => localStore().outboxAdd(scope, entry))
+ipcMain.handle('pos:outbox:list', (_e, scope) => localStore().outboxList(scope))
+ipcMain.handle('pos:outbox:update', (_e, scope, id, patch) => localStore().outboxUpdate(scope, id, patch))
+ipcMain.handle('pos:outbox:waiting', () => localStore().outboxWaiting())
+
+/** This computer's till id — made once, kept with the preferences; it names the counter on the server. */
+ipcMain.handle('pos:device:id', () => {
+  const prefs = readPrefs()
+  if (prefs.deviceId) return prefs.deviceId
+  return writePrefs({ deviceId: randomUUID() }).deviceId
+})
 
 ipcMain.handle('pos:session:get', () => readSession())
 ipcMain.handle('pos:session:set', (_event, value) => {
@@ -238,6 +277,7 @@ app.whenReady().then(() => {
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll()
+  store?.close()
 })
 
 app.on('window-all-closed', () => {

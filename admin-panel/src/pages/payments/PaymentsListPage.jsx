@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/useToast'
 import { formatCurrencyPrecise, formatDate } from '@/utils/format'
 import { useBranchFocus } from '@/hooks/useBranches'
 import { BranchBadge } from '@/components/branches/BranchBadge'
+import { CashDrawerSelect } from '@/components/cash-register/CashDrawerSelect'
 
 const PER_PAGE = 15
 const METHOD_OPTIONS = [
@@ -29,6 +30,7 @@ export function PaymentsListPage() {
   const [dateFrom, setDateFrom] = useUrlFilter('date_from')
   const [dateTo, setDateTo] = useUrlFilter('date_to')
   const [confirmRefund, setConfirmRefund] = useState(null)
+  const [drawer, setDrawer] = useState('')
 
   const toast = useToast()
   const { showBranchColumn } = useBranchFocus()
@@ -47,13 +49,17 @@ export function PaymentsListPage() {
   const meta = query.data?.meta
 
   const runRefund = () => {
-    refundPayment.mutate(confirmRefund.uuid, {
-      onSuccess: () => {
-        toast.success('Payment refunded')
-        setConfirmRefund(null)
+    refundPayment.mutate(
+      { uuid: confirmRefund.uuid, cashSessionUuid: confirmRefund.method === 'cash' ? drawer || undefined : undefined },
+      {
+        onSuccess: () => {
+          toast.success('Payment refunded')
+          setConfirmRefund(null)
+          setDrawer('')
+        },
+        onError: () => toast.error('Refund failed'),
       },
-      onError: () => toast.error('Refund failed'),
-    })
+    )
   }
 
   return (
@@ -138,7 +144,12 @@ export function PaymentsListPage() {
           </div>
         }
       >
-        {confirmRefund && `Refund ${formatCurrencyPrecise(confirmRefund.amount)} from invoice ${confirmRefund.invoice?.invoice_number}?`}
+        {confirmRefund && (
+          <div className="space-y-4">
+            <p>{`Refund ${formatCurrencyPrecise(confirmRefund.amount)} from invoice ${confirmRefund.invoice?.invoice_number}?`}</p>
+            {confirmRefund.method === 'cash' && <CashDrawerSelect value={drawer} onChange={setDrawer} />}
+          </div>
+        )}
       </Modal>
     </div>
   )

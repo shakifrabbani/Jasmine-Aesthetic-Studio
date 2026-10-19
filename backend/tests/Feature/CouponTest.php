@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Coupon;
-use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -132,32 +131,21 @@ class CouponTest extends TestCase
             ->assertJsonPath('data.discount_amount', 30);
     }
 
-    /** The explicit "prevent expired coupons / validate usage limits" requirement. */
-    public function test_a_coupon_stops_working_once_its_usage_limit_is_reached(): void
+    /**
+     * A coupon is only ever used up by the bill it discounts (POS checkout —
+     * see PosCouponTest for limits, per-client limits and concurrency). There
+     * is no endpoint that burns a use on its own.
+     */
+    public function test_there_is_no_standalone_redeem_endpoint(): void
     {
-        $coupon = Coupon::factory()->create(['code' => 'LIMIT2', 'usage_limit' => 2, 'min_amount' => null]);
+        $coupon = Coupon::factory()->create(['code' => 'NOREDEEM', 'min_amount' => null]);
         $this->actingAsAdmin();
 
-        $this->postJson('/api/v1/coupons/redeem', ['code' => 'LIMIT2', 'order_amount' => 100])->assertJsonPath('data.valid', true);
-        $this->postJson('/api/v1/coupons/redeem', ['code' => 'LIMIT2', 'order_amount' => 100])->assertJsonPath('data.valid', true);
+        $status = $this->postJson('/api/v1/coupons/redeem', ['code' => 'NOREDEEM', 'order_amount' => 100])->status();
+        $this->assertContains($status, [404, 405], 'no such endpoint');
 
-        $third = $this->postJson('/api/v1/coupons/redeem', ['code' => 'LIMIT2', 'order_amount' => 100]);
-        $third->assertJsonPath('data.valid', false)
-            ->assertJsonPath('data.reason', 'This coupon has reached its usage limit.');
-
-        $this->assertSame(2, $coupon->fresh()->usage_count);
-    }
-
-    public function test_redeeming_records_a_redemption_and_increments_usage_count(): void
-    {
-        $coupon = Coupon::factory()->create(['code' => 'TRACKME', 'min_amount' => null]);
-        $this->actingAsAdmin();
-
-        $this->postJson('/api/v1/coupons/redeem', ['code' => 'TRACKME', 'order_amount' => 80])
-            ->assertJsonPath('data.valid', true);
-
-        $this->assertSame(1, $coupon->fresh()->usage_count);
-        $this->assertDatabaseHas('coupon_redemptions', ['coupon_id' => $coupon->id, 'order_amount' => 80]);
+        $this->assertSame(0, $coupon->fresh()->usage_count);
+        $this->assertDatabaseCount('coupon_redemptions', 0);
     }
 
     public function test_validating_does_not_record_a_redemption(): void
@@ -170,28 +158,6 @@ class CouponTest extends TestCase
 
         $this->assertSame(0, $coupon->fresh()->usage_count);
         $this->assertDatabaseCount('coupon_redemptions', 0);
-    }
-
-    public function test_a_customer_cannot_exceed_their_per_customer_redemption_limit(): void
-    {
-        // min_amount explicitly nulled — CouponFactory randomizes it, and a
-        // stray 100/150 would fail these $50 orders on that check instead
-        // of the per-customer-limit check this test actually targets.
-        $coupon = Coupon::factory()->create(['code' => 'ONEEACH', 'per_customer_limit' => 1, 'usage_limit' => null, 'min_amount' => null]);
-        $customer = Customer::factory()->create();
-        $this->actingAsAdmin();
-
-        $this->postJson('/api/v1/coupons/redeem', ['code' => 'ONEEACH', 'customer_uuid' => $customer->uuid, 'order_amount' => 50])
-            ->assertJsonPath('data.valid', true);
-
-        $second = $this->postJson('/api/v1/coupons/redeem', ['code' => 'ONEEACH', 'customer_uuid' => $customer->uuid, 'order_amount' => 50]);
-        $second->assertJsonPath('data.valid', false)
-            ->assertJsonPath('data.reason', 'You have already used this coupon the maximum number of times.');
-
-        // A different customer is unaffected by the first customer's usage.
-        $otherCustomer = Customer::factory()->create();
-        $this->postJson('/api/v1/coupons/redeem', ['code' => 'ONEEACH', 'customer_uuid' => $otherCustomer->uuid, 'order_amount' => 50])
-            ->assertJsonPath('data.valid', true);
     }
 
     public function test_admin_can_soft_delete_and_restore_a_coupon(): void

@@ -105,7 +105,7 @@ export const ENDPOINTS = {
     LIST: '/coupons',
     TRASHED: '/coupons/trashed',
     VALIDATE: '/coupons/validate',
-    REDEEM: '/coupons/redeem',
+    redemptions: (uuid) => `/coupons/${uuid}/redemptions`,
     show: (uuid) => `/coupons/${uuid}`,
     update: (uuid) => `/coupons/${uuid}`,
     destroy: (uuid) => `/coupons/${uuid}`,
@@ -209,6 +209,12 @@ export const ENDPOINTS = {
     void: (uuid) => `/invoices/${uuid}/void`,
     pdf: (uuid) => `/invoices/${uuid}/pdf`,
     payments: (uuid) => `/invoices/${uuid}/payments`,
+  },
+  CASH_SESSIONS: {
+    LIST: '/cash-sessions',
+    show: (uuid) => `/cash-sessions/${uuid}`,
+    reopen: (uuid) => `/cash-sessions/${uuid}/reopen`,
+    COLLECTIONS: '/reports/cash-collections',
   },
   PAYMENTS: {
     LIST: '/payments',

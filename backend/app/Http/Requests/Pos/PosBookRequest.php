@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Pos;
 
+use App\Rules\ClientPhone;
 use Illuminate\Foundation\Http\FormRequest;
 
 /** A phone/walk-in booking taken at the branch till (PosService::book()). */
@@ -28,7 +29,7 @@ class PosBookRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:32'],
+            'phone' => ['required', 'string', 'max:32', new ClientPhone],
             'email' => ['nullable', 'email', 'max:255'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'staff_uuid' => ['nullable', 'uuid', 'exists:staff,uuid'],

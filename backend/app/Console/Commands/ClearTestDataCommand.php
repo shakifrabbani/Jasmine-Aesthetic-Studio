@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Models\Coupon;
 use App\Services\PublicContentService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -38,6 +39,9 @@ class ClearTestDataCommand extends Command
         'reviews' => 'review submissions',
         'coupon_redemptions' => 'coupon redemptions',
         'expenses' => 'expenses',
+        'cash_movements' => 'counter cash in / out',
+        'cash_session_events' => 'counter session history',
+        'cash_sessions' => 'counter sessions (Day Open / Close)',
         'staff_attendances' => 'staff attendance',
         'staff_leaves' => 'staff leave',
         'activity_logs' => 'activity feed',
@@ -80,6 +84,8 @@ class ClearTestDataCommand extends Command
                 DB::table($table)->delete();
             }
             DB::table('customers')->whereIn('id', $customers)->delete();
+            // The coupons are kept; their use counts go back to match the (now no) uses.
+            Coupon::resyncUsageCounts();
         });
 
         // Stale cached figures/menus and the old database-store rows.

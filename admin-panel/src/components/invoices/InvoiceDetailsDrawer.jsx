@@ -6,6 +6,7 @@ import { useInvoiceDetail, useSendInvoice, useDownloadInvoicePdf, usePrintInvoic
 import { useRecordPayment, useRefundPayment } from '@/hooks/usePayments'
 import { useToast } from '@/hooks/useToast'
 import { formatCurrencyPrecise, formatDate } from '@/utils/format'
+import { CashDrawerSelect } from '@/components/cash-register/CashDrawerSelect'
 
 const STATUS_VARIANT = { unpaid: 'warning', partially_paid: 'info', paid: 'success', refunded: 'default', cancelled: 'danger' }
 const METHOD_OPTIONS = [
@@ -57,12 +58,14 @@ function RecordPaymentForm({ invoice }) {
 function VoidInvoiceForm({ invoice }) {
   const [isOpen, setIsOpen] = useState(false)
   const [reason, setReason] = useState('')
+  const [drawer, setDrawer] = useState('')
   const voidInvoice = useVoidInvoice()
   const toast = useToast()
+  const paidInCash = (invoice.payments ?? []).some((p) => p.method === 'cash' && p.status !== 'refunded')
 
   const submit = () => {
     voidInvoice.mutate(
-      { uuid: invoice.uuid, reason: reason.trim() },
+      { uuid: invoice.uuid, reason: reason.trim(), cashSessionUuid: paidInCash ? drawer : undefined },
       {
         onSuccess: () => {
           toast.success(`Invoice ${invoice.invoice_number} voided`)
@@ -87,6 +90,7 @@ function VoidInvoiceForm({ invoice }) {
       <p className="text-sm font-medium text-red-700">Void {invoice.invoice_number}?</p>
       <p className="mt-1 text-xs text-red-700/80">Its payments are refunded and its appointments cancelled. The bill stays on record.</p>
       <Input className="mt-2" placeholder="Reason (required)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
+      {paidInCash && <CashDrawerSelect className="mt-2" value={drawer} onChange={setDrawer} />}
       <div className="mt-2 flex justify-end gap-2">
         <Button size="sm" variant="outline" onClick={() => setIsOpen(false)}>Keep</Button>
         <Button size="sm" variant="danger" leadingIcon={Ban} onClick={submit} isLoading={voidInvoice.isPending} disabled={reason.trim().length < 3}>
@@ -100,20 +104,30 @@ function VoidInvoiceForm({ invoice }) {
 function PaymentsList({ payments, canRefund = true }) {
   const refundPayment = useRefundPayment()
   const toast = useToast()
+  // A cash refund asks which counter's drawer the cash leaves.
+  const [cashRefund, setCashRefund] = useState(null)
+  const [drawer, setDrawer] = useState('')
 
   if (!payments?.length) return <p className="text-sm text-gray-400">No payments recorded yet.</p>
 
-  const refund = (uuid) => {
-    refundPayment.mutate(uuid, {
-      onSuccess: () => toast.success('Payment refunded'),
-      onError: () => toast.error('Refund failed'),
-    })
+  const refund = (uuid, cashSessionUuid) => {
+    refundPayment.mutate(
+      { uuid, cashSessionUuid: cashSessionUuid || undefined },
+      {
+        onSuccess: () => {
+          toast.success('Payment refunded')
+          setCashRefund(null)
+          setDrawer('')
+        },
+        onError: (error) => toast.error('Refund failed', error.response?.data?.errors ? Object.values(error.response.data.errors)[0]?.[0] : undefined),
+      },
+    )
   }
 
   return (
     <ul className="space-y-2">
       {payments.map((p) => (
-        <li key={p.uuid} className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 p-2.5 text-sm">
+        <li key={p.uuid} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-100 p-2.5 text-sm">
           <div>
             <p className="font-medium text-gray-800">{formatCurrencyPrecise(p.amount)} — {p.method_label}</p>
             <p className="text-xs text-gray-400">{formatDate(p.paid_at)}{p.reference ? ` · ${p.reference}` : ''}</p>
@@ -123,7 +137,7 @@ function PaymentsList({ payments, canRefund = true }) {
             {canRefund && p.status !== 'refunded' && (
               <button
                 type="button"
-                onClick={() => refund(p.uuid)}
+                onClick={() => (p.method === 'cash' ? setCashRefund(p) : refund(p.uuid))}
                 className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-600"
                 aria-label="Refund payment"
                 title="Refund"
@@ -132,6 +146,17 @@ function PaymentsList({ payments, canRefund = true }) {
               </button>
             )}
           </div>
+          {cashRefund?.uuid === p.uuid && (
+            <div className="mt-2 w-full space-y-2 rounded-lg border border-red-200 bg-red-50 p-2.5">
+              <CashDrawerSelect value={drawer} onChange={setDrawer} />
+              <div className="flex justify-end gap-2">
+                <Button size="sm" variant="outline" onClick={() => setCashRefund(null)}>Keep</Button>
+                <Button size="sm" variant="danger" onClick={() => refund(p.uuid, drawer)} isLoading={refundPayment.isPending}>
+                  Refund {formatCurrencyPrecise(p.amount)}
+                </Button>
+              </div>
+            </div>
+          )}
         </li>
       ))}
     </ul>
@@ -187,6 +212,13 @@ export function InvoiceDetailsDrawer({ isOpen, onClose, invoiceUuid, onEdit }) {
             <p className="text-xs text-gray-400">{invoice.customer?.phone}{invoice.customer?.email ? ` · ${invoice.customer.email}` : ''}</p>
           </div>
 
+          {invoice.served_by?.name && (
+            <div>
+              <p className="text-sm text-gray-500">Served by</p>
+              <p className="font-medium text-gray-900">{invoice.served_by.name}</p>
+            </div>
+          )}
+
           <div>
             <h3 className="mb-2 text-sm font-semibold text-gray-700">Items</h3>
             <table className="w-full text-sm">
@@ -201,7 +233,12 @@ export function InvoiceDetailsDrawer({ isOpen, onClose, invoiceUuid, onEdit }) {
               <tbody>
                 {invoice.items?.map((item, i) => (
                   <tr key={i} className="border-t border-gray-100">
-                    <td className="py-1.5">{item.description}</td>
+                    <td className="py-1.5">
+                      {item.description}
+                      {item.list_price != null && item.list_price !== item.unit_price && (
+                        <span className="block text-xs text-amber-700">Priced at the till · menu {formatCurrencyPrecise(item.list_price)}</span>
+                      )}
+                    </td>
                     <td className="py-1.5 text-right">{item.quantity}</td>
                     <td className="py-1.5 text-right">{formatCurrencyPrecise(item.unit_price)}</td>
                     <td className="py-1.5 text-right">{formatCurrencyPrecise(item.amount)}</td>
@@ -213,7 +250,7 @@ export function InvoiceDetailsDrawer({ isOpen, onClose, invoiceUuid, onEdit }) {
 
           <div className="rounded-lg bg-gray-50 p-3 text-sm">
             <div className="flex justify-between text-gray-600"><span>Subtotal</span><span>{formatCurrencyPrecise(invoice.subtotal)}</span></div>
-            <div className="flex justify-between text-gray-600"><span>Discount</span><span>-{formatCurrencyPrecise(invoice.discount_amount)}</span></div>
+            <div className="flex justify-between text-gray-600"><span>{invoice.coupon ? `Coupon ${invoice.coupon.code}` : 'Discount'}</span><span>-{formatCurrencyPrecise(invoice.discount_amount)}</span></div>
             <div className="flex justify-between text-gray-600"><span>Tax</span><span>{formatCurrencyPrecise(invoice.tax_amount)}</span></div>
             <div className="flex justify-between border-t border-gray-200 pt-1 font-semibold text-gray-900"><span>Total</span><span>{formatCurrencyPrecise(invoice.total)}</span></div>
             <div className="flex justify-between text-gray-600"><span>Paid</span><span>{formatCurrencyPrecise(invoice.paid_amount)}</span></div>

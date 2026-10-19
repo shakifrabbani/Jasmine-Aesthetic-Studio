@@ -44,6 +44,16 @@ class InvoiceResource extends JsonResource
                 'phone' => $this->customer->phone,
                 'email' => $this->customer->email,
             ] : null),
+            // The name as it was when the bill was issued (a snapshot), so a
+            // reprint names the same person after a rename or departure.
+            'served_by' => $this->staff_name !== null ? ['name' => $this->staff_name] : null,
+            // Rung up while the till was offline, and why it needs an admin's look.
+            'offline_recorded_at' => $this->offline_recorded_at,
+            'review_reason' => $this->review_reason,
+            'coupon' => $this->coupon_code !== null ? [
+                'code' => $this->coupon_code,
+                'discount_amount' => (float) $this->discount_amount,
+            ] : null,
             'booking' => $this->whenLoaded('booking', fn () => $this->booking ? [
                 'uuid' => $this->booking->uuid,
                 'reference' => $this->booking->reference,

@@ -33,9 +33,10 @@ class UpdateCouponRequest extends FormRequest
     {
         return [
             'code' => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('coupons', 'code')->ignore($this->route('coupon'), 'uuid')],
+            'name' => ['nullable', 'string', 'max:120'],
             'discount_type' => ['required', Rule::in(DiscountType::values())],
             'discount_value' => array_filter([
-                'required', 'numeric', 'min:0',
+                'required', 'numeric', 'gt:0',
                 $this->input('discount_type') === DiscountType::Percentage->value ? 'max:100' : null,
             ]),
             'min_amount' => ['nullable', 'numeric', 'min:0'],
@@ -50,6 +51,9 @@ class UpdateCouponRequest extends FormRequest
             'status' => ['required', Rule::in(CouponStatus::values())],
             'service_uuids' => ['nullable', 'array'],
             'service_uuids.*' => ['uuid', 'exists:services,uuid'],
+            // Empty = usable at every branch.
+            'branch_uuids' => ['nullable', 'array'],
+            'branch_uuids.*' => ['uuid', 'exists:branches,uuid'],
         ];
     }
 }

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Coupon\StoreCouponRequest;
 use App\Http\Requests\Coupon\UpdateCouponRequest;
 use App\Http\Requests\Coupon\ValidateCouponRequest;
+use App\Http\Resources\CouponRedemptionResource;
 use App\Http\Resources\CouponResource;
 use App\Models\Coupon;
 use App\Services\Interfaces\CouponServiceInterface;
@@ -68,7 +69,7 @@ class CouponController extends Controller
 
     public function restore(Request $request, string $coupon): JsonResponse
     {
-        $this->authorize('restore', Coupon::class);
+        $this->authorize('restore', $this->coupons->find($coupon, withTrashed: true));
         $restored = $this->coupons->restore($coupon, $request->user());
 
         return $this->success(new CouponResource($restored), 'Coupon restored successfully.');
@@ -92,16 +93,21 @@ class CouponController extends Controller
         return $this->success($this->formatResult($result), 'Coupon checked.');
     }
 
-    public function redeem(ValidateCouponRequest $request): JsonResponse
+    /**
+     * Every use of the coupon — which bill, client and branch, how much it
+     * took off, and whether that bill was later voided (use given back).
+     * There is deliberately no "redeem" endpoint: a coupon is only ever used
+     * up by a bill, inside its checkout (PosService).
+     */
+    public function redemptions(string $coupon): JsonResponse
     {
-        $this->authorize('update', Coupon::class);
-        $result = $this->coupons->redeem(
-            $request->validated('code'),
-            $request->validated('customer_uuid'),
-            $request->validated('order_amount'),
-        );
+        $this->authorize('viewAny', Coupon::class);
+        $perPage = (int) request()->integer('per_page', 15);
 
-        return $this->success($this->formatResult($result), $result['valid'] ? 'Coupon redeemed successfully.' : 'Coupon could not be redeemed.');
+        return $this->success(
+            CouponRedemptionResource::collection($this->coupons->redemptions($coupon, $perPage)),
+            'Coupon redemptions retrieved successfully.',
+        );
     }
 
     private function formatResult(array $result): array

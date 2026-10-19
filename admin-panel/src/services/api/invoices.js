@@ -39,8 +39,9 @@ export const invoicesApi = {
   },
 
   /** Reverse a bill: refunds its payments and keeps it on record as void. */
-  void: async ({ uuid, reason }) => {
-    const { data } = await apiClient.post(ENDPOINTS.INVOICES.void(uuid), { reason })
+  // `cashSessionUuid`: the counter whose drawer pays its cash back (optional).
+  void: async ({ uuid, reason, cashSessionUuid }) => {
+    const { data } = await apiClient.post(ENDPOINTS.INVOICES.void(uuid), { reason, cash_session_uuid: cashSessionUuid || undefined })
     return data.data
   },
 

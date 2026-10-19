@@ -89,7 +89,7 @@ class PurgeBranchCommandTest extends TestCase
         Sanctum::actingAs($till, ['*']);
         $service = Service::factory()->create(['price' => 2000, 'discount_price' => null]);
 
-        return $this->postJson('/api/v1/pos/checkout', ['service_uuids' => [$service->uuid], 'payment_method' => 'cash'])
+        return $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$service->uuid], 'payment_method' => 'cash'], $branch))
             ->assertStatus(201)
             ->json('data.invoice.uuid');
     }

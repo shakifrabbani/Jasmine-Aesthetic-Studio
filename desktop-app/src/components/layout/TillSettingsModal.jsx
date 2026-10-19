@@ -7,11 +7,12 @@ import { env } from '../../config/env'
 import { DEFAULT_SCREENSAVER_MINUTES, SCREENSAVER_OPTIONS } from '../../lib/screensaver'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Feedback'
-import { Receipt } from '../receipt/Receipt'
+import { PrintableReceipt } from '../receipt/PrintableReceipt'
+import { PAPER_WIDTHS } from '../../lib/paper'
 
 /**
- * The few things only this computer can set — its receipt printer,
- * auto-print and screensaver delay — plus reloading the menu and signing out. Everything else
+ * The few things only this computer can set — its receipt printer, paper
+ * width, auto-print and screensaver delay — plus reloading the menu and signing out. Everything else
  * (sales history, invoices, expenses, team, branch details, POS logins) is
  * the Branch Admin's, in the web admin panel.
  */
@@ -46,6 +47,8 @@ export function TillSettingsModal({ isOpen, onClose, prefs, onPrefsChange, onPre
   const sampleInvoice = {
     invoice_number: `${branch?.code ?? 'TEST'}-TEST-00000`,
     created_at: new Date().toISOString(),
+    customer: { name: 'Test client', phone: '0300 0000000' },
+    served_by: { name: user?.name ?? 'Test' },
     items: [{ description: 'Test print', quantity: 1, unit_price: 0, amount: 0 }],
     subtotal: 0,
     discount_amount: 0,
@@ -101,6 +104,18 @@ export function TillSettingsModal({ isOpen, onClose, prefs, onPrefsChange, onPre
             ) : (
               <p className="text-neutral-500">Running in a browser — receipts use the browser&apos;s print dialog.</p>
             )}
+            <select
+              value={prefs.paperWidth ?? 80}
+              onChange={(e) => update({ paperWidth: Number(e.target.value) })}
+              aria-label="Receipt paper width"
+              className="mt-2 h-11 w-full rounded-xl border border-neutral-200 bg-white px-3.5 text-sm focus:border-primary focus:outline-none"
+            >
+              {PAPER_WIDTHS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  Paper: {option.label}
+                </option>
+              ))}
+            </select>
             <label className="mt-3 flex items-center gap-2.5">
               <input type="checkbox" checked={Boolean(prefs.autoPrint)} onChange={(e) => update({ autoPrint: e.target.checked })} className="h-4 w-4 accent-primary" />
               Print the receipt automatically after every sale
@@ -151,11 +166,9 @@ export function TillSettingsModal({ isOpen, onClose, prefs, onPrefsChange, onPre
         </div>
       </Modal>
 
-      {/* Off-screen test receipt — the only thing that reaches the printer. */}
+      {/* The test receipt — printed, never shown on screen. */}
       {showTest && (
-        <div className="fixed -left-[9999px] top-0">
-          <Receipt invoice={sampleInvoice} branch={branch} salonName={settings?.salon_name} cashierName={user?.name} currency={settings?.currency ?? 'PKR'} />
-        </div>
+        <PrintableReceipt paperWidth={prefs.paperWidth} invoice={sampleInvoice} branch={branch} salonName={settings?.salon_name} currency={settings?.currency ?? 'PKR'} />
       )}
     </>
   )

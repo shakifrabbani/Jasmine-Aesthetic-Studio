@@ -30,6 +30,7 @@ import {
   ShieldCheck,
   Hand,
   KeyRound,
+  TicketPercent,
 } from 'lucide-react'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
@@ -100,6 +101,7 @@ const NAV_SECTIONS = [
       { label: 'Services & Deals', href: ROUTES.BRANCH_MENU, icon: Hand },
       { label: 'POS Logins & App', href: ROUTES.POS_LOGINS, icon: KeyRound },
       { label: 'POS Sales', href: ROUTES.KIOSK, icon: MonitorSmartphone },
+      { label: 'Coupons', href: ROUTES.COUPONS, icon: TicketPercent },
     ],
   },
   {
@@ -178,6 +180,7 @@ const BREADCRUMBS = {
   [ROUTES.FAQS]: [{ label: 'FAQs' }],
   [ROUTES.MEDIA_LIBRARY]: [{ label: 'Media Library' }],
   [ROUTES.PROMOTIONS]: [{ label: 'Promotions' }],
+  [ROUTES.COUPONS]: [{ label: 'Coupons' }],
   [ROUTES.TESTIMONIALS]: [{ label: 'Testimonials' }],
   [ROUTES.REVIEWS]: [{ label: 'Reviews' }],
   [ROUTES.FINANCE]: [{ label: 'Finance' }],

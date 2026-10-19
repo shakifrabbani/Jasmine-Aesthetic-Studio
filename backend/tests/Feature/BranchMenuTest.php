@@ -225,11 +225,11 @@ class BranchMenuTest extends TestCase
         $this->putJson("/api/v1/services/{$item->uuid}/branch-settings", ['price' => 4000])->assertOk();
 
         $this->actingAsPosUser($this->defaultBranch);
-        $this->postJson('/api/v1/pos/checkout', ['name' => 'Walk-in', 'service_uuids' => [$item->uuid], 'payment_method' => 'cash'])
+        $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$item->uuid], 'payment_method' => 'cash']))
             ->assertStatus(201)
             ->assertJsonPath('data.invoice.total', 4000);
 
-        $this->postJson('/api/v1/pos/checkout', ['name' => 'Walk-in', 'service_uuids' => [$cityOnly->uuid], 'payment_method' => 'cash'])
+        $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$cityOnly->uuid], 'payment_method' => 'cash']))
             ->assertStatus(422)
             ->assertJsonValidationErrors('service_uuid');
     }

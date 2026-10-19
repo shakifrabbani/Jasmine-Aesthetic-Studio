@@ -2,6 +2,10 @@ import axios from 'axios'
 import { env } from '../config/env'
 
 export const SESSION_EXPIRED_EVENT = 'pos:session-expired'
+/** Fired on every request: detail.reachable = did the server answer at all. */
+export const NETWORK_EVENT = 'pos:network'
+
+const announce = (reachable) => window.dispatchEvent(new CustomEvent(NETWORK_EVENT, { detail: { reachable } }))
 
 /**
  * In-memory request credentials, set by SessionProvider. Kept out of React
@@ -36,8 +40,13 @@ apiClient.interceptors.request.use((config) => {
 })
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    announce(true)
+    return response
+  },
   (error) => {
+    // No reply at all = no connection (a cancelled request says nothing).
+    if (!axios.isCancel(error)) announce(Boolean(error.response))
     const status = error.response?.status
     const isLogin = error.config?.url?.includes('/auth/login')
 

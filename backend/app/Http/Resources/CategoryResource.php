@@ -22,6 +22,7 @@ class CategoryResource extends JsonResource
             'image_path' => $this->image_path,
             'image_url' => $this->image_path ? Storage::disk('public')->url($this->image_path) : null,
             'status' => $this->status->value,
+            'pos_price_editable' => (bool) $this->pos_price_editable,
             'display_order' => $this->display_order,
             'services_count' => $this->whenCounted('services'),
             'created_at' => $this->created_at,

@@ -18,11 +18,11 @@ class Payment extends Model
     use BelongsToBranch, HasFactory, HasUuid, SoftDeletes;
 
     protected $fillable = [
-        'branch_id', 'invoice_id', 'customer_id', 'amount', 'method', 'reference',
-        'paid_at', 'status', 'notes', 'created_by',
+        'branch_id', 'cash_session_id', 'client_uuid', 'invoice_id', 'customer_id', 'amount', 'method', 'reference',
+        'paid_at', 'received_at', 'status', 'refunded_at', 'refund_cash_session_id', 'notes', 'created_by',
     ];
 
-    protected $hidden = ['id', 'branch_id', 'invoice_id', 'customer_id', 'created_by'];
+    protected $hidden = ['id', 'branch_id', 'cash_session_id', 'refund_cash_session_id', 'client_uuid', 'invoice_id', 'customer_id', 'created_by'];
 
     protected function casts(): array
     {
@@ -30,6 +30,8 @@ class Payment extends Model
             'amount' => 'decimal:2',
             'method' => PaymentMethod::class,
             'paid_at' => 'date',
+            'received_at' => 'datetime',
+            'refunded_at' => 'datetime',
             'status' => PaymentTransactionStatus::class,
         ];
     }

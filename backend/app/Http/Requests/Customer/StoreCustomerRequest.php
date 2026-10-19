@@ -6,6 +6,7 @@ namespace App\Http\Requests\Customer;
 
 use App\Enums\CustomerStatus;
 use App\Enums\MembershipTier;
+use App\Rules\UniqueClientPhone;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -32,7 +33,7 @@ class StoreCustomerRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:32'],
+            'phone' => ['required', 'string', 'max:32', new UniqueClientPhone],
             'email' => ['nullable', 'email', Rule::unique('customers', 'email')],
             'profile_image' => ['nullable', 'image', 'max:5120'],
             'gender' => ['nullable', Rule::in(['male', 'female', 'other'])],

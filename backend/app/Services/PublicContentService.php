@@ -153,6 +153,8 @@ final class PublicContentService implements PublicContentServiceInterface
         $key = 'public:services:v'.$version.':'.md5(serialize([$category, $featuredOnly, $gender, $branchUuid]));
 
         return Cache::remember($key, now()->addMinutes(10), fn () => $this->menuQuery($branchUuid)
+            // For pos_price_editable on each item — loaded before caching, so a cached menu never queries per item.
+            ->with('menuCategory:id,pos_price_editable')
             ->where('status', ServiceStatus::Published)
             ->inPublishedCategory()
             ->when($category, fn ($query) => $query->where('category', $category))

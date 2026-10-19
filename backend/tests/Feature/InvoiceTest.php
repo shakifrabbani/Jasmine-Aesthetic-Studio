@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Coupon;
 use App\Models\Customer;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -54,47 +56,36 @@ class InvoiceTest extends TestCase
         $this->assertMatchesRegularExpression('/^MAIN-\d{4}-\d{5}$/', $response->json('data.invoice_number'));
     }
 
-    public function test_discount_is_subtracted_before_tax_is_applied(): void
+    public function test_an_admin_cannot_type_a_discount_into_a_bill(): void
     {
         $this->actingAsAdmin();
         $customer = Customer::factory()->create();
+        $bill = ['customer_uuid' => $customer->uuid, 'issue_date' => now()->toDateString(), 'items' => [['description' => 'Service', 'quantity' => 1, 'unit_price' => 200]]];
 
-        // subtotal = 200, discount = 20 -> taxable base = 180, tax @10% = 18, total = 198.
-        $response = $this->postJson('/api/v1/invoices', [
-            'customer_uuid' => $customer->uuid,
-            'issue_date' => now()->toDateString(),
-            'discount_amount' => 20,
-            'tax_rate' => 10,
-            'items' => [
-                ['description' => 'Service', 'quantity' => 1, 'unit_price' => 200],
-            ],
-        ]);
-
-        $response->assertStatus(201);
-        $response->assertJsonPath('data.subtotal', 200);
-        $response->assertJsonPath('data.discount_amount', 20);
-        $response->assertJsonPath('data.tax_amount', 18);
-        $response->assertJsonPath('data.total', 198);
+        $this->postJson('/api/v1/invoices', [...$bill, 'discount_amount' => 20])
+            ->assertStatus(422)->assertJsonValidationErrors('discount_amount');
+        $uuid = $this->postJson('/api/v1/invoices', $bill)->assertCreated()->assertJsonPath('data.discount_amount', 0)->json('data.uuid');
+        $this->putJson("/api/v1/invoices/{$uuid}", [...$bill, 'discount_amount' => 50])
+            ->assertStatus(422)->assertJsonValidationErrors('discount_amount');
     }
 
-    public function test_discount_cannot_exceed_subtotal(): void
+    public function test_editing_a_coupon_bill_keeps_its_discount_and_tax_comes_after_it(): void
     {
+        $service = Service::factory()->create(['price' => 200, 'discount_price' => null]);
+        Coupon::factory()->create(['code' => 'LESS20', 'discount_type' => 'fixed', 'discount_value' => 20, 'min_amount' => null, 'max_discount' => null]);
+        $this->actingAsPosUser();
+        $bill = $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$service->uuid], 'coupon_code' => 'LESS20', 'amount_paid' => 0]))
+            ->assertCreated()->assertJsonPath('data.invoice.total', 180)->json('data.invoice');
+
+        // subtotal 200, coupon 20 -> taxable 180, tax @10% = 18, total 198.
         $this->actingAsAdmin();
-        $customer = Customer::factory()->create();
-
-        $response = $this->postJson('/api/v1/invoices', [
-            'customer_uuid' => $customer->uuid,
-            'issue_date' => now()->toDateString(),
-            'discount_amount' => 500, // way more than the 100 subtotal
-            'items' => [
-                ['description' => 'Service', 'quantity' => 1, 'unit_price' => 100],
-            ],
-        ]);
-
-        $response->assertStatus(201);
-        // Discount is clamped to the subtotal — total can never go negative.
-        $response->assertJsonPath('data.discount_amount', 100);
-        $response->assertJsonPath('data.total', 0);
+        $this->putJson("/api/v1/invoices/{$bill['uuid']}", [
+            'issue_date' => now()->toDateString(), 'tax_rate' => 10,
+            'items' => [['description' => $service->name, 'service_uuid' => $service->uuid, 'quantity' => 1, 'unit_price' => 200]],
+        ])->assertOk()
+            ->assertJsonPath('data.discount_amount', 20)
+            ->assertJsonPath('data.tax_amount', 18)
+            ->assertJsonPath('data.total', 198);
     }
 
     public function test_invoice_numbers_increment_sequentially_within_the_year(): void

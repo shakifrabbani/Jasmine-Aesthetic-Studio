@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Booking;
 use App\Models\Branch;
+use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\Expense;
 use App\Models\Invoice;
@@ -40,7 +41,7 @@ class InvoiceIntegrityTest extends TestCase
     {
         $service = Service::factory()->create(['price' => $price, 'discount_price' => null]);
 
-        return $this->postJson('/api/v1/pos/checkout', ['service_uuids' => [$service->uuid], 'payment_method' => 'cash', ...$payload])
+        return $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$service->uuid], 'payment_method' => 'cash', ...$payload]))
             ->assertStatus(201)
             ->json('data');
     }
@@ -183,7 +184,7 @@ class InvoiceIntegrityTest extends TestCase
     {
         $this->actingAsBranchAdmin($this->defaultBranch);
         $services = Service::factory()->count(2)->create(['price' => 1500, 'discount_price' => null]);
-        $invoice = $this->postJson('/api/v1/pos/checkout', ['service_uuids' => $services->pluck('uuid')->all()])->assertStatus(201)->json('data.invoice');
+        $invoice = $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => $services->pluck('uuid')->all()]))->assertStatus(201)->json('data.invoice');
         $this->assertSame(['paid', 'paid'], Booking::query()->pluck('payment_status')->map->value->all());
 
         $this->postJson("/api/v1/invoices/{$invoice['uuid']}/void", ['reason' => 'Rung up twice'])->assertOk();
@@ -289,7 +290,8 @@ class InvoiceIntegrityTest extends TestCase
         $services = Service::factory()->count(3)->create(['price' => 100, 'discount_price' => null]);
 
         // 200 over three equal lines is 66.67 each — 200.01 if every line is rounded on its own.
-        $this->postJson('/api/v1/pos/checkout', ['service_uuids' => $services->pluck('uuid')->all(), 'discount_amount' => 100])
+        Coupon::factory()->create(['code' => 'LESS100', 'discount_type' => 'fixed', 'discount_value' => 100, 'min_amount' => null, 'max_discount' => null]);
+        $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => $services->pluck('uuid')->all(), 'coupon_code' => 'LESS100']))
             ->assertStatus(201)
             ->assertJsonPath('data.invoice.total', 200);
 
@@ -303,7 +305,7 @@ class InvoiceIntegrityTest extends TestCase
     {
         $this->actingAsPosUser($this->defaultBranch);
         $service = Service::factory()->create(['price' => 2500, 'discount_price' => null]);
-        $payload = ['service_uuids' => [$service->uuid], 'payment_method' => 'cash', 'idempotency_key' => (string) Str::uuid()];
+        $payload = $this->posSale(['service_uuids' => [$service->uuid], 'payment_method' => 'cash', 'idempotency_key' => (string) Str::uuid()]);
 
         $first = $this->postJson('/api/v1/pos/checkout', $payload)->assertStatus(201)->json('data');
         // The reply never reached the till; the cashier presses Charge again.
@@ -343,7 +345,7 @@ class InvoiceIntegrityTest extends TestCase
 
         $this->actingAsPosUser($this->defaultBranch);
         $service = Service::factory()->create();
-        $response = $this->postJson('/api/v1/pos/checkout', ['service_uuids' => [$service->uuid], 'idempotency_key' => $key])
+        $response = $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$service->uuid], 'idempotency_key' => $key]))
             ->assertStatus(422)
             ->assertJsonValidationErrors('idempotency_key');
 
@@ -431,7 +433,7 @@ class InvoiceIntegrityTest extends TestCase
         $this->postJson('/api/v1/payments', ['invoice_uuid' => $partPaid->uuid, 'amount' => 400, 'method' => 'cash'])->assertStatus(201);
 
         $this->actingAsBranchAdmin($this->city);
-        $this->sell(['custom_items' => [['description' => 'Nail art', 'unit_price' => 700]]]);
+        $this->sell([], 3200);
         $voided = $this->sell([], 1200)['invoice']['uuid'];
         $this->postJson("/api/v1/invoices/{$voided}/void", ['reason' => 'Customer left'])->assertOk();
 
@@ -483,11 +485,12 @@ class InvoiceIntegrityTest extends TestCase
     {
         $this->actingAsBranchAdmin($this->defaultBranch);
         $services = Service::factory()->count(2)->create(['price' => 1750, 'discount_price' => null]);
-        $invoice = $this->postJson('/api/v1/pos/checkout', [
-            'service_uuids' => $services->pluck('uuid')->all(),
-            'custom_items' => [['description' => 'Cuticle oil', 'unit_price' => 450]],
-            'discount_percent' => 10,
-        ])->assertStatus(201)->json('data.invoice');
+        $oil = Service::factory()->create(['name' => 'Cuticle oil', 'price' => 450, 'discount_price' => null]);
+        Coupon::factory()->create(['code' => 'TEN', 'discount_type' => 'percentage', 'discount_value' => 10, 'min_amount' => null, 'max_discount' => null]);
+        $invoice = $this->postJson('/api/v1/pos/checkout', $this->posSale([
+            'service_uuids' => [...$services->pluck('uuid')->all(), $oil->uuid],
+            'coupon_code' => 'TEN',
+        ]))->assertStatus(201)->json('data.invoice');
 
         // 1750 + 1750 + 450 = 3950, less 10% = 3555.
         $this->assertSame([3950, 395, 3555, 3555, 0], [$invoice['subtotal'], $invoice['discount_amount'], $invoice['total'], $invoice['paid_amount'], $invoice['remaining_amount']]);
@@ -501,7 +504,7 @@ class InvoiceIntegrityTest extends TestCase
         $this->assertSame(3950.0, (float) collect($detail['items'])->sum('amount'));
         $this->assertSame(3555.0, (float) collect($detail['payments'])->sum('amount'));
 
-        $this->assertStringContainsString("{$invoice['invoice_number']},\"Walk-in Customer\",".now()->toDateString().',"3,555.00","3,555.00",0.00,Paid', $this->get('/api/v1/invoices/export')->streamedContent());
+        $this->assertStringContainsString("{$invoice['invoice_number']},\"Test Client\",".now()->toDateString().',"3,555.00","3,555.00",0.00,Paid', $this->get('/api/v1/invoices/export')->streamedContent());
         $this->get("/api/v1/invoices/{$invoice['uuid']}/pdf")->assertOk()->assertHeader('Content-Type', 'application/pdf');
     }
 

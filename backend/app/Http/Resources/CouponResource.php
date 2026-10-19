@@ -17,6 +17,7 @@ class CouponResource extends JsonResource
         return [
             'uuid' => $this->uuid,
             'code' => $this->code,
+            'name' => $this->name,
             'discount_type' => $this->discount_type->value,
             'discount_value' => (float) $this->discount_value,
             'min_amount' => $this->min_amount !== null ? (float) $this->min_amount : null,
@@ -31,6 +32,18 @@ class CouponResource extends JsonResource
             'applicable_services' => $this->whenLoaded('services', fn () => $this->services->map(fn ($s) => [
                 'uuid' => $s->uuid,
                 'name' => $s->name,
+            ])),
+            // Whose coupon it is: a branch's own (its admin made it) or the salon's (null).
+            'owner_branch' => $this->whenLoaded('ownerBranch', fn () => $this->ownerBranch ? [
+                'uuid' => $this->ownerBranch->uuid,
+                'name' => $this->ownerBranch->name,
+            ] : null),
+            // Whether the person asking may edit / delete it.
+            'can_manage' => (bool) $request->user()?->can('update', $this->resource),
+            // Empty = every branch.
+            'branches' => $this->whenLoaded('branches', fn () => $this->branches->map(fn ($b) => [
+                'uuid' => $b->uuid,
+                'name' => $b->name,
             ])),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

@@ -19,11 +19,17 @@ interface CouponRepositoryInterface extends BaseRepositoryInterface
 
     public function restoreByUuid(string $uuid): bool;
 
-    public function paginateTrashed(int $perPage = 15): LengthAwarePaginator;
+    /** $visibleAtBranchId: only the coupons that branch can use (a Branch Admin's view). */
+    public function paginate(int $perPage = 15, array $columns = ['*'], ?int $visibleAtBranchId = null): LengthAwarePaginator;
+
+    public function paginateTrashed(int $perPage = 15, ?int $visibleAtBranchId = null): LengthAwarePaginator;
 
     public function codeExists(string $code, ?string $exceptUuid = null): bool;
 
-    public function countCustomerRedemptions(int $couponId, int $customerId): int;
-
-    public function recordRedemption(int $couponId, ?int $customerId, ?float $orderAmount, float $discountApplied): void;
+    /**
+     * Uses by this client that still stand (a voided bill's reversed use
+     * doesn't count). $current: read the latest committed rows (a locking
+     * read) — required inside a sale's transaction.
+     */
+    public function countCustomerRedemptions(int $couponId, int $customerId, bool $current = false): int;
 }

@@ -69,6 +69,7 @@ final class UserManagementService implements UserManagementServiceInterface
             'role' => $role->value,
             'branch_id' => $this->branchIdFor($actor, $role, $data['branch_uuid'] ?? null),
             'is_active' => $data['is_active'] ?? true,
+            'pos_tab_limit' => $role === UserRole::PosUser ? ($data['pos_tab_limit'] ?? null) : null,
             'email_verified_at' => now(),
         ]);
 
@@ -105,6 +106,12 @@ final class UserManagementService implements UserManagementServiceInterface
             'role' => $role->value,
             'branch_id' => $branchId,
             'is_active' => $isActive,
+            // A tab allowance only means something for a POS login. Changing
+            // it doesn't sign the till out: it takes effect when the till
+            // next loads its session.
+            'pos_tab_limit' => $role === UserRole::PosUser
+                ? (array_key_exists('pos_tab_limit', $data) ? $data['pos_tab_limit'] : $user->pos_tab_limit)
+                : null,
         ]);
 
         // Whatever the account could do a moment ago, it may not be allowed

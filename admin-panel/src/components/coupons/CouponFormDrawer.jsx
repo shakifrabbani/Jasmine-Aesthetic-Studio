@@ -3,8 +3,10 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Drawer } from '@/components/ui/Drawer'
-import { Button, Input, DatePicker, Select } from '@/components/ui'
+import { Button, Input, Select } from '@/components/ui'
 import { useCreateCoupon, useUpdateCoupon } from '@/hooks/useCoupons'
+import { useBranchOptions } from '@/hooks/useBranches'
+import { useRole } from '@/hooks/useRole'
 import { useServicesList } from '@/hooks/useServices'
 import { useToast } from '@/hooks/useToast'
 import { applyApiErrors } from '@/utils/applyApiErrors'
@@ -32,8 +34,9 @@ const couponSchema = z
       .min(1, 'Code is required')
       .max(50)
       .regex(/^[A-Za-z0-9_-]+$/, 'Letters, numbers, hyphens, and underscores only'),
+    name: z.string().trim().max(120),
     discount_type: z.enum(['percentage', 'fixed']),
-    discount_value: z.string().min(1, 'Discount value is required').refine((v) => !isNaN(Number(v)) && Number(v) >= 0, 'Enter a valid amount'),
+    discount_value: z.string().min(1, 'Discount value is required').refine((v) => !isNaN(Number(v)) && Number(v) > 0, 'Enter an amount above zero'),
     min_amount: numericOptional('Enter a valid amount'),
     max_discount: numericOptional('Enter a valid amount'),
     starts_at: z.string(),
@@ -53,6 +56,7 @@ const couponSchema = z
 
 const emptyValues = {
   code: '',
+  name: '',
   discount_type: 'percentage',
   discount_value: '',
   min_amount: '',
@@ -64,15 +68,20 @@ const emptyValues = {
   status: 'active',
 }
 
+// <input type="datetime-local"> takes "YYYY-MM-DDTHH:mm" — the API's ISO
+// string is salon time with its offset, so its first 16 characters are it.
+const toDatetimeLocal = (isoString) => (isoString ? isoString.slice(0, 16) : '')
+
 function valuesFromCoupon(coupon) {
   return {
     code: coupon.code,
+    name: coupon.name ?? '',
     discount_type: coupon.discount_type,
     discount_value: String(coupon.discount_value),
     min_amount: coupon.min_amount !== null ? String(coupon.min_amount) : '',
     max_discount: coupon.max_discount !== null ? String(coupon.max_discount) : '',
-    starts_at: coupon.starts_at ? coupon.starts_at.slice(0, 10) : '',
-    expires_at: coupon.expires_at ? coupon.expires_at.slice(0, 10) : '',
+    starts_at: toDatetimeLocal(coupon.starts_at),
+    expires_at: toDatetimeLocal(coupon.expires_at),
     usage_limit: coupon.usage_limit !== null ? String(coupon.usage_limit) : '',
     per_customer_limit: coupon.per_customer_limit !== null ? String(coupon.per_customer_limit) : '',
     status: coupon.status,
@@ -85,9 +94,13 @@ export function CouponFormDrawer({ isOpen, onClose, coupon }) {
   const createCoupon = useCreateCoupon()
   const updateCoupon = useUpdateCoupon()
   const { data: servicesPage } = useServicesList(LOOKUP_PARAMS)
+  const { data: branches = [] } = useBranchOptions()
+  // A Branch Admin's coupon always belongs to (and works only at) their branch — the API sets it.
+  const { isSuperAdmin } = useRole()
   const toast = useToast()
 
   const [selectedServiceUuids, setSelectedServiceUuids] = useState([])
+  const [selectedBranchUuids, setSelectedBranchUuids] = useState([])
 
   const {
     register,
@@ -101,6 +114,7 @@ export function CouponFormDrawer({ isOpen, onClose, coupon }) {
     if (!isOpen) return
     reset(coupon ? valuesFromCoupon(coupon) : emptyValues)
     setSelectedServiceUuids((coupon?.applicable_services ?? []).map((s) => s.uuid))
+    setSelectedBranchUuids((coupon?.branches ?? []).map((b) => b.uuid))
   }, [isOpen, coupon, reset])
 
   const isPending = createCoupon.isPending || updateCoupon.isPending
@@ -109,13 +123,19 @@ export function CouponFormDrawer({ isOpen, onClose, coupon }) {
     setSelectedServiceUuids((prev) => (prev.includes(uuid) ? prev.filter((id) => id !== uuid) : [...prev, uuid]))
   }
 
+  const toggleBranch = (uuid) => {
+    setSelectedBranchUuids((prev) => (prev.includes(uuid) ? prev.filter((id) => id !== uuid) : [...prev, uuid]))
+  }
+
   const onSubmit = (values) => {
     const payload = {
       ...values,
       code: values.code.toUpperCase(),
+      name: values.name || null,
       starts_at: values.starts_at || null,
       expires_at: values.expires_at || null,
       service_uuids: selectedServiceUuids,
+      ...(isSuperAdmin ? { branch_uuids: selectedBranchUuids } : {}),
     }
 
     const onError = (error) => {
@@ -171,6 +191,8 @@ export function CouponFormDrawer({ isOpen, onClose, coupon }) {
           {...register('code')}
         />
 
+        <Input label="Name" helperText="Optional — e.g. Eid special" error={errors.name?.message} {...register('name')} />
+
         <div className="grid grid-cols-2 gap-4">
           <Select label="Discount Type" options={DISCOUNT_TYPE_OPTIONS} {...register('discount_type')} />
           <Input label="Discount Value" type="number" step="0.01" min="0" error={errors.discount_value?.message} {...register('discount_value')} />
@@ -182,12 +204,12 @@ export function CouponFormDrawer({ isOpen, onClose, coupon }) {
         </div>
 
         <div className="grid grid-cols-2 gap-4">
-          <DatePicker label="Start Date" helperText="Optional" error={errors.starts_at?.message} {...register('starts_at')} />
-          <DatePicker label="Expiry Date" helperText="Optional" error={errors.expires_at?.message} {...register('expires_at')} />
+          <Input label="Valid from" type="datetime-local" helperText="Optional — salon time" error={errors.starts_at?.message} {...register('starts_at')} />
+          <Input label="Expires at" type="datetime-local" helperText="Optional — salon time" error={errors.expires_at?.message} {...register('expires_at')} />
         </div>
 
         <div className="grid grid-cols-2 gap-4">
-          <Input label="Usage Limit" type="number" min="1" helperText="Total redemptions allowed" error={errors.usage_limit?.message} {...register('usage_limit')} />
+          <Input label="Usage Limit" type="number" min="1" helperText="Total uses allowed — 1 = one-time coupon" error={errors.usage_limit?.message} {...register('usage_limit')} />
           <Input label="Per-Customer Limit" type="number" min="1" helperText="Optional" error={errors.per_customer_limit?.message} {...register('per_customer_limit')} />
         </div>
 
@@ -209,7 +231,28 @@ export function CouponFormDrawer({ isOpen, onClose, coupon }) {
           </div>
         </div>
 
-        <Select label="Status" options={STATUS_OPTIONS} {...register('status')} />
+        {!isSuperAdmin && <p className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">This coupon works at your branch only.</p>}
+        {isSuperAdmin && branches.length > 1 && (
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">Branches</label>
+            <p className="mb-2 text-xs text-gray-500">Leave all unchecked to allow this coupon at every branch.</p>
+            <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-gray-200 p-3">
+              {branches.map((branch) => (
+                <label key={branch.uuid} className="flex items-center gap-2 text-sm text-gray-700">
+                  <input
+                    type="checkbox"
+                    checked={selectedBranchUuids.includes(branch.uuid)}
+                    onChange={() => toggleBranch(branch.uuid)}
+                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-2 focus:ring-primary/30"
+                  />
+                  {branch.name}
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <Select label="Status" options={STATUS_OPTIONS} helperText="Inactive coupons are refused at the till." {...register('status')} />
       </form>
     </Drawer>
   )

@@ -5,14 +5,16 @@ import { platform } from '../../lib/platform'
 import { formatMoney } from '../../lib/format'
 import { Button } from '../ui/Button'
 import { Receipt } from './Receipt'
+import { PrintableReceipt } from './PrintableReceipt'
 
 /**
  * Shown after a sale or appointment checkout (and for reprints from Sales
  * History): the receipt preview plus Print / New sale. Prints automatically
- * once when the till has "Print receipts automatically" switched on.
+ * once when the till has "Print receipts automatically" switched on, on the
+ * till's paper width.
  */
-export function ReceiptView({ invoice, tendered, onDone, doneLabel = 'New sale', title = 'Payment received', autoPrint = false }) {
-  const { branch, settings, user } = useSession()
+export function ReceiptView({ invoice, tendered, onDone, doneLabel = 'New sale', title = 'Payment received', autoPrint = false, paperWidth }) {
+  const { branch, settings } = useSession()
   const currency = settings?.currency ?? 'PKR'
   const [printState, setPrintState] = useState({ status: 'idle', message: null })
   const printedOnce = useRef(false)
@@ -68,8 +70,9 @@ export function ReceiptView({ invoice, tendered, onDone, doneLabel = 'New sale',
       </div>
 
       <div className="flex-1 py-4">
-        <Receipt invoice={invoice} branch={invoice.branch ?? branch} salonName={settings?.salon_name} cashierName={user?.name} currency={currency} tendered={tendered} />
+        <Receipt invoice={invoice} branch={invoice.branch ?? branch} salonName={settings?.salon_name} currency={currency} tendered={tendered} />
       </div>
+      <PrintableReceipt paperWidth={paperWidth} invoice={invoice} branch={invoice.branch ?? branch} salonName={settings?.salon_name} currency={currency} tendered={tendered} />
     </div>
   )
 }

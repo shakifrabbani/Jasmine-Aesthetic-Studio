@@ -47,7 +47,8 @@ class UpdateInvoiceRequest extends FormRequest
         return [
             'issue_date' => ['required', 'date'],
             'due_date' => ['nullable', 'date', 'after_or_equal:issue_date'],
-            'discount_amount' => ['nullable', 'numeric', 'min:0'],
+            // Only a coupon (at the till) discounts a bill — never a typed amount.
+            'discount_amount' => ['prohibited'],
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
 

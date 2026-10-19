@@ -32,7 +32,6 @@ const invoiceSchema = z.object({
   customer_uuid: z.string().min(1, 'Select a customer'),
   issue_date: z.string().min(1, 'Required'),
   due_date: z.string(),
-  discount_amount: z.string().refine((v) => v === '' || (!isNaN(Number(v)) && Number(v) >= 0), 'Invalid'),
   tax_rate: z.string().refine((v) => v === '' || (!isNaN(Number(v)) && Number(v) >= 0 && Number(v) <= 100), 'Invalid'),
   notes: z.string().max(2000).or(z.literal('')),
   items: z.array(itemSchema).min(1, 'Add at least one item'),
@@ -42,7 +41,7 @@ const emptyItem = { service_uuid: '', description: '', quantity: '1', unit_price
 const emptyValues = {
   branch_uuid: '',
   customer_uuid: '', issue_date: new Date().toISOString().slice(0, 10), due_date: '',
-  discount_amount: '', tax_rate: '', notes: '', items: [emptyItem],
+  tax_rate: '', notes: '', items: [emptyItem],
 }
 
 function valuesFromInvoice(invoice) {
@@ -51,7 +50,6 @@ function valuesFromInvoice(invoice) {
     customer_uuid: invoice.customer?.uuid ?? '',
     issue_date: invoice.issue_date ? invoice.issue_date.slice(0, 10) : '',
     due_date: invoice.due_date ? invoice.due_date.slice(0, 10) : '',
-    discount_amount: invoice.discount_amount ? String(invoice.discount_amount) : '',
     tax_rate: '',
     notes: invoice.notes ?? '',
     items: invoice.items?.length
@@ -95,7 +93,8 @@ export function InvoiceFormDrawer({ isOpen, onClose, invoice }) {
   }, [isOpen, invoice, reset])
 
   const watchedItems = watch('items')
-  const discountInput = watch('discount_amount')
+  // A bill is discounted only by a coupon at the till; an edit keeps that discount (the server does too).
+  const discountInput = invoice?.discount_amount ?? 0
   const taxRateInput = watch('tax_rate')
 
   const subtotal = (watchedItems ?? []).reduce((sum, item) => {
@@ -161,7 +160,6 @@ export function InvoiceFormDrawer({ isOpen, onClose, invoice }) {
     const payload = {
       ...values,
       due_date: values.due_date || '',
-      discount_amount: values.discount_amount || 0,
       tax_rate: values.tax_rate || 0,
       items: values.items.map((i) => ({
         service_uuid: i.service_uuid || null,
@@ -296,13 +294,14 @@ export function InvoiceFormDrawer({ isOpen, onClose, invoice }) {
         </div>
 
         <div className="grid grid-cols-2 gap-4">
-          <Input label="Discount (PKR)" type="number" step="0.01" min="0" error={errors.discount_amount?.message} {...register('discount_amount')} />
           <Input label="Tax rate (%)" type="number" step="0.01" min="0" max="100" error={errors.tax_rate?.message} {...register('tax_rate')} />
         </div>
 
         <div className="rounded-lg bg-gray-50 p-3 text-sm">
           <div className="flex justify-between text-gray-600"><span>Subtotal</span><span>{formatCurrencyPrecise(subtotal)}</span></div>
-          <div className="flex justify-between text-gray-600"><span>Discount</span><span>-{formatCurrencyPrecise(discount)}</span></div>
+          {discount > 0 && (
+            <div className="flex justify-between text-gray-600"><span>{invoice?.coupon?.code ? `Coupon ${invoice.coupon.code}` : 'Discount'}</span><span>-{formatCurrencyPrecise(discount)}</span></div>
+          )}
           <div className="flex justify-between text-gray-600"><span>Tax</span><span>{formatCurrencyPrecise(tax)}</span></div>
           <div className="mt-1 flex justify-between border-t border-gray-200 pt-1 font-semibold text-gray-900"><span>Total</span><span>{formatCurrencyPrecise(total)}</span></div>
         </div>

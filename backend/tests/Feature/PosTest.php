@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Booking;
 use App\Models\Branch;
+use App\Models\Coupon;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Service;
@@ -52,17 +53,18 @@ class PosTest extends TestCase
         $manicure = Service::factory()->create(['name' => 'Gel Manicure', 'price' => 2500, 'discount_price' => null]);
         $pedicure = Service::factory()->create(['name' => 'Spa Pedicure', 'price' => 3000, 'discount_price' => null]);
 
-        $response = $this->postJson('/api/v1/pos/checkout', [
+        $response = $this->postJson('/api/v1/pos/checkout', $this->posSale([
             'name' => 'Hira', 'phone' => '+92 300 1234567',
             'service_uuids' => [$manicure->uuid, $pedicure->uuid],
-            'custom_items' => [['description' => 'Cuticle oil (retail)', 'unit_price' => 500]],
             'payment_method' => 'card',
-        ]);
+        ]));
 
         $year = now()->year;
         $response->assertStatus(201)
             ->assertJsonPath('data.invoice.invoice_number', "MAIN-{$year}-00001")
-            ->assertJsonPath('data.invoice.total', 6000)
+            ->assertJsonPath('data.invoice.total', 5500)
+            ->assertJsonPath('data.invoice.served_by.name', 'Sana (stylist)')
+            ->assertJsonPath('data.invoice.customer.name', 'Hira')
             ->assertJsonPath('data.invoice.payment_status', 'paid')
             ->assertJsonPath('data.invoice.source', 'kiosk')
             ->assertJsonPath('data.invoice.branch.uuid', $this->defaultBranch->uuid);
@@ -79,15 +81,16 @@ class PosTest extends TestCase
         $a = Service::factory()->create(['price' => 2000, 'discount_price' => null]);
         $b = Service::factory()->create(['price' => 6000, 'discount_price' => null]);
 
-        // The anniversary "flat 50% off" sale.
-        $this->postJson('/api/v1/pos/checkout', [
+        // The anniversary "flat 50% off" sale — a coupon the admin made for it.
+        Coupon::factory()->create(['code' => 'ANNIV50', 'discount_type' => 'percentage', 'discount_value' => 50, 'min_amount' => null, 'max_discount' => null]);
+        $this->postJson('/api/v1/pos/checkout', $this->posSale([
             'service_uuids' => [$a->uuid, $b->uuid],
-            'discount_percent' => 50,
-        ])->assertStatus(201)
+            'coupon_code' => 'ANNIV50',
+        ]))->assertStatus(201)
             ->assertJsonPath('data.invoice.subtotal', 8000)
             ->assertJsonPath('data.invoice.discount_amount', 4000)
             ->assertJsonPath('data.invoice.total', 4000)
-            ->assertJsonPath('data.invoice.customer.name', 'Walk-in Customer');
+            ->assertJsonPath('data.invoice.customer.name', 'Test Client');
 
         $prices = Booking::query()->orderBy('id')->pluck('price')->map(fn ($p) => (float) $p)->all();
         $this->assertSame([1000.0, 3000.0], $prices);
@@ -96,11 +99,32 @@ class PosTest extends TestCase
     public function test_a_bill_cannot_be_discounted_to_zero(): void
     {
         $this->actingAsBranchAdmin($this->defaultBranch);
-        $service = Service::factory()->create(['price' => 2000]);
+        $service = Service::factory()->create(['price' => 2000, 'discount_price' => null]);
+        Coupon::factory()->create(['code' => 'ALLFREE', 'discount_type' => 'percentage', 'discount_value' => 100, 'min_amount' => null, 'max_discount' => null]);
 
-        $this->postJson('/api/v1/pos/checkout', ['service_uuids' => [$service->uuid], 'discount_percent' => 100])
+        $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$service->uuid], 'coupon_code' => 'ALLFREE']))
             ->assertStatus(422)
-            ->assertJsonValidationErrors('discount_amount');
+            ->assertJsonValidationErrors('coupon_code');
+    }
+
+    public function test_the_till_cannot_type_in_a_discount_only_a_coupon_discounts_a_bill(): void
+    {
+        $this->actingAsPosUser();
+        $service = Service::factory()->create(['price' => 2000, 'discount_price' => null]);
+        $staff = Staff::factory()->create(['branch_id' => $this->defaultBranch->id]);
+        $booking = Booking::factory()->create(['staff_id' => $staff->id, 'price' => 4000, 'status' => 'approved']);
+
+        foreach ([['discount_percent' => 10], ['discount_amount' => 100], ['discount_amount' => 0]] as $typed) {
+            $field = array_key_first($typed);
+            $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$service->uuid], ...$typed]))
+                ->assertStatus(422)->assertJsonValidationErrors([$field => 'Discounts are given only with a coupon']);
+            $this->postJson("/api/v1/pos/appointments/{$booking->uuid}/checkout", $typed)
+                ->assertStatus(422)->assertJsonValidationErrors($field);
+        }
+        $this->assertSame(0, Invoice::query()->count());
+        // An empty field (an older till's blank input) is no discount, not an error.
+        $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$service->uuid], 'discount_amount' => '', 'discount_percent' => null]))
+            ->assertCreated()->assertJsonPath('data.invoice.discount_amount', 0);
     }
 
     public function test_a_staff_members_schedule_never_blocks_a_sale(): void
@@ -110,7 +134,7 @@ class PosTest extends TestCase
         $staff = Staff::factory()->create(['branch_id' => $this->defaultBranch->id]);
         $service = Service::factory()->create();
 
-        $this->postJson('/api/v1/pos/checkout', ['service_uuids' => [$service->uuid], 'staff_uuid' => $staff->uuid])
+        $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$service->uuid], 'staff_uuid' => $staff->uuid]))
             ->assertStatus(201);
 
         $this->assertSame($staff->id, Booking::query()->firstOrFail()->staff_id);
@@ -124,10 +148,12 @@ class PosTest extends TestCase
 
         $this->actingAsBranchAdmin($this->defaultBranch);
 
-        $this->postJson('/api/v1/pos/checkout', ['service_uuids' => [$service->uuid], 'staff_uuid' => $theirStaff->uuid])
-            ->assertStatus(404);
+        $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$service->uuid], 'staff_uuid' => $theirStaff->uuid]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('staff_uuid');
 
         $this->assertSame(0, Invoice::query()->count());
+        $this->assertSame(0, Booking::query()->count());
     }
 
     public function test_super_admin_must_pick_a_branch_to_use_the_pos(): void
@@ -136,12 +162,12 @@ class PosTest extends TestCase
         $service = Service::factory()->create();
         $this->actingAsSuperAdmin();
 
-        $this->postJson('/api/v1/pos/checkout', ['service_uuids' => [$service->uuid]])
+        $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$service->uuid]]))
             ->assertStatus(422)
             ->assertJsonValidationErrors('branch_uuid');
 
         $this->withHeader('X-Branch', $other->uuid)
-            ->postJson('/api/v1/pos/checkout', ['service_uuids' => [$service->uuid]])
+            ->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$service->uuid]], $other))
             ->assertStatus(201)
             ->assertJsonPath('data.invoice.invoice_number', 'DHA-'.now()->year.'-00001');
     }
@@ -162,25 +188,26 @@ class PosTest extends TestCase
             ->assertJsonPath('data.0.customer.name', 'Zara Malik');
     }
 
-    public function test_an_appointment_can_be_checked_out_once_with_a_discount(): void
+    public function test_an_appointment_can_be_checked_out_once_with_a_coupon(): void
     {
         $this->actingAsBranchAdmin($this->defaultBranch);
         $staff = Staff::factory()->create(['branch_id' => $this->defaultBranch->id]);
         $booking = Booking::factory()->create(['staff_id' => $staff->id, 'price' => 4000, 'status' => 'approved']);
 
+        Coupon::factory()->create(['code' => 'LESS500', 'discount_type' => 'fixed', 'discount_value' => 500, 'min_amount' => null, 'max_discount' => null]);
         $this->postJson("/api/v1/pos/appointments/{$booking->uuid}/checkout", [
-            'custom_items' => [['description' => 'Nail art add-on', 'unit_price' => 1000]],
-            'discount_amount' => 500,
+            'coupon_code' => 'LESS500',
             'payment_method' => 'card',
         ])->assertStatus(201)
             ->assertJsonPath('data.appointment.status', 'completed')
-            ->assertJsonPath('data.invoice.subtotal', 5000)
-            ->assertJsonPath('data.invoice.total', 4500)
+            ->assertJsonPath('data.invoice.subtotal', 4000)
+            ->assertJsonPath('data.invoice.total', 3500)
             ->assertJsonPath('data.invoice.payment_status', 'paid')
-            ->assertJsonPath('data.invoice.booking.uuid', $booking->uuid);
+            ->assertJsonPath('data.invoice.booking.uuid', $booking->uuid)
+            // Booked with this stylist and nobody else chosen: they served.
+            ->assertJsonPath('data.invoice.served_by.name', $staff->name);
 
-        // 4000 * (4500 / 5000)
-        $this->assertEquals(3600, (float) $booking->fresh()->price);
+        $this->assertEquals(3500, (float) $booking->fresh()->price);
 
         $this->postJson("/api/v1/pos/appointments/{$booking->uuid}/checkout", [])
             ->assertStatus(422)
@@ -232,11 +259,11 @@ class PosTest extends TestCase
 
         $this->actingAsSuperAdmin();
         $this->withHeader('X-Branch', $other->uuid)
-            ->postJson('/api/v1/pos/checkout', ['service_uuids' => [$service->uuid], 'payment_method' => 'cash'])
+            ->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$service->uuid], 'payment_method' => 'cash'], $other))
             ->assertStatus(201);
 
         $this->actingAsBranchAdmin($this->defaultBranch);
-        $this->postJson('/api/v1/pos/checkout', ['service_uuids' => [$service->uuid, $service->uuid], 'payment_method' => 'card'])
+        $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$service->uuid, $service->uuid], 'payment_method' => 'card']))
             ->assertStatus(201);
 
         $summary = $this->getJson('/api/v1/pos/summary')->assertOk()->json('data');

@@ -1,30 +1,46 @@
-import { CalendarClock, LogOut, MonitorPlay, Settings, ShoppingBag, Sparkles } from 'lucide-react'
+import { CalendarClock, HandCoins, LogOut, MonitorPlay, Settings, ShoppingBag, Sparkles, Store } from 'lucide-react'
 import { useSession } from '../../providers/SessionContext'
-import { useCart } from '../../providers/CartContext'
+import { useTabs } from '../../providers/TabsContext'
+import { useSync } from '../../providers/SyncContext'
+import { useRegister } from '../../providers/RegisterContext'
+import { isEmptyCart } from '../../lib/tabs'
 import { BrandLogo } from '../brand/BrandMark'
 import { initials } from '../../lib/format'
 import { isDesktop } from '../../lib/platform'
 
-// The till does three things — sell services, sell deals & packages, and run
-// the day's appointments. Sales history, invoices, expenses, the team and the
-// branch itself are the Branch Admin's, in the web admin panel.
+// The till sells services and deals & packages, runs the day's appointments,
+// takes payment on bills still owed, and runs its counter (Day Open → Counter
+// Close). Sales history, invoices, expenses, the team and the branch itself
+// are the Branch Admin's, in the web admin panel.
 export const NAV = [
   { key: 'sale', label: 'Services', icon: ShoppingBag },
   { key: 'deals', label: 'Deals & Packages', icon: Sparkles },
   { key: 'appointments', label: 'Appointments', icon: CalendarClock },
+  { key: 'pending', label: 'Pending bills', icon: HandCoins },
+  { key: 'counter', label: 'Counter', icon: Store },
 ]
 
 /**
  * The till's left rail: brand + which branch this till is, the three
- * screens, and the account card (till settings, sign out). The cart count
- * rides on "Services" so a half-built bill is never forgotten while
- * checking an appointment. Tapping the logo turns the screen to the client
+ * screens, and the account card (till settings, sign out). The number of
+ * open bills rides on "Services" so a half-built bill is never forgotten
+ * while checking an appointment. Tapping the logo turns the screen to the client
  * (the screensaver) — e.g. to show deals while they wait — without waiting
  * for the idle timer; the bill underneath is kept.
  */
 export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScreen }) {
   const { branch, user, logout } = useSession()
-  const { lines } = useCart()
+  const { tabs } = useTabs()
+  const { status } = useSync()
+  const register = useRegister()
+  const openBills = tabs.filter((tab) => !isEmptyCart(tab.cart)).length
+
+  // Unsynced sales stay on this till (they sync when a login of this branch signs in again).
+  const signOut = () => {
+    const waiting = status.pending + status.needsReconciliation
+    if (waiting > 0 && !window.confirm(`${waiting} transaction${waiting === 1 ? ' is' : 's are'} not on the server yet. They stay on this till and sync when a POS login of this branch signs in again. Sign out?`)) return
+    logout()
+  }
 
   return (
     <nav className="flex h-full w-64 shrink-0 flex-col bg-sidebar text-white">
@@ -75,8 +91,11 @@ export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScr
             >
               <Icon size={19} className="shrink-0" />
               <span className="flex-1 truncate">{label}</span>
-              {key === 'sale' && lines.length > 0 && (
-                <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${isActive ? 'bg-white text-primary-text' : 'bg-primary text-white'}`}>{lines.length}</span>
+              {key === 'sale' && openBills > 0 && (
+                <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${isActive ? 'bg-white text-primary-text' : 'bg-primary text-white'}`}>{openBills}</span>
+              )}
+              {key === 'counter' && register.available && (
+                <span className={`h-2 w-2 rounded-full ${register.session ? 'bg-success' : 'bg-warning'}`} title={register.session ? 'Open' : 'Not open'} />
               )}
             </button>
           )
@@ -93,7 +112,7 @@ export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScr
           <button type="button" onClick={onOpenSettings} className="rounded-lg p-2 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Till settings" title="Till settings (printer)">
             <Settings size={17} />
           </button>
-          <button type="button" onClick={logout} className="rounded-lg p-2 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Sign out" title="Sign out">
+          <button type="button" onClick={signOut} className="rounded-lg p-2 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Sign out" title="Sign out">
             <LogOut size={17} />
           </button>
         </div>

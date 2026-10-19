@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\Branch;
+use App\Models\Coupon;
 use App\Models\User;
 use App\Services\PublicContentService;
 use Illuminate\Console\Command;
@@ -46,6 +47,9 @@ class FreshStartCommand extends Command
         'reviews' => 'review submissions',
         'coupon_redemptions' => 'coupon redemptions',
         'expenses' => 'expenses',
+        'cash_movements' => 'counter cash in / out',
+        'cash_session_events' => 'counter session history',
+        'cash_sessions' => 'counter sessions (Day Open / Close)',
         'staff_attendances' => 'staff attendance',
         'staff_leaves' => 'staff leave',
         'staff_working_hours' => 'staff schedules',
@@ -141,6 +145,8 @@ class FreshStartCommand extends Command
                 DB::table($table)->delete();
             }
             DB::table('customers')->whereIn('id', $customers)->delete();
+            // The coupons are kept; their use counts go back to match the (now no) uses.
+            Coupon::resyncUsageCounts();
 
             // A kept login that sat on a removed branch moves to the kept one.
             if ($keepBranch) {
@@ -152,6 +158,8 @@ class FreshStartCommand extends Command
             DB::table('users')->whereIn('id', $dropUserIds)->delete();
 
             DB::table('branch_service_settings')->whereIn('branch_id', $dropBranchIds)->delete();
+            DB::table('pos_counters')->whereIn('branch_id', $dropBranchIds)->delete();
+            Coupon::forgetBranches($dropBranchIds->all());
             DB::table('branches')->whereIn('id', $dropBranchIds)->delete();
         });
 

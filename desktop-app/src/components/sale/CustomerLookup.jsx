@@ -1,56 +1,73 @@
 import { useEffect, useState } from 'react'
 import { Phone, UserCheck, UserRound } from 'lucide-react'
 import { posApi } from '../../api/posApi'
+import { normalizePhone } from '../../lib/sale'
 import { TextField } from '../ui/Field'
 
 /**
  * Phone first: as the number is typed, an existing client is looked up
  * (customers are shared by every branch, so a regular from another branch
- * is recognised too) and one tap fills in their name. Leaving both empty
- * rings the sale up as an anonymous walk-in.
+ * is recognised too) and one tap fills in their name. Both fields are
+ * required — every bill is saved to a client in the admin's Customers.
+ * A number is matched however it's written ("0300-1234567" is
+ * "+92 300 1234567"), and a returning client's saved name is the one the
+ * bill goes under.
  */
-export function CustomerLookup({ customer, onChange }) {
+export function CustomerLookup({ customer, onChange, errors = {} }) {
   const [matches, setMatches] = useState([])
-  const digits = customer.phone.replace(/\D/g, '')
+  const key = normalizePhone(customer.phone)
 
   useEffect(() => {
-    if (digits.length < 5) {
+    if (key.length < 5) {
       setMatches([])
       return
     }
     let cancelled = false
     const id = setTimeout(() => {
+      // Searched by the digits as typed (and the local form), so "0300 123" finds "03001234567".
       posApi
-        .findCustomers(customer.phone.trim())
-        .then((rows) => !cancelled && setMatches((rows ?? []).filter((row) => row.phone !== '0000000000')))
+        .findCustomers(key)
+        .then((rows) => !cancelled && setMatches(rows ?? []))
         .catch(() => !cancelled && setMatches([]))
     }, 350)
     return () => {
       cancelled = true
       clearTimeout(id)
     }
-  }, [digits, customer.phone])
+  }, [key])
 
-  const exact = matches.find((row) => row.phone.replace(/\D/g, '') === digits)
+  const exact = matches.find((row) => normalizePhone(row.phone) === key)
   const suggestions = exact ? [] : matches.slice(0, 3)
+
+  // A returning client's name goes on the bill unless one has been typed.
+  useEffect(() => {
+    if (exact && !customer.name.trim()) onChange({ ...customer, name: exact.name })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exact?.uuid])
 
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
         <TextField
-          label="Client phone"
+          label="Client phone *"
           type="tel"
           icon={Phone}
           placeholder="03xx xxxxxxx"
           value={customer.phone}
           onChange={(e) => onChange({ ...customer, phone: e.target.value })}
+          error={errors.phone}
+          required
+          autoComplete="off"
         />
         <TextField
-          label="Client name"
+          label="Client name *"
           icon={UserRound}
-          placeholder="Walk-in"
+          placeholder="Full name"
           value={customer.name}
           onChange={(e) => onChange({ ...customer, name: e.target.value })}
+          error={errors.name}
+          required
+          autoComplete="off"
         />
       </div>
 
@@ -64,6 +81,7 @@ export function CustomerLookup({ customer, onChange }) {
           <span className="flex-1">
             Returning client: <strong>{exact.name}</strong>
             {exact.reward_points ? ` · ${exact.reward_points} reward points` : ''}
+            {customer.name.trim() && customer.name.trim() !== exact.name && <span className="block text-xs">The bill is saved under this client.</span>}
           </span>
           {customer.name !== exact.name && <span className="text-xs font-semibold underline">Use</span>}
         </button>

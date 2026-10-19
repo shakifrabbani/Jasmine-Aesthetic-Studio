@@ -17,6 +17,9 @@ class InvoiceItemResource extends JsonResource
             'description' => $this->description,
             'quantity' => $this->quantity,
             'unit_price' => (float) $this->unit_price,
+            // The menu price when it was sold — differs from unit_price only
+            // for an open-price item priced at the till. Null on older bills.
+            'list_price' => $this->list_price !== null ? (float) $this->list_price : null,
             'amount' => (float) $this->amount,
             // The service/deal this line was rung up from, when it's still
             // linked — lets the admin invoice form re-select it on edit. Null

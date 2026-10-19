@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Interfaces;
 
+use App\Models\CashSession;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -29,7 +30,8 @@ interface PaymentServiceInterface
      * Full or partial refund of a completed payment — records a new
      * negative-of-original-direction ledger entry by flipping this payment's
      * own status rather than creating a separate reversing row, then
-     * re-syncs the parent invoice's balance.
+     * re-syncs the parent invoice's balance. $drawer: the open counter
+     * session a cash refund is paid out of (null = not from a drawer).
      */
-    public function refund(string $uuid, ?User $actor): Payment;
+    public function refund(string $uuid, ?User $actor, ?CashSession $drawer = null): Payment;
 }

@@ -55,7 +55,7 @@ class BookingVisibilityTest extends TestCase
             $response = $this->postJson('/api/v1/pos/appointments', [...$payload, 'branch_uuid' => $other->uuid])
                 ->assertCreated()->assertJsonPath('data.0.branch.uuid', $branch->uuid);
             $expected[$branch->uuid][] = $response->json('data.0.uuid');
-            $sale = $this->postJson('/api/v1/pos/checkout', $payload)
+            $sale = $this->postJson('/api/v1/pos/checkout', $this->posSale($payload, $branch))
                 ->assertCreated()->assertJsonPath('data.bookings.0.branch.uuid', $branch->uuid);
             $expected[$branch->uuid][] = $sale->json('data.bookings.0.uuid');
         }

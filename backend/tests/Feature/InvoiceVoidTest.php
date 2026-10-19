@@ -28,11 +28,11 @@ class InvoiceVoidTest extends TestCase
     {
         $services = array_map(fn (int $price) => Service::factory()->create(['price' => $price, 'discount_price' => null]), $prices);
 
-        return $this->postJson('/api/v1/pos/checkout', [
+        return $this->postJson('/api/v1/pos/checkout', $this->posSale([
             'name' => 'Hira', 'phone' => '+92 300 1234567',
             'service_uuids' => array_map(fn (Service $s) => $s->uuid, $services),
             'payment_method' => 'cash',
-        ])->assertStatus(201);
+        ]))->assertStatus(201);
     }
 
     public function test_branch_admin_voids_its_own_bill(): void

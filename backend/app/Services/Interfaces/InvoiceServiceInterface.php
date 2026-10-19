@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Interfaces;
 
+use App\Models\CashSession;
 use App\Models\Invoice;
 use App\Models\User;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -51,7 +52,8 @@ interface InvoiceServiceInterface
      * it voided with who/when/why. The invoice stays on record — numbering
      * stays gap-free and the Super Admin can audit every reversal.
      */
-    public function void(string $uuid, string $reason, ?User $actor): Invoice;
+    /** $drawer: the open counter session cash refunds are paid out of (null = not from a drawer). */
+    public function void(string $uuid, string $reason, ?User $actor, ?CashSession $drawer = null): Invoice;
 
     /** Marks sent_at and (optionally) emails the customer a PDF copy. */
     public function send(string $uuid, ?User $actor): Invoice;

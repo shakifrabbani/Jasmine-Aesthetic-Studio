@@ -5,7 +5,7 @@
  * sales, takings and outstanding figure — so they are invalidated together,
  * and no screen keeps showing the numbers from before the change.
  */
-export const MONEY_QUERY_ROOTS = ['invoices', 'payments', 'appointments', 'customers', 'finance', 'kiosk', 'dashboard', 'reports']
+export const MONEY_QUERY_ROOTS = ['invoices', 'payments', 'appointments', 'customers', 'finance', 'kiosk', 'dashboard', 'reports', 'cash-sessions']
 
 export function isMoneyQuery(queryKey) {
   const [root, section] = queryKey

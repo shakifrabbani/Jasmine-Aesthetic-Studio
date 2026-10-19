@@ -25,11 +25,13 @@ final class Brand
      * The salon's logo as a data URI, for PDFs: dompdf renders it without
      * remote fetching or filesystem chroot rules. Null if the file is missing.
      */
-    public static function logoDataUri(): ?string
+    public static function logoDataUri(bool $mono = false): ?string
     {
         // JPEG on white: dompdf embeds it as-is (~17 KB), where a transparent
         // PNG gets re-encoded uncompressed and bloats every PDF to ~900 KB.
-        $path = resource_path('brand/logo.jpg');
+        // $mono: the all-black logo for bills, which must print clearly in
+        // black and white (pink on a mono printer is a pale grey).
+        $path = resource_path($mono ? 'brand/logo-mono.jpg' : 'brand/logo.jpg');
 
         return is_file($path) ? 'data:image/jpeg;base64,'.base64_encode((string) file_get_contents($path)) : null;
     }

@@ -16,6 +16,8 @@ export const ROUTES = {
   TESTIMONIALS: '/testimonials',
   REVIEWS: '/reviews',
   PROMOTIONS: '/promotions',
+  // A Branch Admin's coupons (the Super Admin also reaches them under Promotions).
+  COUPONS: '/coupons',
   BLOG: '/blog',
   FAQS: '/faqs',
   MEDIA_LIBRARY: '/media-library',

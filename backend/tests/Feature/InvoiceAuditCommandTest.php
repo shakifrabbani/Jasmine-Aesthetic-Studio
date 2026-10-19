@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Booking;
 use App\Models\Branch;
+use App\Models\Coupon;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Service;
@@ -28,7 +29,7 @@ class InvoiceAuditCommandTest extends TestCase
     {
         $service = Service::factory()->create(['price' => $price, 'discount_price' => null]);
 
-        return $this->postJson('/api/v1/pos/checkout', ['service_uuids' => [$service->uuid], 'payment_method' => 'cash', ...$payload])
+        return $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => [$service->uuid], 'payment_method' => 'cash', ...$payload]))
             ->assertStatus(201)->json('data.invoice');
     }
 
@@ -52,10 +53,11 @@ class InvoiceAuditCommandTest extends TestCase
     {
         $this->actingAsBranchAdmin($this->defaultBranch);
 
-        // A discounted till sale with a retail line, a voided sale, an
-        // appointment billed from the admin panel and part-paid, and one
-        // refunded payment — every state a bill can be in.
-        $this->sell(2500, ['custom_items' => [['description' => 'Cuticle oil', 'unit_price' => 450]], 'discount_percent' => 15]);
+        // A discounted till sale, a voided sale, an appointment billed from
+        // the admin panel and part-paid, and one refunded payment — every
+        // state a bill can be in.
+        Coupon::factory()->create(['code' => 'AUDIT15', 'discount_type' => 'percentage', 'discount_value' => 15, 'min_amount' => null, 'max_discount' => null]);
+        $this->sell(2950, ['coupon_code' => 'AUDIT15']);
         $voided = $this->sell(1800);
         $this->postJson("/api/v1/invoices/{$voided['uuid']}/void", ['reason' => 'Rung up by mistake'])->assertOk();
         $this->sell(900);
@@ -120,7 +122,7 @@ class InvoiceAuditCommandTest extends TestCase
     {
         $this->actingAsPosUser($this->defaultBranch);
         $service = Service::factory()->create(['price' => 2500, 'discount_price' => null]);
-        $payload = ['service_uuids' => [$service->uuid], 'payment_method' => 'cash'];
+        $payload = $this->posSale(['service_uuids' => [$service->uuid], 'payment_method' => 'cash']);
 
         // An old till build sends no idempotency key, so a retry is a second bill.
         $this->postJson('/api/v1/pos/checkout', $payload)->assertStatus(201);

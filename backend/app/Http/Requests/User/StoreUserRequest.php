@@ -42,6 +42,8 @@ class StoreUserRequest extends FormRequest
             ],
             'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()],
             'is_active' => ['sometimes', 'boolean'],
+            // Billing tabs this POS login may hold at once (null = the default).
+            'pos_tab_limit' => ['nullable', 'integer', 'min:1', 'max:'.(int) config('pos.tabs.max', 50)],
         ];
     }
 

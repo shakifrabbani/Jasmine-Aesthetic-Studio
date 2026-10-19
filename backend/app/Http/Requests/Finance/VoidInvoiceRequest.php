@@ -19,6 +19,8 @@ class VoidInvoiceRequest extends FormRequest
     {
         return [
             'reason' => ['required', 'string', 'min:3', 'max:500'],
+            // Optional: the open counter session the cash refund is paid out of.
+            'cash_session_uuid' => ['nullable', 'uuid'],
         ];
     }
 

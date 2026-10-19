@@ -30,5 +30,5 @@ export function useRecordPayment() {
 
 export function useRefundPayment() {
   const invalidate = useInvalidatePayments()
-  return useMutation({ mutationFn: paymentsApi.refund, onSuccess: invalidate })
+  return useMutation({ mutationFn: ({ uuid, cashSessionUuid }) => paymentsApi.refund(uuid, cashSessionUuid), onSuccess: invalidate })
 }

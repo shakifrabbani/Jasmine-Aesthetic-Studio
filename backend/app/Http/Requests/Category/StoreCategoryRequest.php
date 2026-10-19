@@ -38,6 +38,8 @@ class StoreCategoryRequest extends FormRequest
             ],
             'slug' => ['nullable', 'string', 'max:255', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('categories', 'slug')],
             'status' => ['required', Rule::in(CategoryStatus::values())],
+            // The one category whose prices the till may change (CategoryService keeps it to one).
+            'pos_price_editable' => ['sometimes', 'boolean'],
             'display_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'image' => ['nullable', 'image', 'max:5120'],
         ];

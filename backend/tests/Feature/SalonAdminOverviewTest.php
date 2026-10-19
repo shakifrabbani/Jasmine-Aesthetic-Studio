@@ -20,23 +20,21 @@ class SalonAdminOverviewTest extends TestCase
     public function test_owner_dashboard_counts_received_pos_payments_including_sales_without_bookings(): void
     {
         $city = Branch::factory()->create(['name' => 'City Branch']);
-        $service = Service::factory()->create(['price' => 1000, 'discount_price' => null]);
+        $service = Service::factory()->create(['price' => 1250, 'discount_price' => null]);
+        $stylist = Staff::factory()->create(['branch_id' => $this->defaultBranch->id, 'status' => 'active']);
+        Staff::factory()->create(['branch_id' => $city->id, 'status' => 'inactive']);
         $this->actingAsPosUser($this->defaultBranch);
-        $mainSale = $this->postJson('/api/v1/pos/checkout', [
+        $mainSale = $this->postJson('/api/v1/pos/checkout', $this->posSale([
             'service_uuids' => [$service->uuid],
-            'custom_items' => [['description' => 'Retail oil', 'unit_price' => 250]],
+            'staff_uuid' => $stylist->uuid,
             'payment_method' => 'cash',
-        ])->assertCreated()->json('data.invoice');
-        $this->actingAsPosUser($city);
-        $this->postJson('/api/v1/pos/checkout', [
-            'custom_items' => [['description' => 'Retail kit', 'unit_price' => 2000]],
-            'payment_method' => 'card',
-        ])->assertCreated();
+        ]))->assertCreated()->json('data.invoice');
         $invoice = Invoice::query()->where('uuid', $mainSale['uuid'])->firstOrFail();
+        // A bill with no bookings behind it (raised in the admin panel), paid by card at City.
+        $cityBill = Invoice::factory()->create(['branch_id' => $city->id, 'customer_id' => $invoice->customer_id, 'total' => 2000, 'paid_amount' => 2000, 'payment_status' => 'paid']);
+        Payment::factory()->create(['invoice_id' => $cityBill->id, 'customer_id' => $invoice->customer_id, 'amount' => 2000, 'method' => 'card']);
         Payment::factory()->create(['invoice_id' => $invoice->id, 'customer_id' => $invoice->customer_id, 'amount' => 700, 'status' => 'refunded']);
         Invoice::factory()->create(['branch_id' => $city->id, 'customer_id' => $invoice->customer_id, 'total' => 9999, 'payment_status' => 'unpaid']);
-        Staff::factory()->create(['branch_id' => $this->defaultBranch->id, 'status' => 'active']);
-        Staff::factory()->create(['branch_id' => $city->id, 'status' => 'inactive']);
 
         $this->actingAsSuperAdmin();
         $this->withHeader('X-Branch', 'all')->getJson('/api/v1/dashboard/stats')->assertOk()

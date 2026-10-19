@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class InvoiceItem extends Model
 {
-    protected $fillable = ['invoice_id', 'service_id', 'description', 'quantity', 'unit_price', 'amount'];
+    protected $fillable = ['invoice_id', 'service_id', 'description', 'quantity', 'unit_price', 'list_price', 'amount'];
 
     protected $hidden = ['id', 'invoice_id', 'service_id'];
 
@@ -18,6 +18,7 @@ class InvoiceItem extends Model
         return [
             'quantity' => 'integer',
             'unit_price' => 'decimal:2',
+            'list_price' => 'decimal:2',
             'amount' => 'decimal:2',
         ];
     }
