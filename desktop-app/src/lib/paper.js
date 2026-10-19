@@ -27,8 +27,13 @@ const half = (mm) => Math.floor(mm * 2) / 2
  * - the receipt is never wider than the driver prints — a roll setting can
  *   only narrow it (an "80 mm" till on a driver set up for 58 mm paper prints
  *   48 mm, and a 72 mm receipt there loses ~12 mm on both sides);
- * - the page is the driver's own paper width, the receipt placed at its
- *   printable area's left edge.
+ * - Automatic: the page is the driver's own paper width, the receipt placed
+ *   at its printable area's left edge;
+ * - a roll chosen in Till settings: the page is exactly the receipt's width.
+ *   Some printers are set (in the printer itself) to print a narrower band
+ *   than their driver reports — an "80 mm" driver on a printer set to 58 mm
+ *   prints only a 48 mm strip of a 72 mm page — and a page as narrow as the
+ *   receipt prints whole there.
  *
  * @returns {{widthMm: number, pageWidthMm: number, offsetMm: number, fromPrinter: boolean}}
  */
@@ -36,6 +41,7 @@ export function printLayout(setting, geometry) {
   const roll = ROLL_PRINTABLE_MM[paperWidthOf(setting)] ?? null
   if (geometry && geometry.printableWidthMm > 0) {
     const widthMm = half(roll ? Math.min(roll, geometry.printableWidthMm) : geometry.printableWidthMm)
+    if (roll) return { widthMm, pageWidthMm: widthMm, offsetMm: 0, fromPrinter: true }
     return {
       widthMm,
       pageWidthMm: Math.max(geometry.paperWidthMm, widthMm + geometry.printableLeftMm),

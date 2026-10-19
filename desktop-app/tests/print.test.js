@@ -21,11 +21,13 @@ test('the receipt is laid out as wide as the printer prints — never wider', ()
   const driver48 = { printer: 'POS-80', paper: '58mm', paperWidthMm: 58, printableWidthMm: 48, printableLeftMm: 5 }
 
   assert.deepEqual(printLayout('auto', driver72), { widthMm: 71.5, pageWidthMm: 71.9, offsetMm: 0, fromPrinter: true })
-  // The till says "80 mm roll", the driver prints 48 mm: 48 mm wins, at the printable edge.
-  assert.deepEqual(printLayout(80, driver48), { widthMm: 48, pageWidthMm: 58, offsetMm: 5, fromPrinter: true })
+  // The till says "80 mm roll", the driver prints 48 mm: 48 mm wins.
+  assert.deepEqual(printLayout(80, driver48), { widthMm: 48, pageWidthMm: 48, offsetMm: 0, fromPrinter: true })
   assert.deepEqual(printLayout('auto', driver48), { widthMm: 48, pageWidthMm: 58, offsetMm: 5, fromPrinter: true })
-  // A roll setting can narrow a wide driver.
-  assert.equal(printLayout(58, driver72).widthMm, 48)
+  // A roll setting can narrow a wide driver — and then the page is exactly the
+  // receipt's width, so a printer set to 58 mm (narrower than its driver says) prints it whole.
+  assert.deepEqual(printLayout(58, driver72), { widthMm: 48, pageWidthMm: 48, offsetMm: 0, fromPrinter: true })
+  assert.deepEqual(printLayout(80, driver72), { widthMm: 71.5, pageWidthMm: 71.5, offsetMm: 0, fromPrinter: true })
   // Driver unknown: the roll setting, as before.
   assert.deepEqual(printLayout(80, null), { widthMm: 72, pageWidthMm: 72, offsetMm: 0, fromPrinter: false })
   assert.deepEqual(printLayout(58, null), { widthMm: 48, pageWidthMm: 48, offsetMm: 0, fromPrinter: false })
