@@ -1,0 +1,30 @@
+/**
+ * The options for a silent receipt print (webContents.print).
+ *
+ * Thermal printers need the page spelled out: given nothing, Chromium uses
+ * the driver's default page (often "80 x 3276 mm", while the head prints
+ * only 72 mm) and many POS drivers then print a short blank strip and cut.
+ * The renderer measures the receipt and sends its page size in microns
+ * (src/lib/paper.js receiptPageSize); anything out of range is ignored and
+ * the printer's default is used, as before.
+ *
+ * @param {{widthMicrons?: number, heightMicrons?: number}|undefined} page
+ * @param {string|null|undefined} printerName  the till's chosen printer (else the OS default)
+ */
+export function receiptPrintOptions(page, printerName) {
+  const options = {
+    silent: true,
+    printBackground: true,
+    color: false,
+    margins: { marginType: 'none' },
+  }
+  if (printerName) options.deviceName = printerName
+
+  const width = Math.round(Number(page?.widthMicrons))
+  const height = Math.round(Number(page?.heightMicrons))
+  if (width >= 30_000 && width <= 120_000 && height >= 30_000 && height <= 3_000_000) {
+    options.pageSize = { width, height }
+  }
+
+  return options
+}

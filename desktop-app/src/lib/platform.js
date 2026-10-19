@@ -6,6 +6,8 @@
  * back to the browser's own print dialog, and the durable store (SQLite in
  * the desktop app) is kept in localStorage with the same rules.
  */
+import { receiptPageSize } from './paper.js'
+
 const bridge = typeof window !== 'undefined' ? window.pos : undefined
 
 const SESSION_KEY = 'pos_dev_session'
@@ -129,13 +131,22 @@ export const platform = {
 
   printers: async () => (bridge ? bridge.printers() : []),
 
-  /** Prints the current page (only `.receipt` is visible to print CSS). */
+  /**
+   * Prints the newest receipt copy (PrintableReceipt; print CSS shows only
+   * it) on a page exactly as long as the receipt — measured here, once its
+   * logo has decoded.
+   */
   print: async () => {
+    const copies = document.querySelectorAll('.print-root')
+    const copy = copies[copies.length - 1]
+    if (copy) await Promise.all([...copy.querySelectorAll('img')].map((img) => img.decode?.().catch(() => null)))
     if (!bridge) {
       window.print()
       return { success: true }
     }
-    return bridge.print()
+    // Never send the printer a page with no receipt on it (it prints a blank strip).
+    if (!copy) return { success: false, error: 'no receipt on screen to print — open it again' }
+    return bridge.print(receiptPageSize(Number(copy.dataset.printWidth) || 72, copy.getBoundingClientRect().height))
   },
 
   appInfo: async () => (bridge ? bridge.appInfo() : { version: 'dev', isPackaged: false }),

@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { createStore } from './store.js'
+import { receiptPrintOptions } from './print.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DIST_DIR = path.join(__dirname, '../dist')
@@ -138,7 +139,8 @@ ipcMain.handle('pos:app:info', () => ({ version: app.getVersion(), isPackaged: a
  *
  * Receipts print silently straight to a printer (no Chromium print-preview
  * dialog, which is clumsy at a busy counter). The till can pick its receipt
- * printer in POS Settings; otherwise the OS default printer is used.
+ * printer in POS Settings; otherwise the OS default printer is used. The
+ * renderer sends the receipt's page size (see electron/print.js).
  * ------------------------------------------------------------------------- */
 ipcMain.handle('pos:printers:list', async (event) => {
   const printers = await event.sender.getPrintersAsync()
@@ -147,11 +149,9 @@ ipcMain.handle('pos:printers:list', async (event) => {
 
 ipcMain.handle(
   'pos:print',
-  (event) =>
+  (event, page) =>
     new Promise((resolve) => {
-      const { printerName } = readPrefs()
-      const options = { silent: true, printBackground: true, margins: { marginType: 'none' } }
-      if (printerName) options.deviceName = printerName
+      const options = receiptPrintOptions(page, readPrefs().printerName)
 
       event.sender.print(options, (success, errorType) => {
         resolve(success ? { success: true } : { success: false, error: errorType })

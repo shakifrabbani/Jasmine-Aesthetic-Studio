@@ -121,16 +121,66 @@
 
 /* ---- Receipt printing ------------------------------------------------------
    Only a PrintableReceipt (`.print-root`, rendered straight under <body>)
-   reaches paper; the app itself is hidden while printing. It prints in
-   normal page flow, so a long bill runs on rather than being cut off, at the
-   till's paper width (80mm default, or 58mm — @page is set by the
-   component). Everything prints solid black on white: thermal printers turn
-   grey text, tints and thin dashed lines into faint, broken marks. */
+   reaches paper; the app itself is hidden while printing. It is laid out at
+   the print head's width (72 mm on an 80 mm roll, 48 mm on 58 mm — set on
+   the element) with the same rules on screen and in print, so the copy kept
+   off-screen can be measured and the printer is sent a page exactly as long
+   as the receipt (platform.print → Electron pageSize). It uses only fonts
+   installed in Windows — thermal printer drivers can't draw downloaded web
+   fonts and print a blank strip instead — and prints solid black on white:
+   thermal printers turn grey text, tints and thin dashed lines into faint,
+   broken marks. */
 .print-root {
-  display: none;
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  pointer-events: none;
+}
+
+.print-root .receipt {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 3mm 1mm 2mm !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-family: Consolas, 'Courier New', monospace !important;
+  font-size: 11px;
+}
+
+.print-root[data-paper='58'] .receipt {
+  font-size: 10px;
+}
+
+.print-root .receipt .font-sans {
+  font-family: Arial, 'Segoe UI', Tahoma, sans-serif !important;
+}
+
+.print-root .receipt,
+.print-root .receipt * {
+  color: #000 !important;
+  border-color: #000 !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.print-root .receipt * {
+  background: transparent !important;
+}
+
+.print-root .receipt {
+  background: #fff !important;
 }
 
 @media print {
+  /* The page size comes from the print call (the receipt's own length). */
+  @page {
+    margin: 0;
+  }
+
   html,
   body {
     height: auto !important;
@@ -143,44 +193,13 @@
   }
 
   .print-root {
+    position: static !important;
     display: block !important;
   }
 
   /* Two on the page (a test print over a receipt): only the newest prints. */
   .print-root:has(~ .print-root) {
     display: none !important;
-  }
-
-  .print-root .receipt {
-    width: 80mm !important;
-    max-width: none !important;
-    margin: 0 !important;
-    padding: 4mm 3mm !important;
-    border: none !important;
-    border-radius: 0 !important;
-    font-size: 11px;
-  }
-
-  .print-root[data-paper='58'] .receipt {
-    width: 58mm !important;
-    padding: 3mm 2mm !important;
-    font-size: 10px;
-  }
-
-  .print-root .receipt,
-  .print-root .receipt * {
-    color: #000 !important;
-    background: transparent !important;
-    border-color: #000 !important;
-    box-shadow: none !important;
-    text-shadow: none !important;
-    opacity: 1 !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-
-  .print-root .receipt {
-    background: #fff !important;
   }
 
   /* Never split a line, the total or a label from its amount across pages. */

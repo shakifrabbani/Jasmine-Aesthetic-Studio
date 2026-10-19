@@ -33,6 +33,6 @@ contextBridge.exposeInMainWorld('pos', {
   },
   deviceId: () => ipcRenderer.invoke('pos:device:id'),
   printers: () => ipcRenderer.invoke('pos:printers:list'),
-  print: () => ipcRenderer.invoke('pos:print'),
+  print: (page) => ipcRenderer.invoke('pos:print', page),
   appInfo: () => ipcRenderer.invoke('pos:app:info'),
 })

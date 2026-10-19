@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LogOut, MonitorPlay, Printer, RefreshCw } from 'lucide-react'
 import { useSession } from '../../providers/SessionContext'
 import { useCatalog } from '../../providers/CatalogContext'
@@ -24,6 +24,10 @@ export function TillSettingsModal({ isOpen, onClose, prefs, onPrefsChange, onPre
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState(null)
   const [showTest, setShowTest] = useState(false)
+  // Hides the test copy a moment after printing — cancelled by the next test,
+  // which would otherwise lose its copy halfway and print a blank strip.
+  const hideTest = useRef(null)
+  useEffect(() => () => clearTimeout(hideTest.current), [])
 
   useEffect(() => {
     if (!isOpen) return
@@ -34,6 +38,7 @@ export function TillSettingsModal({ isOpen, onClose, prefs, onPrefsChange, onPre
   const update = async (patch) => onPrefsChange(await platform.prefs.set(patch))
 
   const testPrint = async () => {
+    clearTimeout(hideTest.current)
     setTesting(true)
     setTestResult(null)
     setShowTest(true)
@@ -41,7 +46,7 @@ export function TillSettingsModal({ isOpen, onClose, prefs, onPrefsChange, onPre
     const result = await platform.print()
     setTesting(false)
     setTestResult(result.success ? 'Test receipt sent to the printer.' : `Print failed${result.error ? `: ${result.error}` : ''}.`)
-    setTimeout(() => setShowTest(false), 1500)
+    hideTest.current = setTimeout(() => setShowTest(false), 1500)
   }
 
   const sampleInvoice = {
