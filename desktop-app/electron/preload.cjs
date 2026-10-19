@@ -34,5 +34,6 @@ contextBridge.exposeInMainWorld('pos', {
   deviceId: () => ipcRenderer.invoke('pos:device:id'),
   printers: () => ipcRenderer.invoke('pos:printers:list'),
   print: (page) => ipcRenderer.invoke('pos:print', page),
+  printerGeometry: (name) => ipcRenderer.invoke('pos:printer:geometry', name),
   appInfo: () => ipcRenderer.invoke('pos:app:info'),
 })

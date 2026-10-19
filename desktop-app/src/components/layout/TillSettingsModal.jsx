@@ -8,7 +8,8 @@ import { DEFAULT_SCREENSAVER_MINUTES, SCREENSAVER_OPTIONS } from '../../lib/scre
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Feedback'
 import { PrintableReceipt } from '../receipt/PrintableReceipt'
-import { PAPER_WIDTHS } from '../../lib/paper'
+import { PAPER_WIDTHS, paperWidthOf } from '../../lib/paper'
+import { usePrintLayout } from '../../providers/PrinterContext'
 
 /**
  * The few things only this computer can set — its receipt printer, paper
@@ -24,6 +25,7 @@ export function TillSettingsModal({ isOpen, onClose, prefs, onPrefsChange, onPre
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState(null)
   const [showTest, setShowTest] = useState(false)
+  const layout = usePrintLayout(prefs.paperWidth)
   // Hides the test copy a moment after printing — cancelled by the next test,
   // which would otherwise lose its copy halfway and print a blank strip.
   const hideTest = useRef(null)
@@ -110,8 +112,8 @@ export function TillSettingsModal({ isOpen, onClose, prefs, onPrefsChange, onPre
               <p className="text-neutral-500">Running in a browser — receipts use the browser&apos;s print dialog.</p>
             )}
             <select
-              value={prefs.paperWidth ?? 80}
-              onChange={(e) => update({ paperWidth: Number(e.target.value) })}
+              value={paperWidthOf(prefs.paperWidth)}
+              onChange={(e) => update({ paperWidth: e.target.value === 'auto' ? 'auto' : Number(e.target.value) })}
               aria-label="Receipt paper width"
               className="mt-2 h-11 w-full rounded-xl border border-neutral-200 bg-white px-3.5 text-sm focus:border-primary focus:outline-none"
             >
@@ -121,6 +123,18 @@ export function TillSettingsModal({ isOpen, onClose, prefs, onPrefsChange, onPre
                 </option>
               ))}
             </select>
+            {layout.geometry ? (
+              <p className="mt-2 text-xs text-neutral-500" data-testid="printer-width">
+                {layout.geometry.printer} prints {layout.geometry.printableWidthMm} mm wide ({layout.geometry.paper}) — receipts are laid out {layout.widthMm} mm wide to fit.
+                {layout.geometry.printableWidthMm < 60 && paperWidthOf(prefs.paperWidth) !== 58 && (
+                  <span className="mt-1 block text-warning">
+                    Its Windows driver is set to narrow (58 mm) paper. For the full 80 mm roll, open Printers → {layout.geometry.printer} → Printing preferences and choose the 80 mm paper size.
+                  </span>
+                )}
+              </p>
+            ) : (
+              isDesktop && <p className="mt-2 text-xs text-neutral-500">The printer&apos;s width couldn&apos;t be read — receipts use the roll width chosen here.</p>
+            )}
             <label className="mt-3 flex items-center gap-2.5">
               <input type="checkbox" checked={Boolean(prefs.autoPrint)} onChange={(e) => update({ autoPrint: e.target.checked })} className="h-4 w-4 accent-primary" />
               Print the receipt automatically after every sale

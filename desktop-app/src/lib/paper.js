@@ -1,19 +1,51 @@
-/** Receipt paper widths a till can be set to (Till settings), in mm. 80 is the default roll. */
+/**
+ * Receipt width settings (Till settings). "Automatic" — the default — uses
+ * the width the printer's own driver says it prints; 80 / 58 name the roll.
+ */
 export const PAPER_WIDTHS = [
+  { value: 'auto', label: 'Automatic — as wide as the printer prints' },
   { value: 80, label: '80 mm roll' },
   { value: 58, label: '58 mm roll' },
 ]
 
-/** A stored preference as a supported width (anything else is the default 80). */
-export const paperWidthOf = (value) => (PAPER_WIDTHS.some((option) => option.value === Number(value)) ? Number(value) : 80)
+/** A stored preference as a supported setting (anything unknown is Automatic). */
+export const paperWidthOf = (value) => (value === 80 || value === 58 || value === '80' || value === '58' ? Number(value) : 'auto')
 
 /**
- * What the print head actually covers: an 80 mm roll prints 72 mm, a 58 mm
- * roll 48 mm (the driver reports it as the printable area). A receipt laid
- * out wider than this loses its right-hand side.
+ * What the print head covers on each roll: an 80 mm roll prints 72 mm, a
+ * 58 mm roll 48 mm. A receipt laid out wider than the head loses its edges.
  */
-const PRINTABLE_MM = { 80: 72, 58: 48 }
-export const printableWidthOf = (value) => PRINTABLE_MM[paperWidthOf(value)]
+const ROLL_PRINTABLE_MM = { 80: 72, 58: 48 }
+export const printableWidthOf = (value) => ROLL_PRINTABLE_MM[paperWidthOf(value)] ?? 72
+
+const half = (mm) => Math.floor(mm * 2) / 2
+
+/**
+ * How a receipt is laid out and on what page, from the till's setting and
+ * what the printer's driver reports (electron/printerGeometry.js; null when
+ * unknown):
+ * - the receipt is never wider than the driver prints — a roll setting can
+ *   only narrow it (an "80 mm" till on a driver set up for 58 mm paper prints
+ *   48 mm, and a 72 mm receipt there loses ~12 mm on both sides);
+ * - the page is the driver's own paper width, the receipt placed at its
+ *   printable area's left edge.
+ *
+ * @returns {{widthMm: number, pageWidthMm: number, offsetMm: number, fromPrinter: boolean}}
+ */
+export function printLayout(setting, geometry) {
+  const roll = ROLL_PRINTABLE_MM[paperWidthOf(setting)] ?? null
+  if (geometry && geometry.printableWidthMm > 0) {
+    const widthMm = half(roll ? Math.min(roll, geometry.printableWidthMm) : geometry.printableWidthMm)
+    return {
+      widthMm,
+      pageWidthMm: Math.max(geometry.paperWidthMm, widthMm + geometry.printableLeftMm),
+      offsetMm: geometry.printableLeftMm,
+      fromPrinter: true,
+    }
+  }
+  const widthMm = roll ?? 72
+  return { widthMm, pageWidthMm: widthMm, offsetMm: 0, fromPrinter: false }
+}
 
 /** Room below the last line so the cutter never cuts through it. */
 const CUTTER_MARGIN_MM = 8
@@ -22,11 +54,9 @@ const MAX_PAGE_MM = 3000
 
 /**
  * The page the receipt is printed on, in microns (Electron's pageSize): the
- * print head's width, and exactly the receipt's own length plus the cutter
- * margin. Without it the driver gets its default page (e.g. "80 x 3276 mm")
- * or an invalid CSS size, and thermal drivers then print a blank strip.
+ * page width, and exactly the receipt's own length plus the cutter margin.
  *
- * @param {number} widthMm   printable width (printableWidthOf)
+ * @param {number} widthMm   page width (printLayout().pageWidthMm)
  * @param {number} heightPx  the laid-out receipt's height in CSS pixels (96 per inch)
  */
 export function receiptPageSize(widthMm, heightPx) {

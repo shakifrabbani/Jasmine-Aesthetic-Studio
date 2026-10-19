@@ -1,22 +1,30 @@
 import { createPortal } from 'react-dom'
-import { paperWidthOf, printableWidthOf } from '../../lib/paper'
+import { usePrintLayout } from '../../providers/PrinterContext'
 import { Receipt } from './Receipt'
 
 /**
  * The copy of a receipt that goes to the printer: rendered straight under
- * <body>, outside the app. On screen it is laid out off-screen at the print
- * head's width, so platform.print() can measure how long the receipt is
- * and order a page of exactly that length; in print it is the only thing
- * on the page (see the print CSS in styles/globals.css — the newest copy
- * prints when there are two). It uses only fonts installed in Windows:
- * thermal printer drivers can't draw downloaded web fonts.
+ * <body>, outside the app. It is laid out at the width the printer really
+ * prints (PrinterContext: the driver's printable width, never more than the
+ * roll setting allows), placed at the printable area's left edge. On screen
+ * it sits off-screen so platform.print() can measure it and order a page of
+ * exactly its length; in print it is the only thing on the page (print CSS
+ * in styles/globals.css — the newest copy prints when there are two). It
+ * uses only fonts installed in Windows: thermal printer drivers can't draw
+ * downloaded web fonts.
  */
 export function PrintableReceipt({ paperWidth, ...props }) {
-  const paper = paperWidthOf(paperWidth)
-  const width = printableWidthOf(paper)
+  const layout = usePrintLayout(paperWidth)
 
   return createPortal(
-    <div className="print-root" data-paper={paper} data-print-width={width} style={{ width: `${width}mm` }} aria-hidden="true">
+    <div
+      className="print-root"
+      data-narrow={layout.widthMm < 60 ? 'true' : undefined}
+      data-print-width={layout.widthMm}
+      data-page-width={layout.pageWidthMm}
+      style={{ width: `${layout.widthMm}mm`, marginLeft: `${layout.offsetMm}mm` }}
+      aria-hidden="true"
+    >
       <Receipt {...props} />
     </div>,
     document.body,

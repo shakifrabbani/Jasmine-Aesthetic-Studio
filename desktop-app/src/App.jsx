@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CloudOff } from 'lucide-react'
 import { SessionProvider } from './providers/SessionProvider'
 import { useSession } from './providers/SessionContext'
@@ -9,6 +9,8 @@ import { CatalogProvider } from './providers/CatalogProvider'
 import { TabsProvider } from './providers/TabsProvider'
 import { CartProvider } from './providers/CartProvider'
 import { platform } from './lib/platform'
+import { printLayout } from './lib/paper'
+import { PrinterContext } from './providers/PrinterContext'
 import { useIdle } from './hooks/useIdle'
 import { PosSidebar } from './components/layout/PosSidebar'
 import { Spinner } from './components/ui/Feedback'
@@ -84,6 +86,18 @@ function TillScreens() {
     platform.prefs.get().then((stored) => setPrefs(stored ?? {}))
   }, [])
 
+  // How wide this till's printer really prints (its driver), so every
+  // receipt is laid out to fit — asked again when the printer is changed.
+  const [geometry, setGeometry] = useState(null)
+  useEffect(() => {
+    let cancelled = false
+    platform.printerGeometry(prefs.printerName ?? null).then((found) => !cancelled && setGeometry(found))
+    return () => {
+      cancelled = true
+    }
+  }, [prefs.printerName])
+  const printer = useMemo(() => ({ ...printLayout(prefs.paperWidth, geometry), geometry }), [prefs.paperWidth, geometry])
+
   // Left untouched, the till shows its screensaver (0 = never). It's drawn
   // over the till, never instead of it, so the cart and any open dialog are
   // still there on wake.
@@ -94,7 +108,7 @@ function TillScreens() {
   const Screen = register.needsDayOpen && NEEDS_OPEN_COUNTER.has(screen) ? DayOpenScreen : (SCREENS[screen] ?? SaleScreen)
 
   return (
-    <>
+    <PrinterContext.Provider value={printer}>
       <div className="flex h-full">
         <PosSidebar
           active={screen}
@@ -117,7 +131,7 @@ function TillScreens() {
         }}
       />
       {screensaver && <Screensaver onWake={wake} />}
-    </>
+    </PrinterContext.Provider>
   )
 }
 

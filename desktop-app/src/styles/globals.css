@@ -149,7 +149,7 @@
   font-size: 11px;
 }
 
-.print-root[data-paper='58'] .receipt {
+.print-root[data-narrow='true'] .receipt {
   font-size: 10px;
 }
 

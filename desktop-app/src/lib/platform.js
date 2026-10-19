@@ -131,6 +131,9 @@ export const platform = {
 
   printers: async () => (bridge ? bridge.printers() : []),
 
+  /** How wide a printer (null = the default) really prints, from its driver; null when unknown. */
+  printerGeometry: async (name) => (bridge?.printerGeometry ? bridge.printerGeometry(name ?? null).catch(() => null) : null),
+
   /**
    * Prints the newest receipt copy (PrintableReceipt; print CSS shows only
    * it) on a page exactly as long as the receipt — measured here, once its
@@ -146,7 +149,7 @@ export const platform = {
     }
     // Never send the printer a page with no receipt on it (it prints a blank strip).
     if (!copy) return { success: false, error: 'no receipt on screen to print — open it again' }
-    return bridge.print(receiptPageSize(Number(copy.dataset.printWidth) || 72, copy.getBoundingClientRect().height))
+    return bridge.print(receiptPageSize(Number(copy.dataset.pageWidth) || Number(copy.dataset.printWidth) || 72, copy.getBoundingClientRect().height))
   },
 
   appInfo: async () => (bridge ? bridge.appInfo() : { version: 'dev', isPackaged: false }),

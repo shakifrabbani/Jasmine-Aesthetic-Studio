@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { createStore } from './store.js'
 import { receiptPrintOptions } from './print.js'
+import { probePrinter } from './printerGeometry.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DIST_DIR = path.join(__dirname, '../dist')
@@ -147,6 +148,9 @@ ipcMain.handle('pos:printers:list', async (event) => {
   return printers.map((p) => ({ name: p.name, displayName: p.displayName || p.name, isDefault: p.isDefault }))
 })
 
+// How wide the printer really prints (its driver's printable area) — the receipt is laid out to it.
+ipcMain.handle('pos:printer:geometry', (_event, name) => probePrinter(typeof name === 'string' ? name : null))
+
 ipcMain.handle(
   'pos:print',
   (event, page) =>
@@ -250,6 +254,10 @@ function loadDevServer(win) {
 }
 
 app.whenReady().then(() => {
+  // Ask the receipt printer's driver how wide it prints now, so the answer
+  // is ready (cached) before the first receipt — PowerShell's first start is slow.
+  probePrinter(readPrefs().printerName || null)
+
   if (app.isPackaged) {
     // Serve dist/ under app://pos/…, refusing anything that would escape it.
     protocol.handle(APP_SCHEME, (request) => {
