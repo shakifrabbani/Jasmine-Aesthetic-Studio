@@ -110,7 +110,7 @@ function PoweredBy() {
     <div className="receipt-line mt-4 border-t border-black pt-2 font-sans leading-snug">
       <p className="text-left text-[11px]">Powered by</p>
       <p className="text-center text-[13.5px] font-extrabold tracking-wide">ROBONEX</p>
-      <p className="text-center text-[11px]">Phone: {formatPhone('03014965717')}</p>
+      <p className="text-center text-[11px]">Phone: +92301-4965-717</p>
     </div>
   )
 }
