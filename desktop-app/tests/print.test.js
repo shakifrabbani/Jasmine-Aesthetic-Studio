@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { paperWidthOf, printLayout, printableWidthOf, receiptPageSize } from '../src/lib/paper.js'
+import { formatPhone } from '../src/lib/format.js'
 import { driverPaperFor, receiptPrintOptions } from '../electron/print.js'
 import { parseGeometry } from '../electron/printerGeometry.js'
 
@@ -96,11 +97,27 @@ test('on a driver with its own roll paper, the receipt prints on the shortest on
   assert.deepEqual(receiptPrintOptions({ widthMicrons: 71_500, heightMicrons: 167_000 }, 'POS-80', POS80_PAPERS).pageSize, { width: 71_882, height: 209_804 })
 })
 
-test('no driver paper of that width (or none listed): the measured page, as before', () => {
-  assert.deepEqual(receiptPrintOptions({ widthMicrons: 48_000, heightMicrons: 167_000 }, 'POS-80', POS80_PAPERS).pageSize, { width: 48_000, height: 167_000 })
+// On the POS-80 driver a made-up 48 mm page printed blank.
+test('a receipt narrower than every driver paper goes on the narrowest wider one', () => {
+  assert.deepEqual(receiptPrintOptions({ widthMicrons: 48_000, heightMicrons: 167_000 }, 'POS-80', POS80_PAPERS).pageSize, { width: 71_882, height: 209_804 })
+  const wide = [{ widthMicrons: 80_010, heightMicrons: 210_312 }, { widthMicrons: 71_882, heightMicrons: 297_180 }, { widthMicrons: 71_882, heightMicrons: 210_312 }]
+  assert.deepEqual(driverPaperFor(48_000, 100_000, wide), { widthMicrons: 71_882, heightMicrons: 210_312 })
+})
+
+test('no driver papers listed, or none wide or long enough: the measured page, as before', () => {
   assert.deepEqual(receiptPrintOptions({ widthMicrons: 72_000, heightMicrons: 167_000 }, 'POS-80', undefined).pageSize, { width: 72_000, height: 167_000 })
+  assert.deepEqual(receiptPrintOptions({ widthMicrons: 100_000, heightMicrons: 167_000 }, 'POS-80', POS80_PAPERS).pageSize, { width: 100_000, height: 167_000 })
   assert.equal(driverPaperFor(72_000, 4_000_000, POS80_PAPERS), null)
   assert.equal(driverPaperFor(72_000, 100_000, 'nonsense'), null)
   // 80 mm-wide papers are not mistaken for the 72 mm head.
   assert.deepEqual(driverPaperFor(71_900, 100_000, [{ widthMicrons: 80_010, heightMicrons: 210_312 }, { widthMicrons: 71_882, heightMicrons: 297_180 }]), { widthMicrons: 71_882, heightMicrons: 297_180 })
+})
+
+test('phone numbers on the bill are grouped for reading; anything else as entered', () => {
+  assert.equal(formatPhone('03014965717'), '0301 4965717')
+  assert.equal(formatPhone('0399-9898989'), '0399 9898989')
+  assert.equal(formatPhone('+92 301 4965717'), '+92 301 4965717')
+  assert.equal(formatPhone('923014965717'), '+92 301 4965717')
+  assert.equal(formatPhone(' 042 111 222 '), '042 111 222')
+  assert.equal(formatPhone(null), '')
 })

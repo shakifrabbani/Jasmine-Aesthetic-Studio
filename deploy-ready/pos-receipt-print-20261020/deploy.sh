@@ -1,25 +1,27 @@
 #!/usr/bin/env bash
-# Release pos-print-paper-20261020 — POS 1.5.4: receipts print on the
-# printer driver's own roll paper (e.g. POS-80 "80 x 210/297/3276mm") instead
-# of a made-up page size, which that driver cut to the middle 48 mm.
+# Release pos-receipt-print-20261020 — POS 1.5.5 (replaces 1.5.4, which was
+# never published): receipts print on the printer driver's own roll paper
+# (the POS-80 driver cut a made-up page size to the middle 48 mm, and printed
+# a 48 mm one blank), and the bill's text is Tahoma 13px with grouped phone
+# numbers (Consolas 11px digits filled in: 9 and 0 read as 8).
 # No backend code or database change: the installer, the POS preview and
 # POS_APP_VERSION / POS_APP_DOWNLOAD_URL only.
 #
 #   bash deploy.sh check     verify; changes nothing
-#   bash deploy.sh apply     publish 1.5.4 (the site stays up)
+#   bash deploy.sh apply     publish 1.5.5 (the site stays up)
 #   bash deploy.sh rollback  back to 1.5.3 in .env and the old preview
 #
 # Upload next to this script: release.tar.gz, release.sha256,
-# Trending-Nail-Bar-POS-Setup-1.5.4.exe (+ .blockmap).
+# Trending-Nail-Bar-POS-Setup-1.5.5.exe (+ .blockmap).
 set -euo pipefail
 umask 0022 # web files must stay readable; the backup is made owner-only below
 MODE="${1:-check}"
 ROOT="${DEPLOY_ROOT:-/home/u628766551/domains/trendingnailbarbylaybs.com}"
-REL="$ROOT/releases/pos-print-paper-20261020"
+REL="$ROOT/releases/pos-receipt-print-20261020"
 APP="$ROOT/laravel_backend"
 WEB="$ROOT/public_html"
 SITE="${DEPLOY_SITE:-https://trendingnailbarbylaybs.com}"
-EXE=Trending-Nail-Bar-POS-Setup-1.5.4.exe
+EXE=Trending-Nail-Bar-POS-Setup-1.5.5.exe
 cd "$REL"
 
 set_env() {
@@ -50,7 +52,7 @@ apply)
   cp -R "$REL/stage/pos-preview/assets/." "$WEB/pos-preview/assets/"
   cp "$REL/stage/pos-preview/index.html" "$WEB/pos-preview/index.html.new" && mv "$WEB/pos-preview/index.html.new" "$WEB/pos-preview/index.html"
   find "$WEB/pos-preview" "$WEB/downloads" -type d -exec chmod 755 {} + && find "$WEB/pos-preview" "$WEB/downloads" -type f -exec chmod 644 {} +
-  set_env POS_APP_VERSION 1.5.4
+  set_env POS_APP_VERSION 1.5.5
   set_env POS_APP_DOWNLOAD_URL "$SITE/downloads/$EXE"
   (cd "$APP" && php artisan config:cache)
   if [ "${DEPLOY_SKIP_HTTP_SMOKE:-0}" != 1 ]; then
@@ -59,14 +61,14 @@ apply)
     curl -fsS "$SITE/backend/api/v1/ping" | grep -q pong
   fi
   touch deployed.ok
-  echo "POS_1_5_4_PUBLISHED"
+  echo "POS_1_5_5_PUBLISHED"
   ;;
 rollback)
   test -f files-before.tar.gz
   tar --force-local -p -xzf files-before.tar.gz -C "$ROOT"
   (cd "$APP" && php artisan config:cache)
   rm -f deployed.ok
-  echo "ROLLED_BACK — .env and the preview point at 1.5.3 again (the 1.5.4 installer file stays in downloads)"
+  echo "ROLLED_BACK — .env and the preview point at 1.5.3 again (the 1.5.5 installer file stays in downloads)"
   ;;
 *)
   echo "usage: bash deploy.sh check|apply|rollback" >&2

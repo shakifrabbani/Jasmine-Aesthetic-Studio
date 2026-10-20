@@ -1,5 +1,5 @@
 import logoMono from '../../assets/brand/logo-mono.svg'
-import { formatMoney } from '../../lib/format'
+import { formatMoney, formatPhone } from '../../lib/format'
 
 // Decode the logo up front: an auto-printed receipt goes to the printer the
 // moment it mounts, before a lazily-loaded image would have painted.
@@ -43,7 +43,7 @@ export function Receipt({ invoice, branch, salonName, currency, tendered }) {
         <p className="font-sans text-lg font-bold tracking-tight">{salonName || "Trending Nail Bar by Layb's"}</p>
         {branch?.name && <p className="font-sans text-sm font-semibold">{branch.name}</p>}
         {branch?.address && <p className="text-[11px]">{[branch.address, branch.city].filter(Boolean).join(', ')}</p>}
-        {branch?.phone && <p className="text-[11px]">Tel: {branch.phone}</p>}
+        {branch?.phone && <p className="text-[11px]">Tel: {formatPhone(branch.phone)}</p>}
       </div>
 
       <Divider />
@@ -52,7 +52,7 @@ export function Receipt({ invoice, branch, salonName, currency, tendered }) {
       <Row label="Date" value={issued.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })} />
       <Row label="Time" value={issued.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })} />
       {invoice.customer?.name && <Row label="Customer" value={invoice.customer.name} />}
-      {invoice.customer?.phone && invoice.customer.phone !== '0000000000' && <Row label="Phone" value={invoice.customer.phone} />}
+      {invoice.customer?.phone && invoice.customer.phone !== '0000000000' && <Row label="Phone" value={formatPhone(invoice.customer.phone)} />}
       {invoice.served_by?.name && <Row label="Served by" value={invoice.served_by.name} />}
 
       <Divider />
@@ -107,7 +107,7 @@ function PoweredBy() {
       <p className="text-[12.5px]">
         Powered by <strong className="text-[13.5px] font-extrabold tracking-wide">ROBONEX</strong>
       </p>
-      <p className="text-[11px]">Phone: 03014965717</p>
+      <p className="text-[11px]">Phone: {formatPhone('03014965717')}</p>
     </div>
   )
 }

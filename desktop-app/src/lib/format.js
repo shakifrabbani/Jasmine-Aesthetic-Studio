@@ -12,6 +12,18 @@ export function formatMoney(amount, currency = 'PKR') {
   }
 }
 
+/**
+ * A phone number grouped for reading on a bill: "03014965717" → "0301 4965717",
+ * "923014965717" → "+92 301 4965717". Anything else is shown as entered.
+ */
+export function formatPhone(phone) {
+  const raw = String(phone ?? '').trim()
+  const digits = raw.replace(/\D/g, '')
+  if (/^0\d{10}$/.test(digits)) return `${digits.slice(0, 4)} ${digits.slice(4)}`
+  if (/^92\d{10}$/.test(digits)) return `+92 ${digits.slice(2, 5)} ${digits.slice(5)}`
+  return raw
+}
+
 /** YYYY-MM-DD in the till's local time zone (not UTC — toISOString() is). */
 export function localDateIso(date = new Date()) {
   const y = date.getFullYear()

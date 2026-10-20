@@ -129,7 +129,11 @@
    installed in Windows — thermal printer drivers can't draw downloaded web
    fonts and print a blank strip instead — and prints solid black on white:
    thermal printers turn grey text, tints and thin dashed lines into faint,
-   broken marks. */
+   broken marks.
+   Text is Tahoma, 13px: at the head's 203 dpi Consolas 11px digits were 15
+   dots tall and its slashed 0 and the 9 filled in to look like 8 once the
+   ink spread. Tahoma's open, unslashed digits stay apart at that size, and
+   bold is kept for the few figures that need it (bold fills the gaps too). */
 .print-root {
   position: fixed;
   top: 0;
@@ -145,16 +149,33 @@
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  font-family: Consolas, 'Courier New', monospace !important;
-  font-size: 11px;
+  font-size: 13px;
+  line-height: 1.45 !important;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.print-root .receipt,
+.print-root .receipt .font-sans,
+.print-root .receipt .font-mono {
+  font-family: Tahoma, Verdana, Arial, sans-serif !important;
+}
+
+/* The receipt's small print (11–12px on screen) is never under 12px on paper. */
+.print-root .receipt [class*='text-[10px]'],
+.print-root .receipt [class*='text-[11px]'],
+.print-root .receipt [class*='text-[11.5px]'],
+.print-root .receipt [class*='text-[12px]'] {
+  font-size: 12px !important;
 }
 
 .print-root[data-narrow='true'] .receipt {
-  font-size: 10px;
+  font-size: 11.5px;
+  letter-spacing: 0;
 }
 
-.print-root .receipt .font-sans {
-  font-family: Arial, 'Segoe UI', Tahoma, sans-serif !important;
+.print-root[data-narrow='true'] .receipt [class*='text-[1'] {
+  font-size: 11px !important;
 }
 
 .print-root .receipt,
