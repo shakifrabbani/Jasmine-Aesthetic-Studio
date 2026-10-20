@@ -135,9 +135,6 @@ export function TillSettingsModal({ isOpen, onClose, prefs, onPrefsChange, onPre
             ) : (
               isDesktop && <p className="mt-2 text-xs text-neutral-500">The printer&apos;s width couldn&apos;t be read — receipts use the roll width chosen here.</p>
             )}
-            <p className="mt-1 text-xs text-neutral-500">
-              Receipt cut off on both sides? The printer itself is set to print 58 mm wide — choose &ldquo;58 mm roll&rdquo; here (or set the printer to 80 mm).
-            </p>
             <label className="mt-3 flex items-center gap-2.5">
               <input type="checkbox" checked={Boolean(prefs.autoPrint)} onChange={(e) => update({ autoPrint: e.target.checked })} className="h-4 w-4 accent-primary" />
               Print the receipt automatically after every sale

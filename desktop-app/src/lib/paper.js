@@ -30,10 +30,8 @@ const half = (mm) => Math.floor(mm * 2) / 2
  * - Automatic: the page is the driver's own paper width, the receipt placed
  *   at its printable area's left edge;
  * - a roll chosen in Till settings: the page is exactly the receipt's width.
- *   Some printers are set (in the printer itself) to print a narrower band
- *   than their driver reports — an "80 mm" driver on a printer set to 58 mm
- *   prints only a 48 mm strip of a 72 mm page — and a page as narrow as the
- *   receipt prints whole there.
+ * The main process then prints it on the driver's own paper of that width
+ * when it has one (electron/print.js).
  *
  * @returns {{widthMm: number, pageWidthMm: number, offsetMm: number, fromPrinter: boolean}}
  */

@@ -153,14 +153,17 @@ ipcMain.handle('pos:printer:geometry', (_event, name) => probePrinter(typeof nam
 
 ipcMain.handle(
   'pos:print',
-  (event, page) =>
-    new Promise((resolve) => {
-      const options = receiptPrintOptions(page, readPrefs().printerName)
+  async (event, page) => {
+    const printerName = readPrefs().printerName
+    const geometry = await probePrinter(printerName || null)
+    return new Promise((resolve) => {
+      const options = receiptPrintOptions(page, printerName, geometry?.papers)
 
       event.sender.print(options, (success, errorType) => {
         resolve(success ? { success: true } : { success: false, error: errorType })
       })
-    }),
+    })
+  },
 )
 
 /* ------------------------------------------------------------------------- */

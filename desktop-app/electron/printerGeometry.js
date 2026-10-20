@@ -2,7 +2,8 @@ import { execFile } from 'node:child_process'
 
 /*
  * How wide a printer really prints, from its Windows driver (System.Drawing's
- * PrinterSettings: the default paper and its printable area). Thermal drivers
+ * PrinterSettings: the default paper, its printable area and the driver's own
+ * paper sizes). Thermal drivers
  * differ — an 80 mm printer set up for 58 mm paper prints only 48 mm — and a
  * receipt laid out wider than the driver prints loses both its edges.
  *
@@ -17,10 +18,19 @@ const SCRIPT = [
   'if ($env:POS_PRINTER_NAME) { $s.PrinterName = $env:POS_PRINTER_NAME }',
   "if (-not $s.IsValid) { '{}'; exit }",
   '$p = $s.DefaultPageSettings',
-  '[pscustomobject]@{ printer = $s.PrinterName; paper = $p.PaperSize.PaperName; paperWidth = $p.PaperSize.Width; paperHeight = $p.PaperSize.Height; printableX = $p.PrintableArea.X; printableWidth = $p.PrintableArea.Width; landscape = $p.Landscape } | ConvertTo-Json -Compress',
+  '[pscustomobject]@{ printer = $s.PrinterName; paper = $p.PaperSize.PaperName; paperWidth = $p.PaperSize.Width; paperHeight = $p.PaperSize.Height; printableX = $p.PrintableArea.X; printableWidth = $p.PrintableArea.Width; landscape = $p.Landscape; papers = (@($s.PaperSizes | ForEach-Object { "$($_.Width)x$($_.Height)" }) -join ",") } | ConvertTo-Json -Compress',
 ].join('; ')
 
 const HUNDREDTHS_INCH_MM = 0.254
+
+/** "283x826,283x1169" (hundredths of an inch) → portrait paper sizes in microns. */
+function parsePapers(list) {
+  return String(list ?? '')
+    .split(',')
+    .map((size) => size.split('x').map((v) => Math.round(Number(v) * HUNDREDTHS_INCH_MM * 1000)))
+    .filter(([w, h]) => w >= 30_000 && w <= 120_000 && h > w && h <= 10_000_000)
+    .map(([widthMicrons, heightMicrons]) => ({ widthMicrons, heightMicrons }))
+}
 
 /** The driver's answer (hundredths of an inch) as millimetres, or null if it makes no sense for a receipt printer. */
 export function parseGeometry(json) {
@@ -37,7 +47,7 @@ export function parseGeometry(json) {
   const printableLeftMm = Math.max(0, mm(raw.printableX) || 0)
   // A receipt printer prints between ~40 mm and ~110 mm wide.
   if (!(printableWidthMm >= 40 && printableWidthMm <= 110) || !(paperWidthMm >= printableWidthMm - 0.5 && paperWidthMm <= 120)) return null
-  return { printer: String(raw.printer ?? ''), paper: String(raw.paper ?? ''), paperWidthMm, printableWidthMm, printableLeftMm }
+  return { printer: String(raw.printer ?? ''), paper: String(raw.paper ?? ''), paperWidthMm, printableWidthMm, printableLeftMm, papers: parsePapers(raw.papers) }
 }
 
 const cache = new Map()
