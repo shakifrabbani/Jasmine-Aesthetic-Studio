@@ -100,14 +100,17 @@ export function Receipt({ invoice, branch, salonName, currency, tendered }) {
   )
 }
 
-/** The software credit every bill ends with — after everything else on it, never split across pages. */
+/**
+ * The software credit every bill ends with — after everything else on it,
+ * never split across pages: a small "Powered by" in the left corner, the
+ * ROBONEX name centred under it.
+ */
 function PoweredBy() {
   return (
-    <div className="receipt-line mt-4 border-t border-black pt-3 text-center font-sans leading-snug">
-      <p className="text-[12.5px]">
-        Powered by <strong className="text-[13.5px] font-extrabold tracking-wide">ROBONEX</strong>
-      </p>
-      <p className="text-[11px]">Phone: {formatPhone('03014965717')}</p>
+    <div className="receipt-line mt-4 border-t border-black pt-2 font-sans leading-snug">
+      <p className="text-left text-[11px]">Powered by</p>
+      <p className="text-center text-[13.5px] font-extrabold tracking-wide">ROBONEX</p>
+      <p className="text-center text-[11px]">Phone: {formatPhone('03014965717')}</p>
     </div>
   )
 }

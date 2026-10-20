@@ -3,7 +3,8 @@
 # never published): receipts print on the printer driver's own roll paper
 # (the POS-80 driver cut a made-up page size to the middle 48 mm, and printed
 # a 48 mm one blank), and the bill's text is Tahoma 13px with grouped phone
-# numbers (Consolas 11px digits filled in: 9 and 0 read as 8).
+# numbers (Consolas 11px digits filled in: 9 and 0 read as 8); the footer
+# has "Powered by" in the left corner and ROBONEX centred.
 # No backend code or database change: the installer, the POS preview and
 # POS_APP_VERSION / POS_APP_DOWNLOAD_URL only.
 #
