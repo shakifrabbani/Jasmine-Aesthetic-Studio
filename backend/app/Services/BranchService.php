@@ -15,6 +15,7 @@ use App\Models\Branch;
 use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\Product;
 use App\Models\Scopes\BranchScope;
 use App\Models\Service;
 use App\Models\Staff;
@@ -128,6 +129,13 @@ final class BranchService implements BranchServiceInterface
         if (Service::withTrashed()->where('branch_id', $branch->getKey())->exists()) {
             throw ValidationException::withMessages([
                 'branch' => ['This branch has its own services or deals on its menu. Deactivate it instead.'],
+            ]);
+        }
+
+        // Its products (and their stock) belong to this branch alone.
+        if (Product::withoutGlobalScopes()->where('branch_id', $branch->getKey())->whereNull('deleted_at')->exists()) {
+            throw ValidationException::withMessages([
+                'branch' => ['This branch has products on its shelf. Deactivate it instead, or delete its products first.'],
             ]);
         }
 

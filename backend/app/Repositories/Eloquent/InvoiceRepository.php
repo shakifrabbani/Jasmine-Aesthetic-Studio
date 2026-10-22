@@ -23,7 +23,7 @@ class InvoiceRepository extends BaseRepository implements InvoiceRepositoryInter
 
     protected string $defaultSortColumn = 'issue_date';
 
-    private const array WITH = ['branch', 'voidedBy:id,name', 'customer:id,uuid,name,phone,email', 'booking:id,uuid,reference', 'items', 'items.service:id,uuid,name,category'];
+    private const array WITH = ['branch', 'voidedBy:id,name', 'customer:id,uuid,name,phone,email', 'booking:id,uuid,reference', 'items', 'items.service:id,uuid,name,category', 'items.product:id,uuid,name'];
 
     public function __construct(Invoice $model)
     {

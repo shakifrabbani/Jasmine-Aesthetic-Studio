@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\DB;
  * Permanently removes a branch that only ever held test data, together with
  * everything recorded under it: sales (invoices, items, payments), bookings,
  * expenses, staff (and their schedules), the branch's own menu items and
- * price settings, its admin/POS logins (and their sessions) and its activity
- * log.
+ * price settings, its products (with their stock history), its admin/POS
+ * logins (and their sessions) and its activity log.
  *
  * The admin panel deliberately refuses to delete a branch with history —
  * for a real branch that history is the books, and "deactivate" is the
@@ -71,7 +71,7 @@ class PurgeBranchCommand extends Command
         return self::SUCCESS;
     }
 
-    /** @return array{counts: array<string, int>, invoices: Collection, bookings: Collection, staff: Collection, services: Collection, users: Collection} */
+    /** @return array{counts: array<string, int>, invoices: Collection, bookings: Collection, staff: Collection, services: Collection, users: Collection, products: Collection} */
     private function plan(int $branchId): array
     {
         $ids = fn (string $table) => DB::table($table)->where('branch_id', $branchId)->pluck('id');
@@ -80,6 +80,7 @@ class PurgeBranchCommand extends Command
         $staff = $ids('staff');
         $services = $ids('services');
         $users = $ids('users');
+        $products = $ids('products');
 
         return [
             'invoices' => $invoices,
@@ -87,6 +88,7 @@ class PurgeBranchCommand extends Command
             'staff' => $staff,
             'services' => $services,
             'users' => $users,
+            'products' => $products,
             'counts' => [
                 'invoices (sales)' => $invoices->count(),
                 'invoice lines' => DB::table('invoice_items')->whereIn('invoice_id', $invoices)->count(),
@@ -96,6 +98,7 @@ class PurgeBranchCommand extends Command
                 'staff' => $staff->count(),
                 'branch-only services/deals' => $services->count(),
                 'menu price/visibility settings' => DB::table('branch_service_settings')->where('branch_id', $branchId)->count(),
+                'products' => $products->count(),
                 'logins (branch admin / POS)' => $users->count(),
                 'activity log entries' => DB::table('activity_logs')->where('branch_id', $branchId)->count(),
             ],
@@ -133,6 +136,10 @@ class PurgeBranchCommand extends Command
         }
         DB::table('services')->where('branch_id', $branchId)->delete();
         DB::table('branch_service_settings')->where('branch_id', $branchId)->delete();
+
+        // Its products: the bills that sold them went above, so only their stock history is left.
+        DB::table('product_stock_movements')->where('branch_id', $branchId)->delete();
+        DB::table('products')->where('branch_id', $branchId)->delete();
 
         // Its logins and their sessions (other tables' created_by columns null themselves).
         DB::table('personal_access_tokens')->where('tokenable_type', User::class)->whereIn('tokenable_id', $plan['users'])->delete();

@@ -16,8 +16,12 @@ use Illuminate\Support\Facades\DB;
  * the activity feed — so every dashboard starts from zero for go-live. Re-run
  * it after any later round of testing.
  *
- * Kept, untouched: the menu (services, deals, categories), branches and their
- * menu settings, staff and their schedules, every login, the whole website
+ * Products sold at the tryout go back on the shelf (their sale and void rows
+ * leave the stock history; restocks and corrections stay).
+ *
+ * Kept, untouched: the menu (services, deals, categories), products and their
+ * stock, branches and their menu settings, staff and their schedules, every
+ * login, the whole website
  * (CMS pages, gallery, plans, settings, SEO), coupons/offers, and customers who
  * have a published testimonial (the testimonial is website content, and
  * deleting its customer would cascade it away).
@@ -50,6 +54,7 @@ class ClearTestDataCommand extends Command
     /** Reported so the operator sees nothing they care about is in the blast radius. */
     private const array KEEP = [
         'services' => 'services & deals',
+        'products' => 'products',
         'categories' => 'categories',
         'branches' => 'branches',
         'staff' => 'staff',
@@ -80,6 +85,8 @@ class ClearTestDataCommand extends Command
         }
 
         DB::transaction(function () use ($customers): void {
+            $this->returnSoldStock();
+
             foreach (array_keys(self::WIPE) as $table) {
                 DB::table($table)->delete();
             }
@@ -97,6 +104,28 @@ class ClearTestDataCommand extends Command
         $this->info('Test data cleared — dashboards start from zero.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * What the tryout sold goes back on the shelf: per product, the net of its
+     * sale and void rows is added back, and those rows are dropped with the
+     * bills they belonged to. Restocks, corrections and opening stock stay.
+     */
+    private function returnSoldStock(): void
+    {
+        $net = DB::table('product_stock_movements')
+            ->whereIn('type', ['sale', 'void'])
+            ->groupBy('product_id')
+            ->selectRaw('product_id, SUM(quantity_change) as net')
+            ->pluck('net', 'product_id');
+
+        foreach ($net as $productId => $change) {
+            if ((int) $change < 0) {
+                DB::table('products')->where('id', $productId)->increment('stock_quantity', -(int) $change);
+            }
+        }
+
+        DB::table('product_stock_movements')->whereIn('type', ['sale', 'void'])->delete();
     }
 
     /** Every customer except those behind a testimonial (website content). */

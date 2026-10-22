@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\PosAppController;
 use App\Http\Controllers\Api\V1\PosController;
 use App\Http\Controllers\Api\V1\PricingPlanController;
+use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PublicAppointmentController;
 use App\Http\Controllers\Api\V1\PublicController;
@@ -139,6 +140,8 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
             Route::get('/summary', [PosController::class, 'summary'])->name('summary');
             Route::get('/team', [PosController::class, 'team'])->name('team');
         });
+        // This branch's products, with what is left on the shelf.
+        Route::get('/products', [ProductController::class, 'forPos'])->name('products');
         Route::post('/checkout', [PosController::class, 'checkout'])->name('checkout');
         Route::post('/coupons/check', [PosController::class, 'checkCoupon'])->name('coupons.check');
 
@@ -185,6 +188,18 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
 
         Route::get('/', [ServiceController::class, 'index'])->name('index');
         Route::get('/{service}', [ServiceController::class, 'show'])->name('show');
+    });
+
+    // Products sold over the counter: one branch's price and stock, managed by
+    // the Super Admin (any branch) and a Branch Admin (their own branch).
+    Route::middleware('role:super_admin,branch_admin')->prefix('products')->name('products.')->group(function () {
+        Route::get('/', [ProductController::class, 'index'])->name('index');
+        Route::post('/', [ProductController::class, 'store'])->name('store');
+        Route::get('/{product}', [ProductController::class, 'show'])->name('show');
+        Route::put('/{product}', [ProductController::class, 'update'])->name('update');
+        Route::delete('/{product}', [ProductController::class, 'destroy'])->name('destroy');
+        Route::post('/{product}/stock', [ProductController::class, 'adjustStock'])->name('stock');
+        Route::get('/{product}/movements', [ProductController::class, 'movements'])->name('movements');
     });
 
     Route::prefix('categories')->name('categories.')->group(function () {

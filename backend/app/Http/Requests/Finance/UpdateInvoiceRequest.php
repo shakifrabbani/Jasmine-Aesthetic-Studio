@@ -36,6 +36,9 @@ class UpdateInvoiceRequest extends FormRequest
             if (is_array($item) && ($item['service_uuid'] ?? null) === '') {
                 $item['service_uuid'] = null;
             }
+            if (is_array($item) && ($item['product_uuid'] ?? null) === '') {
+                $item['product_uuid'] = null;
+            }
 
             return $item;
         }, $items);
@@ -52,8 +55,13 @@ class UpdateInvoiceRequest extends FormRequest
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
 
-            'items' => ['required', 'array', 'min:1'],
+            // The lines the admin can edit. Product lines of a till bill stay as
+            // sold and are not edited here (the form may echo them back with
+            // their product_uuid; InvoiceService drops those). A bill left with
+            // no line at all is refused there.
+            'items' => ['present', 'array'],
             'items.*.service_uuid' => ['nullable', 'uuid', 'exists:services,uuid'],
+            'items.*.product_uuid' => ['nullable', 'uuid'],
             'items.*.description' => ['required', 'string', 'max:255'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
             'items.*.unit_price' => ['required', 'numeric', 'min:0'],

@@ -19,12 +19,14 @@ use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Payment;
+use App\Models\Product;
 use App\Models\Scopes\BranchScope;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\StaffAttendance;
 use App\Models\User;
 use App\Repositories\Interfaces\CustomerRepositoryInterface;
+use App\Repositories\Interfaces\ProductRepositoryInterface;
 use App\Repositories\Interfaces\ServiceRepositoryInterface;
 use App\Services\Interfaces\AppointmentServiceInterface;
 use App\Services\Interfaces\BranchMenuServiceInterface;
@@ -33,6 +35,7 @@ use App\Services\Interfaces\CouponServiceInterface;
 use App\Services\Interfaces\InvoiceServiceInterface;
 use App\Services\Interfaces\PaymentServiceInterface;
 use App\Services\Interfaces\PosServiceInterface;
+use App\Services\Interfaces\ProductStockServiceInterface;
 use App\Support\BranchContext;
 use App\Support\DatabaseConflicts;
 use App\Support\Money;
@@ -44,6 +47,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -55,7 +59,9 @@ use Illuminate\Validation\ValidationException;
  * The server decides every figure on a bill. Prices come from this branch's
  * menu; the till may only change the price of an item in the open-price
  * category (Service::isPosPriceEditable()) — any other price it sends is
- * refused, not quietly replaced. A bill is made of menu items only.
+ * refused, not quietly replaced. A bill is made of menu items only: services
+ * and deals, and products (a quantity each, at the branch's price, taken off
+ * its stock). A coupon discounts the services on a bill, never its products.
  */
 final class PosService implements PosServiceInterface
 {
@@ -69,6 +75,8 @@ final class PosService implements PosServiceInterface
         private readonly BranchMenuServiceInterface $branchMenu,
         private readonly CouponServiceInterface $coupons,
         private readonly CashRegisterServiceInterface $cashRegister,
+        private readonly ProductRepositoryInterface $products,
+        private readonly ProductStockServiceInterface $stock,
     ) {}
 
     public function checkout(array $data, User $actor): array
@@ -96,12 +104,16 @@ final class PosService implements PosServiceInterface
         $recordedAt = RecordedAt::parse($data['offline_recorded_at'] ?? null, 'offline_recorded_at');
         $review = [];
         $lines = $this->resolveServiceLines($data, $offline, $review);
-        $subtotal = round(array_sum(array_column($lines, 'unit_price')), 2);
+        $productLines = $this->resolveProductLines($data, $offline, $review);
+        // A coupon works on the services; products are sold at their price.
+        $serviceSubtotal = round(array_sum(array_column($lines, 'unit_price')), 2);
+        $subtotal = round($serviceSubtotal + array_sum(array_column($productLines, 'amount')), 2);
 
         // One transaction for the whole sale: the client, the coupon's use,
-        // the bookings, the bill and its payment all land together or not at
-        // all — a sale that fails leaves no client half-made and no coupon used.
-        $result = DB::transaction(function () use ($data, $actor, $branch, $lines, $subtotal, $session, $offline, $recordedAt, &$review): array {
+        // the bookings, the stock, the bill and its payment all land together
+        // or not at all — a sale that fails leaves no client half-made, no
+        // coupon used and no unit taken off the shelf.
+        $result = DB::transaction(function () use ($data, $actor, $branch, $lines, $productLines, $serviceSubtotal, $subtotal, $session, $offline, $recordedAt, &$review): array {
             // The counter must still be open (or closing and expecting this sale).
             $session = $session ? $this->cashRegister->admit($session, $data['idempotency_key'] ?? null) : null;
             $customer = $this->resolveCustomer($data);
@@ -111,8 +123,11 @@ final class PosService implements PosServiceInterface
             // Spread a bill-level discount across the service lines in proportion
             // to their price, so each completed booking's price — which Finance
             // and staff-performance revenue are summed from — reflects what was
-            // actually charged, not the pre-discount catalogue price.
-            $charged = $this->discountedPrices(array_column($lines, 'unit_price'), ($subtotal - $discount) / $subtotal);
+            // actually charged, not the pre-discount catalogue price. (A bill of
+            // products alone has no service lines, and no coupon to spread.)
+            $charged = $lines === []
+                ? []
+                : $this->discountedPrices(array_column($lines, 'unit_price'), ($serviceSubtotal - $discount) / $serviceSubtotal);
 
             $cursor = isset($data['scheduled_at']) ? SalonTime::parse($data['scheduled_at']) : $recordedAt->copy();
             $bookings = new Collection;
@@ -147,6 +162,19 @@ final class PosService implements PosServiceInterface
                 $cursor = $cursor->copy()->addMinutes($service->durationForScheduling());
             }
 
+            foreach ($productLines as $line) {
+                /** @var Product $product */
+                $product = $line['product'];
+
+                $items[] = [
+                    'description' => $product->name,
+                    'product_id' => $product->getKey(),
+                    'quantity' => $line['quantity'],
+                    'unit_price' => $line['unit_price'],
+                    'list_price' => $line['list_price'],
+                ];
+            }
+
             $invoice = $this->invoices->create(
                 [
                     'branch_uuid' => $branch->uuid,
@@ -159,7 +187,7 @@ final class PosService implements PosServiceInterface
                     'notes' => $data['notes'] ?? null,
                     'cash_session_id' => $session?->getKey(),
                     'offline_recorded_at' => $offline ? $recordedAt : null,
-                    'review_reason' => $review !== [] ? implode(' ', array_unique($review)) : null,
+                    'review_reason' => $this->reviewReason($review),
                     ...$this->servedBy($staff),
                     ...$this->couponColumns($coupon),
                 ],
@@ -170,6 +198,18 @@ final class PosService implements PosServiceInterface
             // Link every line's booking to the bill — that's how a later void
             // finds (and cancels) all of them, not just the first.
             Booking::query()->whereIn('id', $bookings->pluck('id'))->update(['invoice_id' => $invoice->id]);
+
+            // The products leave the shelf with the bill. Online, a product
+            // that can't be covered refuses the whole sale; offline the client
+            // already has the goods, so it is recorded and flagged.
+            if ($productLines !== []) {
+                $shortfalls = $this->stock->sell($invoice, $productLines, $actor, allowShortfall: $offline);
+
+                if ($shortfalls !== []) {
+                    $review = [...$review, ...$shortfalls];
+                    Invoice::query()->whereKey($invoice->getKey())->update(['review_reason' => $this->reviewReason($review)]);
+                }
+            }
 
             if ($coupon) {
                 $this->coupons->recordForInvoice($coupon, $invoice, $customer, $subtotal, $discount);
@@ -554,6 +594,90 @@ final class PosService implements PosServiceInterface
         }
 
         return $lines;
+    }
+
+    /** Why an offline bill needs an admin's look, as the column holds it (500 characters). */
+    private function reviewReason(array $review): ?string
+    {
+        return $review === [] ? null : Str::limit(implode(' ', array_unique($review)), 500, '…');
+    }
+
+    /**
+     * The bill's products at this branch's price (a product is only ever
+     * found in the branch the till sells for — another branch's is a 404).
+     * A product that is off sale or short of stock refuses the sale — except
+     * offline, where the client already has the goods: the sale is recorded
+     * and flagged for an admin instead.
+     *
+     * @return array<int, array{product: Product, quantity: int, unit_price: float, list_price: float, amount: float}>
+     */
+    private function resolveProductLines(array $data, bool $offline = false, array &$review = []): array
+    {
+        $lines = [];
+
+        foreach (array_values($data['products'] ?? []) as $i => $row) {
+            $product = $this->products->findByUuid($row['uuid'], withTrashed: $offline)
+                ?? throw (new ModelNotFoundException)->setModel(Product::class, [$row['uuid']]);
+
+            $quantity = (int) $row['quantity'];
+            $listPrice = round((float) $product->price, 2);
+            $unitPrice = $this->productPrice($product, $listPrice, $row['unit_price'] ?? null, "products.{$i}.unit_price", $offline, $review);
+
+            if ($offline) {
+                if (! $product->is_active || $product->trashed()) {
+                    $review[] = "\"{$product->name}\" is no longer sold at this branch.";
+                }
+            } else {
+                if (! $product->is_active) {
+                    throw ValidationException::withMessages(["products.{$i}.uuid" => ["\"{$product->name}\" is not for sale."]]);
+                }
+
+                if ($product->track_stock && $product->stock_quantity < $quantity) {
+                    throw ValidationException::withMessages(["products.{$i}.quantity" => [$product->stock_quantity <= 0
+                        ? "\"{$product->name}\" is out of stock."
+                        : "Only {$product->stock_quantity} of \"{$product->name}\" left in stock."]]);
+                }
+            }
+
+            $lines[] = [
+                'product' => $product,
+                'quantity' => $quantity,
+                'unit_price' => $unitPrice,
+                'list_price' => $listPrice,
+                'amount' => round($unitPrice * $quantity, 2),
+            ];
+        }
+
+        return $lines;
+    }
+
+    /**
+     * A product's price is the branch's. The till may send the price it
+     * showed so a change since is caught: online that refuses the sale (the
+     * menu needs reloading); offline the client has paid the price the till
+     * showed, so it is kept and the bill flagged — a paid sale is never
+     * rewritten or refused.
+     */
+    private function productPrice(Product $product, float $listPrice, mixed $requested, string $field, bool $offline, array &$review): float
+    {
+        if ($requested === null) {
+            return $listPrice;
+        }
+
+        $price = round((float) $requested, 2);
+        if (abs($price - $listPrice) < 0.005) {
+            return $listPrice;
+        }
+
+        if ($offline) {
+            $review[] = "\"{$product->name}\" was charged ".Money::format($price).' offline; the price is '.Money::format($listPrice).'.';
+
+            return $price;
+        }
+
+        throw ValidationException::withMessages([
+            $field => ["The price of \"{$product->name}\" is now ".Money::format($listPrice).'. Reload the menu to sell it.'],
+        ]);
     }
 
     /**

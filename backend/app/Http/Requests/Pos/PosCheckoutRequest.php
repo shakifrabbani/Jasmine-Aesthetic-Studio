@@ -6,20 +6,24 @@ namespace App\Http\Requests\Pos;
 
 use App\Enums\PaymentMethod;
 use App\Rules\ClientPhone;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
  * A sale rung up at the till (PosService::checkout()). Every bill names its
  * client (name + phone) and who served them, and is made only of menu
- * items — services and deals at this branch's prices. Only an item in the
- * open-price category may carry a price of its own (checked in the service,
- * which knows the menu).
+ * items — services and deals, and products with a quantity — at this
+ * branch's prices. Only an item in the open-price category may carry a
+ * price of its own (checked in the service, which knows the menu).
  */
 class PosCheckoutRequest extends FormRequest
 {
     /** The largest amount a money column (decimal 10,2) holds. */
     public const float MAX_AMOUNT = 99999999.99;
+
+    /** The most units of one product a single line may carry. */
+    public const int MAX_QUANTITY = 999;
 
     public function authorize(): bool
     {
@@ -61,12 +65,21 @@ class PosCheckoutRequest extends FormRequest
             // When the service happened; defaults to "now". No after:now —
             // a sale can be entered right after the service finishes.
             'scheduled_at' => ['nullable', 'date'],
-            'service_uuids' => ['required', 'array', 'min:1'],
+            // A bill needs at least one service, deal or product (see withValidator()).
+            'service_uuids' => ['nullable', 'array'],
             'service_uuids.*' => ['uuid', 'exists:services,uuid'],
             // Per-line price, positionally aligned with service_uuids; null =
             // the menu price. Accepted only for open-price items.
             'service_prices' => ['nullable', 'array'],
             'service_prices.*' => ['nullable', 'numeric', 'gt:0', 'max:'.self::MAX_AMOUNT],
+            // Products sold on the bill, each with how many. A product is
+            // charged at this branch's price: the till may send the price it
+            // showed (`unit_price`) so a change in between is caught — online
+            // that is refused, offline it is kept as charged and flagged.
+            'products' => ['nullable', 'array', 'max:50'],
+            'products.*.uuid' => ['required', 'uuid', 'distinct'],
+            'products.*.quantity' => ['required', 'integer', 'min:1', 'max:'.self::MAX_QUANTITY],
+            'products.*.unit_price' => ['nullable', 'numeric', 'gt:0', 'max:'.self::MAX_AMOUNT],
             // Free-text lines were taken off the till: a bill is menu items only.
             'custom_items' => ['prohibited'],
             // A bill is discounted only by a coupon an admin created — the
@@ -90,6 +103,16 @@ class PosCheckoutRequest extends FormRequest
         ];
     }
 
+    /** A bill must carry something to sell: a service, a deal or a product. */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            if (empty($this->input('service_uuids')) && empty($this->input('products'))) {
+                $validator->errors()->add('service_uuids', 'Add at least one service, deal or product to the bill.');
+            }
+        });
+    }
+
     /** @return array<string, string> */
     public function messages(): array
     {
@@ -98,8 +121,11 @@ class PosCheckoutRequest extends FormRequest
             'phone.required' => 'Enter the client\'s phone number.',
             'staff_uuid.required' => 'Choose who served the client.',
             'staff_uuid.uuid' => 'Choose who served the client from the list.',
-            'service_uuids.required' => 'Add at least one service or deal to the bill.',
             'service_prices.*.gt' => 'A price must be more than zero.',
+            'products.*.quantity.min' => 'A product needs a quantity of at least 1.',
+            'products.*.quantity.max' => 'That is more units of one product than a bill can hold.',
+            'products.*.uuid.distinct' => 'A product appears twice on the bill — raise its quantity instead.',
+            'products.*.unit_price.gt' => 'A price must be more than zero.',
             'custom_items.prohibited' => 'Items can\'t be added by hand at the till — add them to the menu in the admin panel.',
             'discount_amount.prohibited' => 'Discounts are given only with a coupon — ask your admin to create one.',
             'discount_percent.prohibited' => 'Discounts are given only with a coupon — ask your admin to create one.',

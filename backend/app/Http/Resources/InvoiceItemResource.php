@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Models\InvoiceItem;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** @mixin \App\Models\InvoiceItem */
+/** @mixin InvoiceItem */
 class InvoiceItemResource extends JsonResource
 {
     /** @return array<string, mixed> */
@@ -28,6 +29,12 @@ class InvoiceItemResource extends JsonResource
                 'uuid' => $this->service->uuid,
                 'name' => $this->service->name,
                 'category' => $this->service->category,
+            ] : null),
+            // The product this line sold (units taken off stock). Read-only in
+            // the admin invoice form; voiding the bill puts them back.
+            'product' => $this->whenLoaded('product', fn () => $this->product ? [
+                'uuid' => $this->product->uuid,
+                'name' => $this->product->name,
             ] : null),
         ];
     }

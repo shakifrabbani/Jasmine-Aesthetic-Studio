@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\Storage;
  * except the menu and the website.
  *
  * Removed: every sale, payment, appointment, expense, review submission and
- * customer (except those behind a published testimonial), all staff with their
+ * customer (except those behind a published testimonial), every product with
+ * its stock history (a product belongs to a branch), all staff with their
  * schedules and attendance, the activity feed, every login except the Super
  * Admin(s) and any --keep-user, and every branch except the one to keep.
  *
@@ -43,6 +44,8 @@ class FreshStartCommand extends Command
         'payments' => 'payments',
         'invoice_items' => 'invoice lines',
         'invoices' => 'invoices (sales)',
+        'product_stock_movements' => 'stock history',
+        'products' => 'products',
         'bookings' => 'appointments / bookings',
         'reviews' => 'review submissions',
         'coupon_redemptions' => 'coupon redemptions',

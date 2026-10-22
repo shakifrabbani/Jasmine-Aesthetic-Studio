@@ -59,6 +59,8 @@ class StoreInvoiceRequest extends FormRequest
 
             'items' => ['required', 'array', 'min:1'],
             'items.*.service_uuid' => ['nullable', 'uuid', 'exists:services,uuid'],
+            // Products are sold at the till (they take stock off a branch's shelf), not on a bill raised here.
+            'items.*.product_uuid' => ['prohibited'],
             'items.*.description' => ['required', 'string', 'max:255'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
             'items.*.unit_price' => ['required', 'numeric', 'min:0'],

@@ -29,12 +29,14 @@ use App\Services\Interfaces\ActivityLogServiceInterface;
 use App\Services\Interfaces\CashRegisterServiceInterface;
 use App\Services\Interfaces\CouponServiceInterface;
 use App\Services\Interfaces\InvoiceServiceInterface;
+use App\Services\Interfaces\ProductStockServiceInterface;
 use App\Support\BranchContext;
 use App\Support\DatabaseConflicts;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
@@ -63,6 +65,7 @@ final class InvoiceService implements InvoiceServiceInterface
         private readonly BranchContext $branchContext,
         private readonly CouponServiceInterface $coupons,
         private readonly CashRegisterServiceInterface $cashRegister,
+        private readonly ProductStockServiceInterface $stock,
     ) {}
 
     public function list(int $perPage = 15): LengthAwarePaginator
@@ -148,12 +151,33 @@ final class InvoiceService implements InvoiceServiceInterface
             throw ValidationException::withMessages(['invoice' => ["Invoice {$existing->invoice_number} is void — it can't be edited."]]);
         }
 
-        $items = $this->resolveItemServices($items);
+        // Products on a till bill are not edited here: the stock they took
+        // off the shelf matches them exactly, so they stay as sold (to change
+        // them, void the bill and ring it up again). The form shows them
+        // read-only and may send them back marked with `product_uuid` — those
+        // echoes are dropped; only the other lines are the admin's to edit.
+        $items = array_values(array_filter($items, fn (array $item): bool => empty($item['product_uuid'])));
+        $items = $this->resolveItemServices(array_map(fn (array $item): array => Arr::except($item, ['product_uuid']), $items));
 
         // A line keeps the menu price it was sold at (the admin form doesn't
         // send it): matched by the service it was rung up from.
-        $listPrices = $existing->items->whereNotNull('list_price')->pluck('list_price', 'service_id');
+        $listPrices = $existing->items->whereNotNull('service_id')->whereNotNull('list_price')->pluck('list_price', 'service_id');
         $items = array_map(fn (array $item) => $item + ['list_price' => $listPrices->get($item['service_id'] ?? '')], $items);
+
+        foreach ($existing->items->whereNotNull('product_id') as $line) {
+            $items[] = [
+                'description' => $line->description,
+                'service_id' => null,
+                'product_id' => $line->product_id,
+                'quantity' => $line->quantity,
+                'unit_price' => (float) $line->unit_price,
+                'list_price' => $line->list_price,
+            ];
+        }
+
+        if ($items === []) {
+            throw ValidationException::withMessages(['items' => ['Add at least one item.']]);
+        }
 
         $invoice = DB::transaction(function () use ($existing, $data, $items): Invoice {
             // The bill keeps the discount it was issued with (its coupon's).
@@ -204,6 +228,13 @@ final class InvoiceService implements InvoiceServiceInterface
         if ($this->payments->totalPaidForInvoice($invoice->getKey()) > 0) {
             throw ValidationException::withMessages([
                 'invoice' => ["Invoice {$invoice->invoice_number} still has payments on it. Void it (or refund its payments) first, then delete it."],
+            ]);
+        }
+
+        // Its products left the shelf with it; only a void puts them back.
+        if (! $invoice->isVoided() && $invoice->items->contains(fn (InvoiceItem $line): bool => $line->product_id !== null)) {
+            throw ValidationException::withMessages([
+                'invoice' => ["Invoice {$invoice->invoice_number} sold products. Void it (which puts them back in stock) instead of deleting it."],
             ]);
         }
 
@@ -258,6 +289,9 @@ final class InvoiceService implements InvoiceServiceInterface
             // one-time coupon can be used again (the redemption stays on
             // record as reversed).
             $this->coupons->releaseForInvoice($invoice);
+
+            // Neither does the stock it took: its products go back on the shelf.
+            $this->stock->returnForInvoice($invoice, $actor);
 
             $invoice->update([
                 'payment_status' => InvoicePaymentStatus::Cancelled->value,
@@ -395,6 +429,7 @@ final class InvoiceService implements InvoiceServiceInterface
             $preparedItems[] = [
                 'description' => $item['description'],
                 'service_id' => $item['service_id'] ?? null,
+                'product_id' => $item['product_id'] ?? null,
                 'quantity' => $quantity,
                 'unit_price' => $unitPrice,
                 'list_price' => isset($item['list_price']) ? round((float) $item['list_price'], 2) : null,

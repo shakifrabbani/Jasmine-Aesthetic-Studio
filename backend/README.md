@@ -430,6 +430,36 @@ is still a free-text string, not a foreign key into this table. Left that
 way deliberately (wasn't asked for); flagging it here since it's the kind of
 inconsistency worth fixing once both modules' shapes are settled.
 
+### Products and stock
+
+Things sold over the counter next to services and deals (a nail stone at 50 rupees,
+sold ten at a time). A product belongs to **one branch** (`products.branch_id`) with
+its own price and stock; the Super Admin adds it for any branch (`branch_uuid`), a
+Branch Admin for their own, and another branch's product is a 404.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET/POST | `/products` | Admin: list (`filter[stock]=low\|out`, `filter[is_active]`, `search`) / add (opening `stock_quantity`). |
+| GET/PUT/DELETE | `/products/{uuid}` | Edit never touches the stock level or the branch. Delete is soft: bills and history stay. |
+| POST | `/products/{uuid}/stock` | `{type: restock\|adjustment, change: ±n, note}` — the only manual stock change. |
+| GET | `/products/{uuid}/movements` | The stock ledger, newest first (who, when, which bill). |
+| GET | `/pos/products` | The till: this branch's active products with what is left. |
+
+- **Stock** only moves through `ProductStockService`: one conditional `UPDATE` (never a
+  locking read — MariaDB answers those with error 1020) plus a `product_stock_movements`
+  row. Never below zero, except an offline sale the client already took away, which is
+  recorded and flagged (`invoices.review_reason`).
+- **Selling:** `POST /pos/checkout` accepts `products: [{uuid, quantity, unit_price}]`
+  next to (or instead of) `service_uuids`. `unit_price` is the price the till showed:
+  a change since is refused online and kept-and-flagged offline. Invoice lines carry
+  `product_id` and `quantity`.
+- **Coupons** discount the services on a bill, never its products.
+- **Voiding** a bill returns its units once (computed from the ledger, so repeating it
+  gives nothing back twice). A bill that sold products is voided, not deleted, and its
+  product lines are read-only in the admin invoice edit.
+- `branch:purge`, `salon:fresh-start` and `data:clear-test` all know about products
+  (the last one puts the tryout's sold units back on the shelf).
+
 ### Module 6 — Staff Management
 
 CRUD for `staff` (photo, designation, experience, salary, specialization,
