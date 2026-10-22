@@ -6,13 +6,16 @@ namespace Tests\Feature;
 
 use App\Models\Customer;
 use App\Models\Expense;
+use App\Models\Product;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\StaffAttendance;
+use App\Models\StaffWorkingHour;
 use App\Models\Testimonial;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -66,6 +69,44 @@ class ClearTestDataCommandTest extends TestCase
         $this->getJson('/api/v1/kiosk/dashboard')->assertOk()->assertJsonPath('data.today.bills', 0);
         $year = now()->year;
         $this->assertSame("MAIN-{$year}-00001", $this->ringUp());
+    }
+
+    public function test_staff_flag_also_removes_the_team_and_keeps_everything_else(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('staff/a.webp', 'x');
+        $this->ringUp();
+        $staff = Staff::factory()->create(['branch_id' => $this->defaultBranch->id, 'photo_path' => 'staff/a.webp']);
+        StaffWorkingHour::create(['staff_id' => $staff->id, 'day_of_week' => 1, 'start_time' => '11:00:00', 'end_time' => '23:00:00', 'is_available' => true]);
+        Product::factory()->forBranch($this->defaultBranch)->create(['stock_quantity' => 7]);
+        $kept = [
+            'services' => DB::table('services')->count(),
+            'products' => DB::table('products')->count(),
+            'branches' => DB::table('branches')->count(),
+            'users' => DB::table('users')->count(),
+        ];
+
+        // Without the flag the team stays; the dry run with it says what would go.
+        $this->artisan('data:clear-test --force')->assertSuccessful();
+        $this->assertSame(2, DB::table('staff')->count(), 'the sale staff member and this one');
+        $this->artisan('data:clear-test --staff')->expectsOutputToContain('staff (the team)')->assertSuccessful();
+        $this->assertSame(2, DB::table('staff')->count(), 'a dry run removes nothing');
+
+        $this->artisan('data:clear-test --staff --force')->assertSuccessful();
+
+        foreach (['staff', 'staff_working_hours', 'staff_service', 'invoices', 'bookings', 'customers', 'activity_logs'] as $table) {
+            $this->assertSame(0, DB::table($table)->count(), "{$table} not wiped");
+        }
+        Storage::disk('public')->assertMissing('staff/a.webp');
+        foreach ($kept as $table => $count) {
+            $this->assertSame($count, DB::table($table)->count(), "{$table} should be kept");
+        }
+        $this->assertSame(7, DB::table('products')->value('stock_quantity'));
+
+        // The website's team list is empty, and the dashboard is back to zero.
+        $this->getJson('/api/v1/public/staff')->assertOk()->assertJsonCount(0, 'data');
+        $this->actingAsSuperAdmin();
+        $this->getJson('/api/v1/kiosk/dashboard')->assertOk()->assertJsonPath('data.today.bills', 0);
     }
 
     /** One POS sale through the real checkout (invoice, lines, payment, booking, customer); returns the invoice number. */

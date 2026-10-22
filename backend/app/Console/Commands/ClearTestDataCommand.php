@@ -9,6 +9,7 @@ use App\Services\PublicContentService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Wipes everything that happened while the salon was being tried out — sales,
@@ -26,8 +27,13 @@ use Illuminate\Support\Facades\DB;
  * have a published testimonial (the testimonial is website content, and
  * deleting its customer would cascade it away).
  *
- *   php artisan data:clear-test          dry run: what would be wiped / kept
- *   php artisan data:clear-test --force  wipe it
+ *   php artisan data:clear-test                  dry run: what would be wiped / kept
+ *   php artisan data:clear-test --force          wipe it
+ *   php artisan data:clear-test --staff --force  wipe it, and remove the whole team too
+ *
+ * With --staff the team goes as well — every staff member with their working
+ * hours, service links and photo file. Branches, logins, the menu, products
+ * and the website are still kept.
  *
  * Invoice numbers restart at 00001 per branch afterwards (they continue from
  * the highest existing number).
@@ -65,17 +71,31 @@ class ClearTestDataCommand extends Command
         'testimonials' => 'testimonials',
     ];
 
-    protected $signature = 'data:clear-test {--force : Wipe for real — without it the command only reports}';
+    /** Removed only with --staff, children before parents. */
+    private const array STAFF = [
+        'staff_working_hours' => 'staff schedules',
+        'staff_service' => 'staff ↔ service links',
+        'staff' => 'staff (the team)',
+    ];
+
+    protected $signature = 'data:clear-test
+        {--staff : Also remove every staff member (with schedules and photos)}
+        {--force : Wipe for real — without it the command only reports}';
 
     protected $description = 'Wipe all test activity (sales, bookings, customers, expenses…) and keep the menu, branches, staff, logins and website';
 
     public function handle(): int
     {
         $customers = $this->customersToWipe();
+        $withStaff = (bool) $this->option('staff');
 
         $rows = collect(self::WIPE)->map(fn (string $label, string $table) => ['wipe', $label, DB::table($table)->count()]);
         $rows->splice(4, 0, [['wipe', 'customers', $customers->count()]]);
-        $rows = $rows->merge(collect(self::KEEP)->map(fn (string $label, string $table) => ['keep', $label, DB::table($table)->count()]));
+        if ($withStaff) {
+            $rows = $rows->merge(collect(self::STAFF)->map(fn (string $label, string $table) => ['wipe', $label, DB::table($table)->count()]));
+        }
+        $kept = $withStaff ? array_diff_key(self::KEEP, ['staff' => true]) : self::KEEP;
+        $rows = $rows->merge(collect($kept)->map(fn (string $label, string $table) => ['keep', $label, DB::table($table)->count()]));
         $this->table(['', 'What', 'Rows'], $rows->values()->all());
 
         if (! $this->option('force')) {
@@ -84,16 +104,26 @@ class ClearTestDataCommand extends Command
             return self::SUCCESS;
         }
 
-        DB::transaction(function () use ($customers): void {
+        // The team's photo files go too, once the rows are safely gone.
+        $photos = $withStaff ? DB::table('staff')->whereNotNull('photo_path')->pluck('photo_path') : collect();
+
+        DB::transaction(function () use ($customers, $withStaff): void {
             $this->returnSoldStock();
 
             foreach (array_keys(self::WIPE) as $table) {
                 DB::table($table)->delete();
             }
+            if ($withStaff) {
+                foreach (array_keys(self::STAFF) as $table) {
+                    DB::table($table)->delete();
+                }
+            }
             DB::table('customers')->whereIn('id', $customers)->delete();
             // The coupons are kept; their use counts go back to match the (now no) uses.
             Coupon::resyncUsageCounts();
         });
+
+        $photos->each(fn (string $path) => Storage::disk('public')->delete($path));
 
         // Stale cached figures/menus and the old database-store rows.
         DB::table('cache')->delete();
