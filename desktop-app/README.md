@@ -16,6 +16,7 @@ Three screens — the till sells and runs the day's appointments. Everything els
 |---|---|
 | **Services** | This branch's menu — pick a category (photo tiles), then its services; search looks through the whole menu → bill: returning-client lookup by phone, "served by" nail tech, editable line prices, custom items, % or flat discount, payment method, cash received + change. Charging issues a real invoice under the branch's numbering (`MAIN-2026-00042`), records the payment and prints the receipt. |
 | **Deals & Packages** | This branch's packages — tap one to add it to the bill. |
+| **Products** (second tab on *Services*) | This branch's products — a nail stone at 50 rupees, a polish bottle… Tap one to put it on the bill, tap again or use **+ / −** for the quantity (ten stones = `10 × Rs 50`), next to any services or deals. A product shows what is left on the shelf, can't be sold past it while online, and comes off stock when the bill is charged. A coupon takes money off the services on a bill, never its products. |
 | **Appointments** | The branch's day: confirm website requests, **check out** (extras, discount, payment → receipt), cancel, mark no-show; book phone/walk-in appointments (staff schedules enforced). |
 
 **Till settings** (gear icon on the account card): receipt printer, auto-print, test print, screensaver delay (+ preview), reload the menu, sign out.
@@ -81,6 +82,25 @@ image — a square picture shows whole). Changes show on the till after
 **Settings → Reload menu**, with no new installer. A service is always filed
 under one of those categories; deals (*Deals & Packages*) have their own
 screen.
+
+## Products
+
+Products are added in the admin panel (**Operations → Products**) by the Super
+Admin (for any branch) or a Branch Admin (their own); each belongs to one branch
+with its own price and stock. The till loads them with the menu
+(`GET /pos/products`, kept in the offline copy) and sells them on the same bill as
+services: `POST /pos/checkout` takes `products: [{uuid, quantity, unit_price}]`
+(`service_uuids` may then be empty — a bill of products alone is fine).
+
+- **Stock** is taken with the bill, atomically on the server; the last unit can't be
+  sold twice. A refused sale (stock or price changed under the till) refreshes the
+  products so the cashier can correct the bill.
+- **Offline**, the till sells from its saved shelf counts and queues the bill; if the
+  server can't cover it by then the sale is still recorded (the client has the goods),
+  stock goes below zero and the bill is flagged for an admin to review.
+- **Voiding** a bill puts its products back on the shelf; every change is in the
+  product's stock history (admin panel → Products → stock icon).
+- Needs POS **1.6.0** or later — older tills don't show products.
 
 ## Appointment visibility (1.4.1)
 

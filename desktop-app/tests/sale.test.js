@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { checkoutSale, couponBillKey, isCurrentQuote, normalizePhone, phoneProblem, priceProblem, saleProblems } from '../src/lib/sale.js'
+import { billSubtotal, checkoutSale, clampQuantity, couponBillKey, isCurrentQuote, lineAmount, normalizePhone, phoneProblem, priceProblem, saleProblems, servicesSubtotal, stockProblem } from '../src/lib/sale.js'
+import { provisionalInvoice } from '../src/lib/register.js'
 
 const gel = { serviceUuid: 'gel', label: 'Gel Manicure', unitPrice: 3000, catalogPrice: 3000, priceEditable: false }
 const art = { serviceUuid: 'art', label: 'Freehand Art', unitPrice: 1500, catalogPrice: 1500, priceEditable: true }
@@ -73,4 +74,96 @@ test('a coupon quote stands only for the bill it was worked out for', () => {
   assert.equal(isCurrentQuote(quote, couponBillKey(checkoutSale({ ...complete, lines: [gel, { ...art, unitPrice: 9000 }] }))), false)
   assert.equal(isCurrentQuote(quote, couponBillKey(checkoutSale({ ...complete, customer: { name: 'B', phone: '0321 1111111' }, lines: [gel, art] }))), false)
   assert.equal(isCurrentQuote(null, billKey), false)
+})
+
+// ---- Products: a quantity each, next to services and deals -----------------
+
+const stone = { productUuid: 'stone', label: 'Nail Stone', unitPrice: 50, catalogPrice: 50, quantity: 10 }
+const polish = { productUuid: 'polish', label: 'Gel Polish', unitPrice: 800, catalogPrice: 800, quantity: 1 }
+
+test('a product line is its price times its quantity; a service line is its price', () => {
+  assert.equal(lineAmount(stone), 500)
+  assert.equal(lineAmount(gel), 3000)
+  assert.equal(billSubtotal([gel, stone, polish]), 4300)
+  assert.equal(billSubtotal([]), 0)
+})
+
+test('only the services count towards what a coupon can discount', () => {
+  assert.equal(servicesSubtotal([gel, stone, polish]), 3000)
+  assert.equal(servicesSubtotal([stone]), 0)
+})
+
+test('a quantity is whole units, from 1 up to what a bill line can hold', () => {
+  assert.equal(clampQuantity('7'), 7)
+  assert.equal(clampQuantity(3.9), 3)
+  for (const bad of ['', 'abc', 0, -4, null, undefined]) assert.equal(clampQuantity(bad), 1, String(bad))
+  assert.equal(clampQuantity(5000), 999)
+})
+
+test('the checkout body keeps services and products apart and sends each product once with its quantity', () => {
+  const body = checkoutSale({ lines: [gel, stone, art, polish], customer: complete.customer, staffUuid: 'sana' })
+
+  assert.deepEqual(body.service_uuids, ['gel', 'art'])
+  assert.equal(body.service_prices, undefined, 'no open price was changed')
+  assert.deepEqual(body.products, [
+    { uuid: 'stone', quantity: 10, unit_price: 50 },
+    { uuid: 'polish', quantity: 1, unit_price: 800 },
+  ])
+})
+
+test('open prices stay aligned with the service lines even when products sit between them', () => {
+  const typed = { ...art, unitPrice: 1750 }
+  const body = checkoutSale({ lines: [stone, gel, typed], customer: complete.customer, staffUuid: 'sana' })
+
+  assert.deepEqual(body.service_uuids, ['gel', 'art'])
+  assert.deepEqual(body.service_prices, [null, 1750])
+})
+
+test('a bill of products alone has no services and no price list', () => {
+  const body = checkoutSale({ lines: [stone], customer: complete.customer, staffUuid: 'sana' })
+
+  assert.deepEqual(body.service_uuids, [])
+  assert.equal(body.service_prices, undefined)
+  assert.equal(body.products.length, 1)
+  assert.equal(checkoutSale({ lines: [gel], customer: complete.customer, staffUuid: 'sana' }).products, undefined)
+})
+
+test('a coupon quote follows the services — a different quantity of a product does not void it', () => {
+  const key = (lines) => couponBillKey(checkoutSale({ lines, customer: complete.customer, staffUuid: 'sana' }))
+
+  assert.equal(key([gel, stone]), key([gel, { ...stone, quantity: 25 }]))
+  assert.notEqual(key([gel, stone]), key([gel, art, stone]))
+})
+
+test('a bill of products alone can be charged, and an impossible quantity cannot', () => {
+  assert.deepEqual(saleProblems({ ...complete, lines: [stone] }), {})
+  assert.ok(saleProblems({ ...complete, lines: [] }).lines.includes('product'))
+
+  for (const quantity of ['', '0', '-2', '1.5', 'x', 1000]) {
+    assert.ok(saleProblems({ ...complete, lines: [{ ...stone, quantity }] }).lines, String(quantity))
+  }
+})
+
+test('the shelf cannot be oversold online, but an offline sale is taken and left for the server to flag', () => {
+  assert.equal(stockProblem(stone, 10), null)
+  assert.match(stockProblem(stone, 4), /Only 4 of Nail Stone in stock/)
+  assert.match(stockProblem(stone, 0), /out of stock/)
+  assert.equal(stockProblem(stone, null), null, 'stock that is not counted never blocks')
+  assert.equal(stockProblem(gel, 0), null, 'services have no stock')
+
+  const stockOf = () => 4
+  assert.ok(saleProblems({ ...complete, lines: [stone], stockOf }).lines)
+  assert.deepEqual(saleProblems({ ...complete, lines: [stone], stockOf, offline: true }), {})
+})
+
+test('an offline receipt lists a product with its quantity and line total', () => {
+  const invoice = provisionalInvoice({
+    lines: [gel, stone], customer: { name: 'Ayesha', phone: '03001234567' }, staffName: 'Sana', discountAmount: 0, subtotal: 3500, total: 3500, paid: 3500,
+    recordedAt: '2026-10-22T10:00:00Z', reference: 'abcdef12-0000',
+  })
+
+  assert.deepEqual(invoice.items.map((i) => [i.description, i.quantity, i.unit_price, i.amount]), [
+    ['Gel Manicure', 1, 3000, 3000],
+    ['Nail Stone', 10, 50, 500],
+  ])
 })

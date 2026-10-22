@@ -4,7 +4,8 @@ export const CatalogContext = createContext(null)
 
 /**
  * @returns {{
- *   services: object[], deals: object[], categories: object[], staff: object[],
+ *   services: object[], deals: object[], categories: object[], products: object[], staff: object[],
+ *   takeStock: (sold: {uuid: string, quantity: number}[]) => void, refreshProducts: () => Promise<void>,
  *   isLoading: boolean, error: Error|null, reload: () => void,
  * }}
  */

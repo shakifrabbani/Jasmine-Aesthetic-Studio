@@ -41,6 +41,8 @@ export const posApi = {
   services: (branchUuid) => apiClient.get('/public/services', { params: { branch: branchUuid } }).then(unwrap),
   // The admin's published categories, in menu order, with their pictures — the till's category tiles.
   categories: () => apiClient.get('/public/categories').then(unwrap),
+  // This branch's products for sale, with how many are left on the shelf.
+  products: () => apiClient.get('/pos/products').then(unwrap),
 
   // ---- Branch records ------------------------------------------------------
   staff: () => apiClient.get('/staff', { params: { per_page: 100, 'filter[status]': 'active', sort_by: 'name', sort_dir: 'asc' } }).then((r) => r.data.data),

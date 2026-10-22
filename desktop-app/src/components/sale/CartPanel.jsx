@@ -1,11 +1,11 @@
-import { Lock, Trash2, WifiOff, X } from 'lucide-react'
+import { Lock, Minus, Plus, Trash2, WifiOff, X } from 'lucide-react'
 import { posApi } from '../../api/posApi'
 import { useCart } from '../../providers/CartContext'
 import { useCatalog } from '../../providers/CatalogContext'
 import { useSession } from '../../providers/SessionContext'
 import { useSync } from '../../providers/SyncContext'
 import { formatMoney } from '../../lib/format'
-import { checkoutSale, priceProblem } from '../../lib/sale'
+import { checkoutSale, clampQuantity, isProductLine, lineAmount, priceProblem, stockProblem } from '../../lib/sale'
 import { Button } from '../ui/Button'
 import { SelectField } from '../ui/Field'
 import { BillTabs } from './BillTabs'
@@ -15,8 +15,10 @@ import { PaymentControl } from './PaymentControls'
 
 /**
  * The right-hand bill: who it's for and who did the work (all required),
- * the menu items on it (only open-price items take a price of their own),
- * a coupon (the only discount a bill can have), payment — and Charge. `problems` are the fields
+ * the menu items on it (only open-price items take a price of their own;
+ * a product line has a quantity), a coupon (the only discount a bill can
+ * have — it takes money off the services, not the products), payment — and
+ * Charge. `problems` are the fields
  * still missing, shown once Charge has been pressed.
  *
  * Offline, a bill can only be paid in cash and takes no coupon: the server
@@ -25,7 +27,7 @@ import { PaymentControl } from './PaymentControls'
  */
 export function CartPanel({ payment, onPaymentChange, onCharge, isCharging, error, problems = {} }) {
   const cart = useCart()
-  const { staff } = useCatalog()
+  const { staff, products } = useCatalog()
   const { settings, paymentMethods } = useSession()
   const { connection } = useSync()
   const offline = connection === 'offline'
@@ -34,6 +36,12 @@ export function CartPanel({ payment, onPaymentChange, onCharge, isCharging, erro
   const partPaid = cart.amountPaid !== '' && cart.amountPaid !== null && cart.amountPaid !== undefined
 
   const isEmpty = cart.lines.length === 0
+  // What is left of each counted product (null = not counted) — from the till's current copy of the shelf.
+  const stockOf = (line) => {
+    const product = products.find((p) => p.uuid === line.productUuid)
+    return product?.track_stock ? product.stock_quantity : null
+  }
+  const hasServices = cart.lines.some((line) => !isProductLine(line))
   // The bill the coupon is quoted against (its key is cart.couponBillKey).
   const couponBill = checkoutSale({ lines: cart.lines, customer: cart.customer, staffUuid: cart.staffUuid })
   const checkCoupon = (code, config) =>
@@ -67,11 +75,12 @@ export function CartPanel({ payment, onPaymentChange, onCharge, isCharging, erro
           <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-neutral-500">Items</span>
           {isEmpty ? (
             <p className={`rounded-xl bg-neutral-50 px-4 py-6 text-center text-sm ${problems.lines ? 'text-error' : 'text-neutral-400'}`}>
-              Tap services on the menu to add them.
+              Tap services, deals or products to add them.
             </p>
           ) : (
             <div className="divide-y divide-neutral-100 rounded-xl border border-neutral-200">
               {cart.lines.map((line) => {
+                if (isProductLine(line)) return <ProductLine key={line.id} line={line} cart={cart} currency={currency} shortage={offline ? null : stockProblem(line, stockOf(line))} />
                 const lineError = line.priceEditable ? priceProblem(line.unitPrice) : null
                 return (
                   <div key={line.id} className="flex items-center gap-2 px-3 py-2.5">
@@ -118,6 +127,8 @@ export function CartPanel({ payment, onPaymentChange, onCharge, isCharging, erro
               <p className="flex items-center gap-2 rounded-xl bg-neutral-50 px-3 py-2.5 text-xs text-neutral-500">
                 <WifiOff size={14} className="shrink-0" /> Offline: cash only, and coupons can&apos;t be used until the till is back online.
               </p>
+            ) : !hasServices && !cart.coupon ? (
+              <p className="rounded-xl bg-neutral-50 px-3 py-2.5 text-xs text-neutral-500">A coupon takes money off the services on a bill, not its products — add a service or deal to use one.</p>
             ) : (
               <CouponControl
                 coupon={cart.coupon}
@@ -189,5 +200,58 @@ export function CartPanel({ payment, onPaymentChange, onCharge, isCharging, erro
         </Button>
       </div>
     </aside>
+  )
+}
+
+/**
+ * A product on the bill: its price each, how many (− / + or typed), the line
+ * total, and — online — a warning when the shelf can't cover it.
+ */
+function ProductLine({ line, cart, currency, shortage }) {
+  const quantity = clampQuantity(line.quantity)
+
+  return (
+    <div className="px-3 py-2.5">
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{line.label}</p>
+          <p className="text-[11px] text-neutral-500">{formatMoney(line.unitPrice, currency)} each</p>
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => (quantity <= 1 ? cart.removeLine(line.id) : cart.setLineQuantity(line.id, quantity - 1))}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 hover:border-primary hover:text-primary-text"
+            aria-label={`One fewer ${line.label}`}
+          >
+            <Minus size={14} />
+          </button>
+          <input
+            type="number"
+            min="1"
+            step="1"
+            inputMode="numeric"
+            value={line.quantity}
+            onChange={(e) => cart.setLineQuantity(line.id, e.target.value)}
+            onBlur={() => cart.setLineQuantity(line.id, clampQuantity(line.quantity))}
+            className="h-8 w-12 rounded-lg border border-neutral-200 text-center text-sm font-semibold tabular-nums focus:border-primary focus:outline-none"
+            aria-label={`Quantity of ${line.label}`}
+          />
+          <button
+            type="button"
+            onClick={() => cart.setLineQuantity(line.id, quantity + 1)}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 hover:border-primary hover:text-primary-text"
+            aria-label={`One more ${line.label}`}
+          >
+            <Plus size={14} />
+          </button>
+        </div>
+        <span className="w-20 text-right text-sm font-medium tabular-nums">{formatMoney(lineAmount(line), currency)}</span>
+        <button type="button" onClick={() => cart.removeLine(line.id)} className="rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-error" aria-label={`Remove ${line.label}`}>
+          <X size={16} />
+        </button>
+      </div>
+      {shortage && <p className="mt-1 text-[11px] text-error">{shortage}</p>}
+    </div>
   )
 }
