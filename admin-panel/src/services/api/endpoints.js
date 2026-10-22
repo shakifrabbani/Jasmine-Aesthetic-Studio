@@ -46,6 +46,15 @@ export const ENDPOINTS = {
     update: (uuid) => `/categories/${uuid}`,
     destroy: (uuid) => `/categories/${uuid}`,
   },
+  // Over-the-counter products: one branch's price and stock.
+  PRODUCTS: {
+    LIST: '/products',
+    show: (uuid) => `/products/${uuid}`,
+    update: (uuid) => `/products/${uuid}`,
+    destroy: (uuid) => `/products/${uuid}`,
+    stock: (uuid) => `/products/${uuid}/stock`,
+    movements: (uuid) => `/products/${uuid}/movements`,
+  },
   STAFF: {
     LIST: '/staff',
     show: (uuid) => `/staff/${uuid}`,

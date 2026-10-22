@@ -34,7 +34,9 @@ const invoiceSchema = z.object({
   due_date: z.string(),
   tax_rate: z.string().refine((v) => v === '' || (!isNaN(Number(v)) && Number(v) >= 0 && Number(v) <= 100), 'Invalid'),
   notes: z.string().max(2000).or(z.literal('')),
-  items: z.array(itemSchema).min(1, 'Add at least one item'),
+  // At least one line overall is checked on submit: a till bill's products
+  // (read-only, below) count, so a bill of products alone has no editable line.
+  items: z.array(itemSchema),
 })
 
 const emptyItem = { service_uuid: '', description: '', quantity: '1', unit_price: '' }
@@ -44,7 +46,13 @@ const emptyValues = {
   tax_rate: '', notes: '', items: [emptyItem],
 }
 
+/** The lines the admin can edit: everything except the products a till bill sold (those stay as sold). */
+const editableLines = (invoice) => (invoice?.items ?? []).filter((i) => !i.product)
+
 function valuesFromInvoice(invoice) {
+  const lines = editableLines(invoice)
+  const hasProducts = (invoice.items ?? []).some((i) => i.product)
+
   return {
     branch_uuid: invoice.branch?.uuid ?? '',
     customer_uuid: invoice.customer?.uuid ?? '',
@@ -52,14 +60,16 @@ function valuesFromInvoice(invoice) {
     due_date: invoice.due_date ? invoice.due_date.slice(0, 10) : '',
     tax_rate: '',
     notes: invoice.notes ?? '',
-    items: invoice.items?.length
-      ? invoice.items.map((i) => ({
+    items: lines.length
+      ? lines.map((i) => ({
           service_uuid: i.service?.uuid ?? '',
           description: i.description,
           quantity: String(i.quantity),
           unit_price: String(i.unit_price),
         }))
-      : [emptyItem],
+      : hasProducts
+        ? []
+        : [emptyItem],
   }
 }
 
@@ -93,6 +103,9 @@ export function InvoiceFormDrawer({ isOpen, onClose, invoice }) {
   }, [isOpen, invoice, reset])
 
   const watchedItems = watch('items')
+  // Products sold at the till: shown read-only and always kept as sold (their
+  // stock matches them exactly). To change them, void the bill and ring it up again.
+  const productLines = (invoice?.items ?? []).filter((i) => i.product)
   // A bill is discounted only by a coupon at the till; an edit keeps that discount (the server does too).
   const discountInput = invoice?.discount_amount ?? 0
   const taxRateInput = watch('tax_rate')
@@ -101,7 +114,7 @@ export function InvoiceFormDrawer({ isOpen, onClose, invoice }) {
     const qty = Number(item.quantity) || 0
     const price = Number(item.unit_price) || 0
     return sum + qty * price
-  }, 0)
+  }, productLines.reduce((sum, line) => sum + (Number(line.amount) || 0), 0))
   const discount = Math.min(Math.max(Number(discountInput) || 0, 0), subtotal)
   const taxable = subtotal - discount
   const taxRate = Math.max(Number(taxRateInput) || 0, 0)
@@ -151,6 +164,11 @@ export function InvoiceFormDrawer({ isOpen, onClose, invoice }) {
   const onSubmit = (formValues) => {
     if (!isEditing && needsBranchField && !formValues.branch_uuid) {
       setError('branch_uuid', { message: 'Choose which branch issued this invoice' })
+      return
+    }
+
+    if (formValues.items.length + productLines.length === 0) {
+      setError('items', { message: 'Add at least one item' })
       return
     }
 
@@ -253,6 +271,22 @@ export function InvoiceFormDrawer({ isOpen, onClose, invoice }) {
             </Button>
           </div>
           {errors.items?.message && <p className="mb-2 text-xs text-red-600">{errors.items.message}</p>}
+          {productLines.length > 0 && (
+            <div className="mb-3 rounded-lg border border-gray-200 bg-gray-50 p-2.5">
+              <p className="mb-1.5 text-xs font-medium text-gray-700">Products sold on this bill</p>
+              <ul className="divide-y divide-gray-200 text-sm">
+                {productLines.map((line) => (
+                  <li key={line.product.uuid} className="flex justify-between gap-3 py-1.5">
+                    <span className="min-w-0 truncate text-gray-800">
+                      {line.description} <span className="text-gray-500">× {line.quantity}</span>
+                    </span>
+                    <span className="shrink-0 text-gray-700">{formatCurrencyPrecise(line.amount)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1.5 text-xs text-gray-500">These left the shelf with the bill, so they stay as sold. To change them, void this bill (their stock goes back) and ring it up again.</p>
+            </div>
+          )}
           <div className="space-y-3">
             {fields.map((field, index) => (
               <div key={field.id} className="rounded-lg border border-gray-200 p-2.5">
@@ -269,8 +303,8 @@ export function InvoiceFormDrawer({ isOpen, onClose, invoice }) {
                   </div>
                   <button
                     type="button"
-                    onClick={() => fields.length > 1 && remove(index)}
-                    disabled={fields.length <= 1}
+                    onClick={() => (fields.length > 1 || productLines.length > 0) && remove(index)}
+                    disabled={fields.length <= 1 && productLines.length === 0}
                     className="mt-1 rounded-md p-2 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30"
                     aria-label="Remove item"
                   >

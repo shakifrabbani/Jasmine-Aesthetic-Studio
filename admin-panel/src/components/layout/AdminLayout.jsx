@@ -31,6 +31,7 @@ import {
   Hand,
   KeyRound,
   TicketPercent,
+  Package,
 } from 'lucide-react'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
@@ -109,6 +110,7 @@ const NAV_SECTIONS = [
     items: [
       { label: 'Appointments', href: ROUTES.APPOINTMENTS, icon: CalendarClock },
       { label: 'Staff', href: ROUTES.STAFF, icon: Users },
+      { label: 'Products', href: ROUTES.PRODUCTS, icon: Package },
       { label: 'Customers', href: ROUTES.CUSTOMERS, icon: UserRound },
       { label: 'Finance', href: ROUTES.FINANCE, icon: Wallet },
       { label: 'Invoices', href: ROUTES.INVOICES, icon: FileSpreadsheet },
@@ -173,6 +175,7 @@ const BREADCRUMBS = {
   [ROUTES.DEALS]: [{ label: 'Catalogue' }, { label: 'Deals & Packages' }],
   [ROUTES.CATEGORIES]: [{ label: 'Catalogue' }, { label: 'Categories' }],
   [ROUTES.STAFF]: [{ label: 'Staff' }],
+  [ROUTES.PRODUCTS]: [{ label: 'Products' }],
   [ROUTES.CUSTOMERS]: [{ label: 'Customers' }],
   [ROUTES.APPOINTMENTS]: [{ label: 'Appointments' }],
   [ROUTES.GALLERY]: [{ label: 'Gallery' }],

@@ -17,6 +17,7 @@ import { ServicesListPage } from '@/pages/services/ServicesListPage'
 import { DealsListPage } from '@/pages/deals/DealsListPage'
 import { CategoriesListPage } from '@/pages/categories/CategoriesListPage'
 import { StaffListPage } from '@/pages/staff/StaffListPage'
+import { ProductsListPage } from '@/pages/products/ProductsListPage'
 import { CustomersListPage } from '@/pages/customers/CustomersListPage'
 import { CustomerProfilePage } from '@/pages/customers/CustomerProfilePage'
 import { AppointmentsListPage } from '@/pages/appointments/AppointmentsListPage'
@@ -61,6 +62,8 @@ export function AppRouter() {
           <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
           <Route path={ROUTES.CHANGE_PASSWORD} element={<ChangePasswordPage />} />
           <Route path={ROUTES.STAFF} element={<StaffListPage />} />
+          {/* Products sold at a branch's till: the Super Admin's for any branch, a Branch Admin's for their own. */}
+          <Route path={ROUTES.PRODUCTS} element={<ProductsListPage />} />
           <Route path={ROUTES.CUSTOMERS} element={<CustomersListPage />} />
           <Route path={ROUTES.CUSTOMER_PROFILE} element={<CustomerProfilePage />} />
           <Route path={ROUTES.APPOINTMENTS} element={<AppointmentsListPage />} />

@@ -9,6 +9,7 @@ export const ROUTES = {
   DEALS: '/deals',
   CATEGORIES: '/categories',
   STAFF: '/staff',
+  PRODUCTS: '/products',
   CUSTOMERS: '/customers',
   CUSTOMER_PROFILE: '/customers/:uuid',
   APPOINTMENTS: '/appointments',
