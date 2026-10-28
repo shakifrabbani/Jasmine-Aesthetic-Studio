@@ -41,6 +41,7 @@ const settingsSchema = z.object({
   min_notice_hours: z.string().refine((v) => v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0), 'Enter a whole number'),
   allow_online_booking: z.boolean(),
   maintenance_mode: z.boolean(),
+  show_service_prices: z.boolean(),
 })
 
 function valuesFromSettings(settings) {
@@ -58,6 +59,7 @@ function valuesFromSettings(settings) {
     min_notice_hours: booking.min_notice_hours !== undefined ? String(booking.min_notice_hours) : '',
     allow_online_booking: booking.allow_online_booking ?? true,
     maintenance_mode: settings.maintenance_mode ?? false,
+    show_service_prices: settings.show_service_prices ?? true,
   }
 }
 
@@ -107,7 +109,7 @@ export function WebsiteSettingsPage() {
   }
 
   const onSubmit = (values) => {
-    const { advance_booking_days, min_notice_hours, allow_online_booking, maintenance_mode, ...rest } = values
+    const { advance_booking_days, min_notice_hours, allow_online_booking, maintenance_mode, show_service_prices, ...rest } = values
 
     const payload = {
       ...rest,
@@ -119,6 +121,7 @@ export function WebsiteSettingsPage() {
         allow_online_booking,
       },
       maintenance_mode,
+      show_service_prices,
     }
     if (logoFile) payload.logo = logoFile
     if (faviconFile) payload.favicon = faviconFile
@@ -261,6 +264,17 @@ export function WebsiteSettingsPage() {
               />
             </div>
             <Checkbox label="Allow online booking" {...register('allow_online_booking')} />
+          </Card.Body>
+        </Card>
+
+        <Card>
+          <Card.Body className="space-y-4">
+            <h2 className="text-base font-semibold text-gray-900">Prices on the website</h2>
+            <Checkbox label="Show the price of services and deals" {...register('show_service_prices')} />
+            <p className="text-xs text-gray-500">
+              Untick to list services and deals on the website without a price — on the Services page, the home page, the Deals page and the booking form (which then shows no
+              total). Prices are quoted at the appointment. The till, the admin panel and membership plans are not affected.
+            </p>
           </Card.Body>
         </Card>
 

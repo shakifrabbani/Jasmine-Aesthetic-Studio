@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Models\WebsiteSetting;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** @mixin \App\Models\WebsiteSetting */
+/** @mixin WebsiteSetting */
 class WebsiteSettingResource extends JsonResource
 {
     /** @return array<string, mixed> */
@@ -33,6 +34,7 @@ class WebsiteSettingResource extends JsonResource
             'google_maps_embed' => $this->google_maps_embed,
             'booking_settings' => $this->booking_settings,
             'maintenance_mode' => $this->maintenance_mode,
+            'show_service_prices' => $this->show_service_prices,
             'updated_at' => $this->updated_at,
         ];
     }

@@ -59,6 +59,8 @@ class UpdateWebsiteSettingRequest extends FormRequest
             'google_maps_embed' => ['nullable', 'string'],
             'booking_settings' => ['nullable', 'array'],
             'maintenance_mode' => ['sometimes', 'boolean'],
+            // Whether the website shows the prices of services and deals.
+            'show_service_prices' => ['sometimes', 'boolean'],
         ];
     }
 }

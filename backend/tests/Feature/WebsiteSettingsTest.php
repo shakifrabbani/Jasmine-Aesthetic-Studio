@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\AboutContent;
 use App\Models\HomepageSection;
 use App\Models\PageSeo;
 use App\Models\User;
@@ -38,7 +39,7 @@ class WebsiteSettingsTest extends TestCase
         $first = $this->getJson('/api/v1/about-content')->assertStatus(200);
         $this->getJson('/api/v1/about-content')->assertStatus(200);
 
-        $this->assertSame(1, \App\Models\AboutContent::query()->count());
+        $this->assertSame(1, AboutContent::query()->count());
         $this->assertNull($first->json('data.title'));
     }
 
@@ -83,6 +84,35 @@ class WebsiteSettingsTest extends TestCase
 
         $this->assertSame('https://facebook.com/trendingnailbar', $response->json('data.social_media.facebook'));
         $this->assertSame('09:00', $response->json('data.business_hours.monday.open'));
+    }
+
+    public function test_the_website_shows_service_and_deal_prices_unless_the_super_admin_turns_it_off(): void
+    {
+        // Every site keeps its prices until someone chooses otherwise.
+        $this->getJson('/api/v1/public/settings')->assertOk()->assertJsonPath('data.show_service_prices', true);
+
+        $this->actingAsAdmin();
+        $this->post('/api/v1/website-settings', ['_method' => 'PUT', 'show_service_prices' => '0'])
+            ->assertOk()->assertJsonPath('data.show_service_prices', false);
+
+        // The public settings the website reads follow at once (cached copy refreshed).
+        $this->getJson('/api/v1/public/settings')->assertOk()->assertJsonPath('data.show_service_prices', false);
+
+        // Saving other settings leaves the choice alone.
+        $this->post('/api/v1/website-settings', ['_method' => 'PUT', 'salon_name' => 'Trending Nail Bar'])
+            ->assertOk()->assertJsonPath('data.show_service_prices', false);
+
+        $this->post('/api/v1/website-settings', ['_method' => 'PUT', 'show_service_prices' => '1'])
+            ->assertOk()->assertJsonPath('data.show_service_prices', true);
+        $this->post('/api/v1/website-settings', ['_method' => 'PUT', 'show_service_prices' => 'maybe'])
+            ->assertStatus(422)->assertJsonValidationErrors('show_service_prices');
+    }
+
+    public function test_a_branch_admin_cannot_change_what_the_website_shows(): void
+    {
+        $this->actingAsBranchAdmin();
+
+        $this->post('/api/v1/website-settings', ['_method' => 'PUT', 'show_service_prices' => '0'])->assertStatus(403);
     }
 
     public function test_admin_can_update_seo_settings(): void

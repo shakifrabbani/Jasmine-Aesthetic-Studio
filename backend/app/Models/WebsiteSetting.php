@@ -14,8 +14,11 @@ class WebsiteSetting extends Model
         'salon_name', 'logo_path', 'favicon_path', 'kiosk_media_path', 'kiosk_media_type',
         'currency', 'timezone', 'language',
         'phone', 'email', 'address', 'business_hours', 'social_media',
-        'google_maps_embed', 'booking_settings', 'maintenance_mode',
+        'google_maps_embed', 'booking_settings', 'maintenance_mode', 'show_service_prices',
     ];
+
+    /** A site just created (no row yet) behaves like the column default: prices are shown. */
+    protected $attributes = ['show_service_prices' => true];
 
     protected function casts(): array
     {
@@ -24,6 +27,7 @@ class WebsiteSetting extends Model
             'social_media' => 'array',
             'booking_settings' => 'array',
             'maintenance_mode' => 'boolean',
+            'show_service_prices' => 'boolean',
         ];
     }
 
