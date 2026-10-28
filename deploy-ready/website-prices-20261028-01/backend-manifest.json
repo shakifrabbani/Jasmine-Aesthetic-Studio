@@ -1,0 +1,6 @@
+{
+ "app/Http/Requests/WebsiteContent/UpdateWebsiteSettingRequest.php": "f0c6b839b57c9cc677bc7766c6bb2786eded5ed15aafb0c05952b098e8a9a198",
+ "app/Http/Resources/WebsiteSettingResource.php": "b5893de3f1d3cdce4ecd28502befe68d07c07eb5320be92965d56a2d9bda1e11",
+ "app/Models/WebsiteSetting.php": "89fe01f3cee140897db2165bc8116d6f39e802099aa0bcdcf2c0d488c84738e0",
+ "database/migrations/2026_10_28_100000_add_show_service_prices_to_website_settings.php": "c51f8077669b10ad99cd1d8845e1d5f283f91d20901ff19aa64467a7eb0961fa"
+}

@@ -1,0 +1,6 @@
+[
+ "app/Http/Requests/WebsiteContent/UpdateWebsiteSettingRequest.php",
+ "app/Http/Resources/WebsiteSettingResource.php",
+ "app/Models/WebsiteSetting.php",
+ "database/migrations/2026_10_28_100000_add_show_service_prices_to_website_settings.php"
+]
