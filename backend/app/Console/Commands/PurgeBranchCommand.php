@@ -109,6 +109,19 @@ class PurgeBranchCommand extends Command
     {
         // Money first (payments and lines hang off invoices), then what the
         // invoices and bookings point at, children before parents throughout.
+        // The branch's payroll first: it points at its staff, sales and expenses.
+        $payrolls = DB::table('payrolls')->where('branch_id', $branchId)->pluck('id');
+        DB::table('commission_entries')->whereIn('payroll_id', $payrolls)->delete();
+        DB::table('payroll_payments')->where('branch_id', $branchId)->delete();
+        DB::table('payroll_advance_recoveries')->whereIn('payroll_id', $payrolls)->delete();
+        DB::table('payroll_items')->whereIn('payroll_id', $payrolls)->delete();
+        DB::table('payroll_adjustments')->where('branch_id', $branchId)->delete();
+        DB::table('salary_advances')->where('branch_id', $branchId)->delete();
+        DB::table('payrolls')->where('branch_id', $branchId)->delete();
+        $profiles = DB::table('staff_salary_profiles')->where('branch_id', $branchId)->pluck('id');
+        DB::table('staff_salary_profile_service')->whereIn('staff_salary_profile_id', $profiles)->delete();
+        DB::table('staff_salary_profiles')->where('branch_id', $branchId)->delete();
+
         DB::table('payments')->where('branch_id', $branchId)->orWhereIn('invoice_id', $plan['invoices'])->delete();
         // Coupon uses on its bills go with them, and the coupons' use counts follow (end of purge).
         DB::table('coupon_redemptions')->where('branch_id', $branchId)->orWhereIn('invoice_id', $plan['invoices'])->delete();

@@ -13,6 +13,7 @@ import {
   useUpdateStaffWorkingHours,
 } from '@/hooks/useStaff'
 import { useToast } from '@/hooks/useToast'
+import { SalaryProfileSection } from '@/components/payroll/SalaryProfileSection'
 import { formatDate } from '@/utils/format'
 import { WEEKDAYS } from '@/constants/weekdays'
 
@@ -304,6 +305,10 @@ export function StaffDetailDrawer({ isOpen, onClose, staff }) {
       ) : (
         <div className="space-y-6">
           <div>
+            <h3 className="mb-2 text-sm font-semibold text-gray-700">Salary &amp; Incentives</h3>
+            <SalaryProfileSection staff={staff} isOpen={isOpen} />
+          </div>
+          <div className="border-t border-gray-100 pt-5">
             <h3 className="mb-2 text-sm font-semibold text-gray-700">Working Hours</h3>
             <WorkingHoursSection staffUuid={staff.uuid} isOpen={isOpen} />
           </div>

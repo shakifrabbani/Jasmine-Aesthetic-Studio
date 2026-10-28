@@ -41,6 +41,15 @@ class FreshStartCommand extends Command
 {
     /** Wiped completely, children before parents. */
     private const array WIPE = [
+        'commission_entries' => 'commission payouts',
+        'payroll_payments' => 'salary payments',
+        'payroll_advance_recoveries' => 'advance recoveries',
+        'payroll_items' => 'payslip lines',
+        'payroll_adjustments' => 'bonuses & deductions',
+        'salary_advances' => 'salary advances',
+        'payrolls' => 'payrolls',
+        'staff_salary_profile_service' => 'salary profile ↔ service links',
+        'staff_salary_profiles' => 'salary profiles',
         'payments' => 'payments',
         'invoice_items' => 'invoice lines',
         'invoices' => 'invoices (sales)',

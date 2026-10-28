@@ -27,6 +27,10 @@ use App\Http\Controllers\Api\V1\MediaFolderController;
 use App\Http\Controllers\Api\V1\OfferController;
 use App\Http\Controllers\Api\V1\PageSeoController;
 use App\Http\Controllers\Api\V1\PaymentController;
+use App\Http\Controllers\Api\V1\PayrollAdjustmentController;
+use App\Http\Controllers\Api\V1\PayrollController;
+use App\Http\Controllers\Api\V1\PayrollPaymentController;
+use App\Http\Controllers\Api\V1\PayrollReportController;
 use App\Http\Controllers\Api\V1\PosAppController;
 use App\Http\Controllers\Api\V1\PosController;
 use App\Http\Controllers\Api\V1\PricingPlanController;
@@ -37,6 +41,8 @@ use App\Http\Controllers\Api\V1\PublicController;
 use App\Http\Controllers\Api\V1\PublicReviewController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ReviewController;
+use App\Http\Controllers\Api\V1\SalaryAdvanceController;
+use App\Http\Controllers\Api\V1\SalaryProfileController;
 use App\Http\Controllers\Api\V1\SeoSettingController;
 use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\StaffAttendanceController;
@@ -205,6 +211,7 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
     Route::prefix('categories')->name('categories.')->group(function () {
         Route::middleware('role:super_admin')->group(function () {
             Route::post('/bulk-delete', [CategoryController::class, 'bulkDelete'])->name('bulk-delete');
+            Route::post('/bulk-status', [CategoryController::class, 'bulkUpdateStatus'])->name('bulk-status');
             Route::post('/', [CategoryController::class, 'store'])->name('store');
             Route::put('/{category}', [CategoryController::class, 'update'])->name('update');
             Route::delete('/{category}', [CategoryController::class, 'destroy'])->name('destroy');
@@ -227,6 +234,10 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
             Route::post('/', [StaffController::class, 'store'])->name('store');
             Route::put('/{staff}', [StaffController::class, 'update'])->name('update');
             Route::delete('/{staff}', [StaffController::class, 'destroy'])->name('destroy');
+
+            // Pay terms (effective-dated). Money lives under /payroll below.
+            Route::get('/{staff}/salary-profile', [SalaryProfileController::class, 'index'])->name('salary-profile.index');
+            Route::post('/{staff}/salary-profile', [SalaryProfileController::class, 'store'])->name('salary-profile.store');
 
             Route::get('/{staff}/leaves', [StaffLeaveController::class, 'index'])->name('leaves.index');
             Route::post('/{staff}/leaves', [StaffLeaveController::class, 'store'])->name('leaves.store');
@@ -355,6 +366,37 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
         Route::put('/{expense}', [ExpenseController::class, 'update'])->name('update');
         Route::delete('/{expense}', [ExpenseController::class, 'destroy'])->name('destroy');
         Route::post('/{expense}/restore', [ExpenseController::class, 'restore'])->name('restore');
+    });
+
+    // Staff salary, commission, incentives and payroll. Admins prepare and pay; only the Super Admin
+    // approves a payroll, voids one, reverses a payment or cancels an advance.
+    Route::middleware('role:super_admin,branch_admin')->prefix('payroll')->name('payroll.')->group(function () {
+        Route::get('/reports', [PayrollReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export', [PayrollReportController::class, 'export'])->name('reports.export');
+        Route::get('/preview', [PayrollController::class, 'preview'])->name('preview');
+
+        Route::get('/advances', [SalaryAdvanceController::class, 'index'])->name('advances.index');
+        Route::post('/advances', [SalaryAdvanceController::class, 'store'])->name('advances.store');
+
+        Route::get('/adjustments', [PayrollAdjustmentController::class, 'index'])->name('adjustments.index');
+        Route::post('/adjustments', [PayrollAdjustmentController::class, 'store'])->name('adjustments.store');
+        Route::put('/adjustments/{adjustment}', [PayrollAdjustmentController::class, 'update'])->name('adjustments.update');
+        Route::delete('/adjustments/{adjustment}', [PayrollAdjustmentController::class, 'destroy'])->name('adjustments.destroy');
+
+        Route::get('/', [PayrollController::class, 'index'])->name('index');
+        Route::post('/', [PayrollController::class, 'store'])->name('store');
+        Route::get('/{payroll}', [PayrollController::class, 'show'])->name('show');
+        Route::post('/{payroll}/recalculate', [PayrollController::class, 'recalculate'])->name('recalculate');
+        Route::post('/{payroll}/submit', [PayrollController::class, 'submit'])->name('submit');
+        Route::post('/{payroll}/return-to-draft', [PayrollController::class, 'returnToDraft'])->name('return-to-draft');
+        Route::post('/{payroll}/payments', [PayrollPaymentController::class, 'store'])->name('payments.store');
+
+        Route::middleware('role:super_admin')->group(function () {
+            Route::post('/{payroll}/approve', [PayrollController::class, 'approve'])->name('approve');
+            Route::post('/{payroll}/void', [PayrollController::class, 'void'])->name('void');
+            Route::post('/payments/{payment}/reverse', [PayrollPaymentController::class, 'reverse'])->name('payments.reverse');
+            Route::post('/advances/{advance}/cancel', [SalaryAdvanceController::class, 'cancel'])->name('advances.cancel');
+        });
     });
 
     Route::middleware('role:super_admin,branch_admin')->prefix('finance')->name('finance.')->group(function () {

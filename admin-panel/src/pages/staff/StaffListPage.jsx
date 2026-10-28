@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Plus, Pencil, Trash2, UserRound, CalendarClock } from 'lucide-react'
-import { Button, Card, Table, Badge, Select, SearchBar, Pagination, SkeletonTable, EmptyState, Modal } from '@/components/ui'
+import { Button, Card, Table, Badge, Select, SearchBar, Pagination, SkeletonTable, EmptyState, Modal, Tabs } from '@/components/ui'
+import { SalaryIncentivesTab } from '@/components/payroll/SalaryIncentivesTab'
 import { StaffFormDrawer } from '@/components/staff/StaffFormDrawer'
 import { StaffDetailDrawer } from '@/components/staff/StaffDetailDrawer'
 import { useStaffList, useDeleteStaff } from '@/hooks/useStaff'
@@ -10,6 +11,10 @@ import { useToast } from '@/hooks/useToast'
 import { formatCurrencyPrecise } from '@/utils/format'
 
 const PER_PAGE = 10
+const PAGE_TABS = [
+  { value: 'team', label: 'Team' },
+  { value: 'salary', label: 'Salary & Incentives' },
+]
 const STATUS_VARIANT = { active: 'success', inactive: 'default', on_leave: 'warning' }
 const STATUS_FILTER_OPTIONS = [
   { value: '', label: 'All statuses' },
@@ -19,6 +24,7 @@ const STATUS_FILTER_OPTIONS = [
 ]
 
 export function StaffListPage() {
+  const [tab, setTab] = useState('team')
   const [page, setPage] = useState(1)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
@@ -67,11 +73,20 @@ export function StaffListPage() {
             {selectedBranch ? `${selectedBranch.name} team — attendance, leave and schedules` : 'Your nail artists across every branch — attendance, leave and schedules'}
           </p>
         </div>
-        <Button leadingIcon={Plus} onClick={() => setFormTarget({ staff: null })}>
-          New Staff Member
-        </Button>
+        {tab === 'team' && (
+          <Button leadingIcon={Plus} onClick={() => setFormTarget({ staff: null })}>
+            New Staff Member
+          </Button>
+        )}
       </div>
 
+      <div className="overflow-x-auto">
+        <Tabs tabs={PAGE_TABS} active={tab} onChange={setTab} />
+      </div>
+
+      {tab === 'salary' && <SalaryIncentivesTab />}
+
+      {tab === 'team' && (
       <Card>
         <Card.Body className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -170,6 +185,7 @@ export function StaffListPage() {
           )}
         </Card.Body>
       </Card>
+      )}
 
       <StaffFormDrawer isOpen={Boolean(formTarget)} onClose={() => setFormTarget(null)} staff={formTarget?.staff} />
       <StaffDetailDrawer isOpen={Boolean(detailTarget)} onClose={() => setDetailTarget(null)} staff={detailTarget} />

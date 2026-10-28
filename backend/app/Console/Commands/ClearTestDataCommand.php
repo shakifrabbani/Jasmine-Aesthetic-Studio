@@ -42,6 +42,14 @@ class ClearTestDataCommand extends Command
 {
     /** Wiped completely, in a foreign-key-safe order (children first). */
     private const array WIPE = [
+        // Payroll is worked out from the sales and attendance wiped below, so it goes with them.
+        'commission_entries' => 'commission payouts',
+        'payroll_payments' => 'salary payments',
+        'payroll_advance_recoveries' => 'advance recoveries',
+        'payroll_items' => 'payslip lines',
+        'payroll_adjustments' => 'bonuses & deductions',
+        'salary_advances' => 'salary advances',
+        'payrolls' => 'payrolls',
         'payments' => 'payments',
         'invoice_items' => 'invoice lines',
         'invoices' => 'invoices (sales)',
@@ -73,6 +81,8 @@ class ClearTestDataCommand extends Command
 
     /** Removed only with --staff, children before parents. */
     private const array STAFF = [
+        'staff_salary_profile_service' => 'salary profile ↔ service links',
+        'staff_salary_profiles' => 'salary profiles',
         'staff_working_hours' => 'staff schedules',
         'staff_service' => 'staff ↔ service links',
         'staff' => 'staff (the team)',
