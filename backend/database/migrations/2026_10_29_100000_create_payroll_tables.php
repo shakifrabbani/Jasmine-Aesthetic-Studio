@@ -208,7 +208,7 @@ return new class extends Migration
     /** Staff who already have a salary on file start with a plain fixed-salary profile carrying it. */
     private function seedProfilesFromCurrentSalaries(): void
     {
-        $rows = DB::table('staff')->whereNull('deleted_at')->where('salary', '>', 0)->get(['id', 'branch_id', 'salary', 'hired_at', 'created_at']);
+        $rows = DB::table('staff')->whereNull('deleted_at')->whereNotNull('branch_id')->where('salary', '>', 0)->get(['id', 'branch_id', 'salary', 'hired_at', 'created_at']);
 
         foreach ($rows as $staff) {
             DB::table('staff_salary_profiles')->insert([
