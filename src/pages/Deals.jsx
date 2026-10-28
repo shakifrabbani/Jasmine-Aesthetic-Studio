@@ -3,6 +3,7 @@ import { DealCard } from '@/components/common/DealCard'
 import { Container, Grid, Skeleton, EmptyState } from '@/components/ui'
 import { Seo } from '@/components/seo'
 import { usePublicServices, useWebsiteSettings } from '@/hooks/usePublicContent'
+import { useShowPrices } from '@/hooks/useShowPrices'
 import heroImg from '@/assets/images/nails/promo.webp'
 
 const DEALS_CATEGORY = 'Deals & Packages'
@@ -10,13 +11,18 @@ const DEALS_CATEGORY = 'Deals & Packages'
 export default function Deals() {
   const { data: services, isLoading } = usePublicServices({ category: DEALS_CATEGORY })
   const { data: settings } = useWebsiteSettings()
+  const showPrices = useShowPrices()
   const deals = services ?? []
 
   return (
     <>
       <Seo
         title="Deals & Packages"
-        description="Mani-pedi combos, bridal nail packages and seasonal deals at Trending Nail Bar by Layb's — bundled services at one flat price."
+        description={
+          showPrices
+            ? "Mani-pedi combos, bridal nail packages and seasonal deals at Trending Nail Bar by Layb's — bundled services at one flat price."
+            : "Mani-pedi combos, bridal nail packages and seasonal deals at Trending Nail Bar by Layb's — bundled services, quoted at your appointment."
+        }
         path="/deals"
       />
       <PageHero

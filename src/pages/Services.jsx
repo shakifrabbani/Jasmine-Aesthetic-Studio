@@ -8,6 +8,7 @@ import { Seo } from '@/components/seo'
 import { usePublicServices, useWebsiteSettings } from '@/hooks/usePublicContent'
 import { groupServicesByCategory } from '@/utils/groupServicesByCategory'
 import { excludeMaleServices } from '@/utils/excludeMaleServices'
+import { useShowPrices } from '@/hooks/useShowPrices'
 import heroImg from '@/assets/images/nails/gel.webp'
 
 const DEALS_CATEGORY = 'Deals & Packages'
@@ -22,6 +23,8 @@ export default function Services() {
   // leftovers are dropped here, the same as in the booking form and the till.
   const { data: services, isLoading } = usePublicServices()
   const { data: settings } = useWebsiteSettings()
+  // The salon may choose not to show prices on the website (Website Settings).
+  const showPrices = useShowPrices()
   const categories = useMemo(
     () =>
       groupServicesByCategory(
@@ -34,13 +37,21 @@ export default function Services() {
   return (
     <>
       <Seo
-        title="Services & Price Guide"
-        description="The full Trending Nail Bar menu — manicures, pedicures, gel, extensions, nail art and add-ons, each with its price in PKR."
+        title={showPrices ? 'Services & Price Guide' : 'Our Services'}
+        description={
+          showPrices
+            ? 'The full Trending Nail Bar menu — manicures, pedicures, gel, extensions, nail art and add-ons, each with its price in PKR.'
+            : 'The full Trending Nail Bar menu — manicures, pedicures, gel, extensions, nail art and add-ons. Book online and we quote at your appointment.'
+        }
         path="/services"
       />
       <PageHero
-        title="Services & Price Guide"
-        description="Manicures, pedicures, gel, extensions and nail art — every service with its price. Custom art is quoted at your appointment."
+        title={showPrices ? 'Services & Price Guide' : 'Our Services'}
+        description={
+          showPrices
+            ? 'Manicures, pedicures, gel, extensions and nail art — every service with its price. Custom art is quoted at your appointment.'
+            : 'Manicures, pedicures, gel, extensions and nail art — everything we offer. Prices are quoted at your appointment.'
+        }
         image={heroImg}
         imageAlt="Gel nails at Trending Nail Bar"
       />

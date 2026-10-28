@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { ArrowRight, BadgeCheck, Clock, Heart, Sparkles, Gem, HandHeart } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { ROUTES } from '@/constants/routes'
+import { useShowPrices } from '@/hooks/useShowPrices'
 import { formatCurrency } from '@/utils/currency'
 import { serviceArt } from '@/utils/serviceArt'
 
@@ -62,6 +63,7 @@ export const DealCard = memo(function DealCard({ service, currency }) {
   const image = serviceArt(service)
   const badges = presentation?.badges ?? DEFAULT_BADGES
   const bookHref = `${ROUTES.BOOK}?service=${uuid}`
+  const showPrices = useShowPrices()
 
   return (
     <motion.div
@@ -107,9 +109,11 @@ export const DealCard = memo(function DealCard({ service, currency }) {
           <span className="text-xs font-semibold tracking-[0.15em] text-neutral-500 uppercase">
             {category}
           </span>
-          <span className="rounded-full border border-neutral-200 px-4 py-1.5 text-sm font-medium whitespace-nowrap text-black">
-            {formatCurrency(price, currency)}
-          </span>
+          {showPrices && (
+            <span className="rounded-full border border-neutral-200 px-4 py-1.5 text-sm font-medium whitespace-nowrap text-black">
+              {formatCurrency(price, currency)}
+            </span>
+          )}
         </div>
 
         <h3 className="font-display text-2xl font-semibold tracking-tight">{name}</h3>

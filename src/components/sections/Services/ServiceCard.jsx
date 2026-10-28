@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { Clock, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { ROUTES } from '@/constants/routes'
+import { useShowPrices } from '@/hooks/useShowPrices'
 import { formatCurrency } from '@/utils/currency'
 import { serviceArt } from '@/utils/serviceArt'
 
@@ -17,6 +18,7 @@ import { serviceArt } from '@/utils/serviceArt'
 export const ServiceCard = memo(function ServiceCard({ service, currency }) {
   const { uuid, name, effective_price: price, duration_minutes: durationMinutes } = service
   const image = serviceArt(service)
+  const showPrices = useShowPrices()
 
   return (
     <motion.div
@@ -59,8 +61,8 @@ export const ServiceCard = memo(function ServiceCard({ service, currency }) {
         )}
 
         <div className="mt-4 flex flex-1 items-end justify-between">
-          <span className="text-primary-text font-semibold">From {formatCurrency(price, currency)}</span>
-          <Button to={`${ROUTES.BOOK}?service=${uuid}`} size="sm" variant="primary">
+          {showPrices && <span className="text-primary-text font-semibold">From {formatCurrency(price, currency)}</span>}
+          <Button to={`${ROUTES.BOOK}?service=${uuid}`} size="sm" variant="primary" className="ml-auto">
             Book
           </Button>
         </div>

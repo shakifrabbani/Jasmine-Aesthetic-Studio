@@ -3,6 +3,7 @@ import { Container, Grid, Slider, SLIDER_4UP_ITEM_CLASS, Button, SectionHeader, 
 import { ServiceCard } from '@/components/sections/Services/ServiceCard'
 import { fadeInUp, staggerContainer } from '@/animations/variants'
 import { usePublicServices, useWebsiteSettings } from '@/hooks/usePublicContent'
+import { useShowPrices } from '@/hooks/useShowPrices'
 import { excludeMaleServices } from '@/utils/excludeMaleServices'
 import { ROUTES } from '@/constants/routes'
 
@@ -26,6 +27,7 @@ const DEALS_CATEGORY = 'Deals & Packages'
  */
 export function DealsPackages() {
   const { data: rawDeals, isLoading } = usePublicServices({ category: DEALS_CATEGORY })
+  const showPrices = useShowPrices()
   const { data: settings } = useWebsiteSettings()
   const items = excludeMaleServices(rawDeals)
   const currency = settings?.currency
@@ -38,7 +40,7 @@ export function DealsPackages() {
         <SectionHeader
           eyebrow="Deals & Packages"
           title="Exclusive Deals & Packages"
-          description="Bundled treatments and limited-time offers, priced to give you more for less"
+          description={showPrices ? 'Bundled treatments and limited-time offers, priced to give you more for less' : 'Bundled treatments and limited-time offers, giving you more for less'}
         >
           <motion.div variants={fadeInUp} className="mt-6">
             <Button to={ROUTES.DEALS} variant="secondary" size="sm">

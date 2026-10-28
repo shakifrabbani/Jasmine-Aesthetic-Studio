@@ -1,5 +1,6 @@
 import { SearchX } from 'lucide-react'
 import { Container, EmptyState } from '@/components/ui'
+import { useShowPrices } from '@/hooks/useShowPrices'
 
 /**
  * Categorized, priced service menu — two columns of categories on desktop,
@@ -10,6 +11,7 @@ import { Container, EmptyState } from '@/components/ui'
  * @param {string} [query] free-text filter matched against each service's name/description; categories with no matches are hidden
  */
 export function ServicePriceList({ categories, query = '' }) {
+  const showPrices = useShowPrices()
   const normalizedQuery = query.trim().toLowerCase()
 
   const filteredCategories = normalizedQuery
@@ -57,9 +59,11 @@ export function ServicePriceList({ categories, query = '' }) {
                         <p className="font-medium text-black">{service.name}</p>
                         <p className="mt-1 text-sm text-neutral-500">{service.description}</p>
                       </div>
-                      <span className="text-primary-text shrink-0 font-semibold whitespace-nowrap">
-                        {service.price}
-                      </span>
+                      {showPrices && (
+                        <span className="text-primary-text shrink-0 font-semibold whitespace-nowrap">
+                          {service.price}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>

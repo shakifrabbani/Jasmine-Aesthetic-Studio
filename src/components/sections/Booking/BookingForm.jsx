@@ -10,6 +10,7 @@ import { StaffPicker } from './StaffPicker'
 import { BranchPicker } from './BranchPicker'
 import { usePublicBranches, usePublicServices, useWebsiteSettings } from '@/hooks/usePublicContent'
 import { bookingApi } from '@/services/api/booking'
+import { useShowPrices } from '@/hooks/useShowPrices'
 import { formatCurrency } from '@/utils/currency'
 import { excludeMaleServices } from '@/utils/excludeMaleServices'
 
@@ -104,6 +105,7 @@ export function BookingForm() {
 
   const { data: settings, isLoading: isLoadingSettings } = useWebsiteSettings()
   const currency = settings?.currency
+  const showPrices = useShowPrices()
 
   const { data: rawBranches, isLoading: isLoadingBranches } = usePublicBranches()
   const branches = rawBranches ?? []
@@ -388,7 +390,7 @@ export function BookingForm() {
         )}
         {needsBranch ? (
           <p className="rounded-lg border border-dashed border-neutral-300 px-4 py-6 text-center text-sm text-neutral-500">
-            Choose a branch above to see its services and prices.
+            Choose a branch above to see its services{showPrices ? ' and prices' : ''}.
           </p>
         ) : preselectedUuid && !showAllServices && selectedServices.length > 0 ? (
           <div className="flex flex-col gap-3">
@@ -398,7 +400,7 @@ export function BookingForm() {
                 className="flex items-center justify-between rounded-lg border border-neutral-200 px-4 py-3"
               >
                 <span className="text-sm font-medium text-black">{item.label}</span>
-                <span className="text-primary-text text-sm font-semibold">{item.price}</span>
+                {showPrices && <span className="text-primary-text text-sm font-semibold">{item.price}</span>}
               </div>
             ))}
             <button

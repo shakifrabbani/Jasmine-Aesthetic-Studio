@@ -2,11 +2,14 @@ import { useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
 import { ServicesSearchBar } from '@/components/common/ServicesSearchBar'
 import { Skeleton } from '@/components/ui'
+import { useShowPrices } from '@/hooks/useShowPrices'
 import { groupServicesByCategory } from '@/utils/groupServicesByCategory'
 
 const DEALS_CATEGORY = 'Deals & Packages'
 
 function CheckableRow({ service, checked, onToggle, isDeal }) {
+  const showPrices = useShowPrices()
+
   return (
     <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md px-1 py-1.5 hover:bg-neutral-50">
       <span className="flex items-center gap-3">
@@ -33,7 +36,7 @@ function CheckableRow({ service, checked, onToggle, isDeal }) {
         </span>
         <span className="text-sm text-black">{service.name}</span>
       </span>
-      <span className="shrink-0 text-sm text-neutral-500">{service.price}</span>
+      {showPrices && <span className="shrink-0 text-sm text-neutral-500">{service.price}</span>}
     </label>
   )
 }

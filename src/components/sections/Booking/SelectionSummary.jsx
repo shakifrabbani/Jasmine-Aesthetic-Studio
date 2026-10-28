@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { useShowPrices } from '@/hooks/useShowPrices'
 import { formatCurrency } from '@/utils/currency'
 
 /**
@@ -11,6 +12,8 @@ import { formatCurrency } from '@/utils/currency'
  * @param {string} [currency] ISO 4217 code, e.g. "PKR"
  */
 export function SelectionSummary({ items, onRemove, currency }) {
+  const showPrices = useShowPrices()
+
   if (items.length === 0) return null
 
   const total = items.reduce((sum, item) => sum + (item.priceValue ?? 0), 0)
@@ -26,7 +29,7 @@ export function SelectionSummary({ items, onRemove, currency }) {
           <div key={item.id} className="flex items-center justify-between gap-4 py-3">
             <span className="text-sm text-black">{item.label}</span>
             <span className="flex shrink-0 items-center gap-3">
-              <span className="text-sm text-neutral-500">{item.price}</span>
+              {showPrices && <span className="text-sm text-neutral-500">{item.price}</span>}
               <button
                 type="button"
                 onClick={() => onRemove(item.id)}
@@ -40,12 +43,14 @@ export function SelectionSummary({ items, onRemove, currency }) {
         ))}
       </div>
 
-      <div className="mt-4 flex items-center justify-between border-t border-neutral-200 pt-4">
-        <span className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
-          Estimated Total
-        </span>
-        <span className="text-lg font-bold text-black">{formatCurrency(total, currency)}</span>
-      </div>
+      {showPrices && (
+        <div className="mt-4 flex items-center justify-between border-t border-neutral-200 pt-4">
+          <span className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+            Estimated Total
+          </span>
+          <span className="text-lg font-bold text-black">{formatCurrency(total, currency)}</span>
+        </div>
+      )}
     </div>
   )
 }
