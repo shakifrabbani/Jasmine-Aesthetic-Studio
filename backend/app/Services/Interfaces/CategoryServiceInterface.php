@@ -26,4 +26,12 @@ interface CategoryServiceInterface
      * @return int number of categories deleted
      */
     public function bulkDelete(array $uuids, ?User $actor): int;
+
+    /**
+     * Publish / draft / archive several categories at once — what every menu shows follows it.
+     *
+     * @param  string[]  $uuids
+     * @return int number of categories changed
+     */
+    public function bulkUpdateStatus(array $uuids, string $status, ?User $actor): int;
 }

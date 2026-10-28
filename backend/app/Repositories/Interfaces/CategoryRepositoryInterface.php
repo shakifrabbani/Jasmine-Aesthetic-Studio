@@ -17,5 +17,8 @@ interface CategoryRepositoryInterface extends BaseRepositoryInterface
     /** @param  string[]  $uuids */
     public function bulkDeleteByUuids(array $uuids): int;
 
+    /** @param  string[]  $uuids */
+    public function bulkUpdateStatusByUuids(array $uuids, string $status): int;
+
     public function slugExists(string $slug, ?string $exceptUuid = null): bool;
 }

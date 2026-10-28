@@ -26,6 +26,11 @@ export const categoriesApi = {
     return data
   },
 
+  bulkUpdateStatus: async (uuids, status) => {
+    const { data } = await apiClient.post(ENDPOINTS.CATEGORIES.BULK_STATUS, { uuids, status })
+    return data.data
+  },
+
   bulkDelete: async (uuids) => {
     const { data } = await apiClient.post(ENDPOINTS.CATEGORIES.BULK_DELETE, { uuids })
     return data.data

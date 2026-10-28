@@ -61,6 +61,11 @@ class CategoryRepository extends BaseRepository implements CategoryRepositoryInt
         return $this->model->newQuery()->whereIn('uuid', $uuids)->delete();
     }
 
+    public function bulkUpdateStatusByUuids(array $uuids, string $status): int
+    {
+        return $this->model->newQuery()->whereIn('uuid', $uuids)->update(['status' => $status]);
+    }
+
     public function slugExists(string $slug, ?string $exceptUuid = null): bool
     {
         return $this->model->newQuery()

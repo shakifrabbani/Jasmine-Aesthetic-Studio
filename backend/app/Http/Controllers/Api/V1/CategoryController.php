@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Category\BulkCategoryStatusRequest;
 use App\Http\Requests\Category\BulkDeleteCategoryRequest;
 use App\Http\Requests\Category\StoreCategoryRequest;
 use App\Http\Requests\Category\UpdateCategoryRequest;
@@ -57,6 +58,13 @@ class CategoryController extends Controller
         $this->categories->delete($category, $request->user());
 
         return $this->deleted('Category deleted successfully.');
+    }
+
+    public function bulkUpdateStatus(BulkCategoryStatusRequest $request): JsonResponse
+    {
+        $count = $this->categories->bulkUpdateStatus($request->validated('uuids'), $request->validated('status'), $request->user());
+
+        return $this->success(['updated' => $count], "{$count} categorie(s) marked as {$request->validated('status')}.");
     }
 
     public function bulkDelete(BulkDeleteCategoryRequest $request): JsonResponse

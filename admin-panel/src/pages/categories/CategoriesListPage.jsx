@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, Pencil, Trash2, ImageOff } from 'lucide-react'
+import { Plus, Pencil, Trash2, ImageOff, Eye } from 'lucide-react'
 import { Button, Card, Table, Badge, SearchBar, Pagination, SkeletonTable, EmptyState, Modal } from '@/components/ui'
 import { CategoryFormDrawer } from '@/components/categories/CategoryFormDrawer'
-import { useCategoriesList, useDeleteCategory, useBulkDeleteCategories } from '@/hooks/useCategories'
+import { useCategoriesList, useDeleteCategory, useBulkDeleteCategories, useBulkCategoryStatus } from '@/hooks/useCategories'
 import { useToast } from '@/hooks/useToast'
 
 const PER_PAGE = 10
@@ -37,6 +37,7 @@ export function CategoriesListPage() {
   const query = useCategoriesList(params)
   const deleteCategory = useDeleteCategory()
   const bulkDelete = useBulkDeleteCategories()
+  const bulkStatus = useBulkCategoryStatus()
 
   const categories = query.data?.data ?? []
   const meta = query.data?.meta
@@ -45,6 +46,19 @@ export function CategoriesListPage() {
   const toggleAll = () => setSelected(allSelected ? [] : categories.map((c) => c.uuid))
   const toggleOne = (uuid) =>
     setSelected((prev) => (prev.includes(uuid) ? prev.filter((id) => id !== uuid) : [...prev, uuid]))
+
+  const publishSelected = () => {
+    bulkStatus.mutate(
+      { uuids: selected, status: 'published' },
+      {
+        onSuccess: (data) => {
+          toast.success('Published', `${data.updated} categorie(s) are now on the website and the till.`)
+          setSelected([])
+        },
+        onError: () => toast.error('Could not publish', 'Please try again.'),
+      },
+    )
+  }
 
   const runDelete = (target) => {
     if (target === 'bulk') {
@@ -86,6 +100,9 @@ export function CategoriesListPage() {
           {selected.length > 0 && (
             <div className="flex flex-wrap items-center gap-3 rounded-lg bg-primary-tint px-4 py-3">
               <span className="text-sm font-medium text-primary-hover">{selected.length} selected</span>
+              <Button size="sm" leadingIcon={Eye} onClick={publishSelected} isLoading={bulkStatus.isPending}>
+                Publish selected
+              </Button>
               <Button size="sm" variant="danger" leadingIcon={Trash2} onClick={() => setConfirmDelete({ bulk: true })}>
                 Delete selected
               </Button>

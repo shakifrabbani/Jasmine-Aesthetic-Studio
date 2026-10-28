@@ -6,7 +6,7 @@ import { ServiceGrid } from '@/components/common/ServiceGrid'
 import { Container, Skeleton, EmptyState } from '@/components/ui'
 import { Seo } from '@/components/seo'
 import { usePublicCategories, usePublicServices, useWebsiteSettings } from '@/hooks/usePublicContent'
-import { groupServicesByCategory } from '@/utils/groupServicesByCategory'
+import { groupServicesByCategory, withEmptyCategories } from '@/utils/groupServicesByCategory'
 import { excludeMaleServices } from '@/utils/excludeMaleServices'
 import { useShowPrices } from '@/hooks/useShowPrices'
 import heroImg from '@/assets/images/nails/gel.webp'
@@ -29,10 +29,14 @@ export default function Services() {
   const showPrices = useShowPrices()
   const categories = useMemo(
     () =>
-      groupServicesByCategory(
-        excludeMaleServices(services).filter((s) => s.category !== DEALS_CATEGORY),
-        settings?.currency,
-        (menuCategories ?? []).map((c) => c.name),
+      withEmptyCategories(
+        groupServicesByCategory(
+          excludeMaleServices(services).filter((s) => s.category !== DEALS_CATEGORY),
+          settings?.currency,
+          (menuCategories ?? []).map((c) => c.name),
+        ),
+        menuCategories ?? [],
+        [DEALS_CATEGORY],
       ),
     [services, settings?.currency, menuCategories],
   )

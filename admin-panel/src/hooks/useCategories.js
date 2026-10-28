@@ -37,6 +37,11 @@ export function useDeleteCategory() {
   return useMutation({ mutationFn: categoriesApi.destroy, onSuccess: invalidate })
 }
 
+export function useBulkCategoryStatus() {
+  const invalidate = useInvalidateCategories()
+  return useMutation({ mutationFn: ({ uuids, status }) => categoriesApi.bulkUpdateStatus(uuids, status), onSuccess: invalidate })
+}
+
 export function useBulkDeleteCategories() {
   const invalidate = useInvalidateCategories()
   return useMutation({ mutationFn: categoriesApi.bulkDelete, onSuccess: invalidate })

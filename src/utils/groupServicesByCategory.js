@@ -37,3 +37,26 @@ export function groupServicesByCategory(services, currency, categoryOrder = []) 
     .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
     .map(([label, services]) => ({ id: label, label, services }))
 }
+
+/**
+ * Every published category is on the menu, even one with no services yet —
+ * the owner added it, so the site lists it (the page says "coming soon")
+ * rather than silently skipping it until its first service exists.
+ * @param {{id:string,label:string,services:object[]}[]} groups output of groupServicesByCategory
+ * @param {{name:string}[]} menuCategories the salon's published categories, in menu order
+ * @param {string[]} [skip] names that have a page of their own (e.g. the deals heading)
+ */
+export function withEmptyCategories(groups, menuCategories = [], skip = []) {
+  const norm = (name) => name.trim().toLowerCase()
+  const have = new Set(groups.map((group) => norm(group.label)))
+  const skipped = new Set(skip.map(norm))
+
+  const empties = menuCategories
+    .filter((category) => !have.has(norm(category.name)) && !skipped.has(norm(category.name)))
+    .map((category) => ({ id: category.name, label: category.name, services: [] }))
+
+  const position = new Map(menuCategories.map((category, index) => [norm(category.name), index]))
+  const rank = (label) => position.get(norm(label)) ?? Number.MAX_SAFE_INTEGER
+
+  return [...groups, ...empties].sort((a, b) => rank(a.label) - rank(b.label) || a.label.localeCompare(b.label))
+}

@@ -68,6 +68,8 @@ export function ServiceGrid({ categories, query = '' }) {
               <div key={category.id}>
                 <h2 className="border-b border-neutral-200 pb-3 text-xl font-semibold tracking-wide uppercase">{category.label}</h2>
 
+                {category.services.length === 0 && <p className="mt-8 text-sm text-neutral-500">New services are coming soon.</p>}
+
                 <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
                   {category.services.map((service) => (
                     <li key={service.uuid}>

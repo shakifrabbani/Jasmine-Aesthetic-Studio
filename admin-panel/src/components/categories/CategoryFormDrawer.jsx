@@ -29,7 +29,7 @@ const categorySchema = z.object({
   pos_price_editable: z.boolean(),
 })
 
-const emptyValues = { name: '', slug: '', status: 'draft', display_order: '', pos_price_editable: false }
+const emptyValues = { name: '', slug: '', status: 'published', display_order: '', pos_price_editable: false }
 
 function valuesFromCategory(category) {
   return {

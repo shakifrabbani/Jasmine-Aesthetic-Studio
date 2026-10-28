@@ -127,6 +127,17 @@ final class CategoryService implements CategoryServiceInterface
         return $count;
     }
 
+    public function bulkUpdateStatus(array $uuids, string $status, ?User $actor): int
+    {
+        $count = $this->repository->bulkUpdateStatusByUuids($uuids, $status);
+
+        // A category's status decides whether it, and its services, are on the website and the till.
+        PublicContentService::forgetServicesCache();
+        $this->activityLog->log($actor, 'category.bulk_status_updated', "{$count} categorie(s) marked as {$status} in bulk");
+
+        return $count;
+    }
+
     /**
      * Deleting a category its services still sit under would drop them off
      * every menu with no category to show them in — the admin moves or
