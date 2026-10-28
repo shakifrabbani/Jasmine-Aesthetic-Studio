@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PageHero } from '@/components/common/PageHero'
 import { ServicesSearchBar } from '@/components/common/ServicesSearchBar'
-import { ServicePriceList } from '@/components/common/ServicePriceList'
+import { ServiceGrid } from '@/components/common/ServiceGrid'
 import { Container, Skeleton, EmptyState } from '@/components/ui'
 import { Seo } from '@/components/seo'
-import { usePublicServices, useWebsiteSettings } from '@/hooks/usePublicContent'
+import { usePublicCategories, usePublicServices, useWebsiteSettings } from '@/hooks/usePublicContent'
 import { groupServicesByCategory } from '@/utils/groupServicesByCategory'
 import { excludeMaleServices } from '@/utils/excludeMaleServices'
 import { useShowPrices } from '@/hooks/useShowPrices'
@@ -23,6 +23,8 @@ export default function Services() {
   // leftovers are dropped here, the same as in the booking form and the till.
   const { data: services, isLoading } = usePublicServices()
   const { data: settings } = useWebsiteSettings()
+  // The categories come in the salon's own menu order (Catalogue → Categories), as at the till.
+  const { data: menuCategories } = usePublicCategories()
   // The salon may choose not to show prices on the website (Website Settings).
   const showPrices = useShowPrices()
   const categories = useMemo(
@@ -30,8 +32,9 @@ export default function Services() {
       groupServicesByCategory(
         excludeMaleServices(services).filter((s) => s.category !== DEALS_CATEGORY),
         settings?.currency,
+        (menuCategories ?? []).map((c) => c.name),
       ),
-    [services, settings?.currency],
+    [services, settings?.currency, menuCategories],
   )
 
   return (
@@ -75,7 +78,7 @@ export default function Services() {
           <EmptyState title="Menu is being updated" description="Please check back soon." />
         </Container>
       ) : (
-        <ServicePriceList categories={categories} query={query} />
+        <ServiceGrid categories={categories} query={query} />
       )}
     </>
   )
