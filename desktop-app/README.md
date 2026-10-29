@@ -113,3 +113,16 @@ Changing dates or signing out cancels old requests. A newly booked appointment
 switches the tab to its date and the Upcoming filter.
 
 Run `npm test` for paging, branch-response and request-race regressions.
+
+## The same service more than once (1.6.1)
+
+A service or deal can be on a bill any number of times, like a product. Every tap on
+a service tile puts one more of it on the bill (the tile shows `×N`, with a `−` to
+take one back off); the bill line has a quantity stepper, 1 to 20 per line.
+
+`POST /pos/checkout` takes the service once per unit — `service_uuids: [gel, gel, art]`
+(with `service_prices` aligned) — and each unit is its own appointment and bill line,
+so the staff member is credited for every one, commission is worked out per line and a
+coupon discounts each. A bill holds at most 100 services. A tab saved by an older till
+(a line without a quantity) counts as one of it.
+- Needs nothing new on the server for 1–100 services; the cap needs the 1.6.1 backend.
