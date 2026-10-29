@@ -25,6 +25,13 @@ class PosCheckoutRequest extends FormRequest
     /** The most units of one product a single line may carry. */
     public const int MAX_QUANTITY = 999;
 
+    /**
+     * The most services and deals one bill may carry, counting each time the
+     * same one is repeated (a service done twice is two entries, each its own
+     * appointment). The till stops a line at 20; this is the server's backstop.
+     */
+    public const int MAX_SERVICES = 100;
+
     public function authorize(): bool
     {
         return true;
@@ -66,7 +73,9 @@ class PosCheckoutRequest extends FormRequest
             // a sale can be entered right after the service finishes.
             'scheduled_at' => ['nullable', 'date'],
             // A bill needs at least one service, deal or product (see withValidator()).
-            'service_uuids' => ['nullable', 'array'],
+            // The same service may appear more than once — each entry is one
+            // more of it, with its own appointment and bill line.
+            'service_uuids' => ['nullable', 'array', 'max:'.self::MAX_SERVICES],
             'service_uuids.*' => ['uuid', 'exists:services,uuid'],
             // Per-line price, positionally aligned with service_uuids; null =
             // the menu price. Accepted only for open-price items.
@@ -121,6 +130,7 @@ class PosCheckoutRequest extends FormRequest
             'phone.required' => 'Enter the client\'s phone number.',
             'staff_uuid.required' => 'Choose who served the client.',
             'staff_uuid.uuid' => 'Choose who served the client from the list.',
+            'service_uuids.max' => 'A bill can hold at most '.self::MAX_SERVICES.' services — split it into two bills.',
             'service_prices.*.gt' => 'A price must be more than zero.',
             'products.*.quantity.min' => 'A product needs a quantity of at least 1.',
             'products.*.quantity.max' => 'That is more units of one product than a bill can hold.',

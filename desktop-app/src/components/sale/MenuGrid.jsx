@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react'
-import { Check, ChevronLeft, Clock, Search, Sparkles, X } from 'lucide-react'
+import { Check, ChevronLeft, Clock, Minus, Search, Sparkles, X } from 'lucide-react'
 import { menuCategories, startingPrice } from '../../lib/catalog'
 import { formatMoney } from '../../lib/format'
 
 /**
  * The menu in two steps: pick a category (photo tiles, in the order and with
  * the pictures set under Catalogue → Categories in the admin panel), then tap
- * its services onto the bill. A ticked service is already in the cart;
- * tapping it again takes it out. Typing in the search box skips the steps and
+ * its services onto the bill. Every tap on a service puts one more of it on
+ * the bill (a tile shows how many, with a − to take one back off). Typing in the search box skips the steps and
  * looks through the whole menu.
  */
-export function MenuGrid({ services, categories: menuOrder, selectedUuids, onToggle, currency }) {
+export function MenuGrid({ services, categories: menuOrder, onBill, onAdd, onRemoveOne, currency }) {
   const [query, setQuery] = useState('')
   const [openSlug, setOpenSlug] = useState(null)
 
@@ -81,7 +81,7 @@ export function MenuGrid({ services, categories: menuOrder, selectedUuids, onTog
             <CategoryTile
               key={category.slug}
               category={category}
-              onBill={category.services.filter((service) => selectedUuids.has(service.uuid)).length}
+              onBill={category.services.reduce((units, service) => units + (onBill.get(service.uuid) ?? 0), 0)}
               currency={currency}
               onOpen={() => setOpenSlug(category.slug)}
             />
@@ -94,10 +94,11 @@ export function MenuGrid({ services, categories: menuOrder, selectedUuids, onTog
             <ServiceTile
               key={service.uuid}
               service={service}
-              selected={selectedUuids.has(service.uuid)}
+              quantity={onBill.get(service.uuid) ?? 0}
               showCategory={Boolean(term)}
               currency={currency}
-              onToggle={onToggle}
+              onAdd={onAdd}
+              onRemoveOne={onRemoveOne}
             />
           ))}
           {term && matches.length === 0 && <p className="col-span-full py-10 text-center text-sm text-neutral-400">Nothing on the menu matches “{query.trim()}”.</p>}
@@ -149,39 +150,58 @@ function CategoryTile({ category, onBill, currency, onOpen }) {
   )
 }
 
-function ServiceTile({ service, selected, showCategory, currency, onToggle }) {
+/**
+ * One service. Tapping the tile puts one more of it on the bill; once it is
+ * there the tile shows how many, with a − beside the count to take one back.
+ * (The − sits next to the tile, not inside it — a button can't hold a button.)
+ */
+function ServiceTile({ service, quantity, showCategory, currency, onAdd, onRemoveOne }) {
   const discounted = service.discount_price != null && service.discount_price < service.price
+  const selected = quantity > 0
 
   return (
-    <button
-      type="button"
-      onClick={() => onToggle(service)}
-      className={`relative flex min-h-[112px] flex-col justify-between rounded-2xl border p-4 text-left transition ${
-        selected ? 'border-primary bg-primary-tint ring-2 ring-primary/30' : 'border-neutral-200 bg-white hover:border-primary/40 hover:shadow-soft'
-      }`}
-    >
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => onAdd(service)}
+        className={`flex min-h-[112px] w-full flex-col justify-between rounded-2xl border p-4 text-left transition ${
+          selected ? 'border-primary bg-primary-tint ring-2 ring-primary/30' : 'border-neutral-200 bg-white hover:border-primary/40 hover:shadow-soft'
+        }`}
+        aria-label={selected ? `Add another ${service.name} (${quantity} on the bill)` : `Add ${service.name}`}
+      >
+        <div className={selected ? 'pr-20' : ''}>
+          {showCategory && <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">{service.category}</p>}
+          <p className="mt-0.5 font-semibold leading-snug text-neutral-900">{service.name}</p>
+        </div>
+        <div className="mt-3 flex items-end justify-between gap-2">
+          <span className="flex items-center gap-1 text-xs text-neutral-500">
+            {service.duration_minutes ? (
+              <>
+                <Clock size={12} /> {service.duration_minutes} min
+              </>
+            ) : null}
+          </span>
+          <span className="text-right">
+            {discounted && <span className="block text-[11px] text-neutral-400 line-through">{formatMoney(service.price, currency)}</span>}
+            <span className="font-bold text-primary-text">{formatMoney(service.effective_price, currency)}</span>
+          </span>
+        </div>
+      </button>
       {selected && (
-        <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-white">
-          <Check size={15} strokeWidth={3} />
+        <span className="absolute right-2.5 top-2.5 flex items-center rounded-full bg-primary text-white shadow">
+          <button
+            type="button"
+            onClick={() => onRemoveOne(service)}
+            className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-primary-hover"
+            aria-label={quantity > 1 ? `One fewer ${service.name}` : `Take ${service.name} off the bill`}
+          >
+            <Minus size={14} strokeWidth={3} />
+          </button>
+          <span className="min-w-[1.75rem] pr-2 text-center text-sm font-bold tabular-nums" aria-live="polite">
+            ×{quantity}
+          </span>
         </span>
       )}
-      <div className="pr-7">
-        {showCategory && <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">{service.category}</p>}
-        <p className="mt-0.5 font-semibold leading-snug text-neutral-900">{service.name}</p>
-      </div>
-      <div className="mt-3 flex items-end justify-between gap-2">
-        <span className="flex items-center gap-1 text-xs text-neutral-500">
-          {service.duration_minutes ? (
-            <>
-              <Clock size={12} /> {service.duration_minutes} min
-            </>
-          ) : null}
-        </span>
-        <span className="text-right">
-          {discounted && <span className="block text-[11px] text-neutral-400 line-through">{formatMoney(service.price, currency)}</span>}
-          <span className="font-bold text-primary-text">{formatMoney(service.effective_price, currency)}</span>
-        </span>
-      </div>
-    </button>
+    </div>
   )
 }

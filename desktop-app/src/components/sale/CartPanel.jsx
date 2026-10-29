@@ -5,7 +5,7 @@ import { useCatalog } from '../../providers/CatalogContext'
 import { useSession } from '../../providers/SessionContext'
 import { useSync } from '../../providers/SyncContext'
 import { formatMoney } from '../../lib/format'
-import { checkoutSale, clampQuantity, isProductLine, lineAmount, priceProblem, stockProblem } from '../../lib/sale'
+import { checkoutSale, clampQuantity, isProductLine, lineAmount, lineQuantity, maxQuantityOf, priceProblem, stockProblem } from '../../lib/sale'
 import { Button } from '../ui/Button'
 import { SelectField } from '../ui/Field'
 import { BillTabs } from './BillTabs'
@@ -81,41 +81,7 @@ export function CartPanel({ payment, onPaymentChange, onCharge, isCharging, erro
             <div className="divide-y divide-neutral-100 rounded-xl border border-neutral-200">
               {cart.lines.map((line) => {
                 if (isProductLine(line)) return <ProductLine key={line.id} line={line} cart={cart} currency={currency} shortage={offline ? null : stockProblem(line, stockOf(line))} />
-                const lineError = line.priceEditable ? priceProblem(line.unitPrice) : null
-                return (
-                  <div key={line.id} className="flex items-center gap-2 px-3 py-2.5">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{line.label}</p>
-                      {line.priceEditable ? (
-                        lineError ? (
-                          <p className="text-[11px] text-error">{lineError}</p>
-                        ) : (
-                          Number(line.unitPrice) !== line.catalogPrice && <p className="text-[11px] text-warning">Priced at the till (menu {formatMoney(line.catalogPrice, currency)})</p>
-                        )
-                      ) : null}
-                    </div>
-                    {line.priceEditable ? (
-                      <input
-                        type="number"
-                        min="0.01"
-                        step="any"
-                        inputMode="decimal"
-                        value={line.unitPrice}
-                        onChange={(e) => cart.setLinePrice(line.id, e.target.value)}
-                        className={`h-9 w-24 rounded-lg border px-2 text-right text-sm focus:border-primary focus:outline-none ${lineError ? 'border-error' : 'border-neutral-200'}`}
-                        aria-label={`Price for ${line.label}`}
-                      />
-                    ) : (
-                      <span className="flex items-center gap-1 text-sm font-medium" title="Menu price — fixed">
-                        <Lock size={11} className="text-neutral-400" aria-hidden="true" />
-                        {formatMoney(line.unitPrice, currency)}
-                      </span>
-                    )}
-                    <button type="button" onClick={() => cart.removeLine(line.id)} className="rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-error" aria-label={`Remove ${line.label}`}>
-                      <X size={16} />
-                    </button>
-                  </div>
-                )
+                return <ServiceLine key={line.id} line={line} cart={cart} currency={currency} />
               })}
             </div>
           )}
@@ -208,8 +174,6 @@ export function CartPanel({ payment, onPaymentChange, onCharge, isCharging, erro
  * total, and — online — a warning when the shelf can't cover it.
  */
 function ProductLine({ line, cart, currency, shortage }) {
-  const quantity = clampQuantity(line.quantity)
-
   return (
     <div className="px-3 py-2.5">
       <div className="flex items-center gap-2">
@@ -217,41 +181,110 @@ function ProductLine({ line, cart, currency, shortage }) {
           <p className="truncate text-sm font-medium">{line.label}</p>
           <p className="text-[11px] text-neutral-500">{formatMoney(line.unitPrice, currency)} each</p>
         </div>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => (quantity <= 1 ? cart.removeLine(line.id) : cart.setLineQuantity(line.id, quantity - 1))}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 hover:border-primary hover:text-primary-text"
-            aria-label={`One fewer ${line.label}`}
-          >
-            <Minus size={14} />
-          </button>
-          <input
-            type="number"
-            min="1"
-            step="1"
-            inputMode="numeric"
-            value={line.quantity}
-            onChange={(e) => cart.setLineQuantity(line.id, e.target.value)}
-            onBlur={() => cart.setLineQuantity(line.id, clampQuantity(line.quantity))}
-            className="h-8 w-12 rounded-lg border border-neutral-200 text-center text-sm font-semibold tabular-nums focus:border-primary focus:outline-none"
-            aria-label={`Quantity of ${line.label}`}
-          />
-          <button
-            type="button"
-            onClick={() => cart.setLineQuantity(line.id, quantity + 1)}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 hover:border-primary hover:text-primary-text"
-            aria-label={`One more ${line.label}`}
-          >
-            <Plus size={14} />
-          </button>
-        </div>
+        <QuantityStepper line={line} cart={cart} />
         <span className="w-20 text-right text-sm font-medium tabular-nums">{formatMoney(lineAmount(line), currency)}</span>
         <button type="button" onClick={() => cart.removeLine(line.id)} className="rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-error" aria-label={`Remove ${line.label}`}>
           <X size={16} />
         </button>
       </div>
       {shortage && <p className="mt-1 text-[11px] text-error">{shortage}</p>}
+    </div>
+  )
+}
+
+/**
+ * − / typed / + for a line's quantity. Going below one takes the line off the
+ * bill; the typed number is kept as typed until the field is left, then
+ * brought inside what a line can carry.
+ */
+function QuantityStepper({ line, cart }) {
+  const quantity = lineQuantity(line)
+  const max = maxQuantityOf(line)
+
+  return (
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => (quantity <= 1 ? cart.removeLine(line.id) : cart.setLineQuantity(line.id, quantity - 1))}
+        className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 hover:border-primary hover:text-primary-text"
+        aria-label={`One fewer ${line.label}`}
+      >
+        <Minus size={14} />
+      </button>
+      <input
+        type="number"
+        min="1"
+        max={max}
+        step="1"
+        inputMode="numeric"
+        value={line.quantity ?? 1}
+        onChange={(e) => cart.setLineQuantity(line.id, e.target.value)}
+        onBlur={() => cart.setLineQuantity(line.id, clampQuantity(line.quantity, max))}
+        className="h-8 w-12 rounded-lg border border-neutral-200 text-center text-sm font-semibold tabular-nums focus:border-primary focus:outline-none"
+        aria-label={`Quantity of ${line.label}`}
+      />
+      <button
+        type="button"
+        onClick={() => cart.setLineQuantity(line.id, Math.min(max, quantity + 1))}
+        disabled={quantity >= max}
+        className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 hover:border-primary hover:text-primary-text disabled:cursor-not-allowed disabled:opacity-40"
+        aria-label={`One more ${line.label}`}
+      >
+        <Plus size={14} />
+      </button>
+    </div>
+  )
+}
+
+/**
+ * A service or deal on the bill: its price each, how many, the line total.
+ * An open-price item takes its price (each) on a row of its own.
+ */
+function ServiceLine({ line, cart, currency }) {
+  const lineError = line.priceEditable ? priceProblem(line.unitPrice) : null
+
+  return (
+    <div className="px-3 py-2.5">
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{line.label}</p>
+          {!line.priceEditable && (
+            <p className="flex items-center gap-1 text-[11px] text-neutral-500" title="Menu price — fixed">
+              <Lock size={10} className="text-neutral-400" aria-hidden="true" />
+              {formatMoney(line.unitPrice, currency)} each
+            </p>
+          )}
+        </div>
+        <QuantityStepper line={line} cart={cart} />
+        <span className="w-20 text-right text-sm font-medium tabular-nums">{formatMoney(lineAmount(line), currency)}</span>
+        <button type="button" onClick={() => cart.removeLine(line.id)} className="rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-error" aria-label={`Remove ${line.label}`}>
+          <X size={16} />
+        </button>
+      </div>
+      {line.priceEditable && (
+        <div className="mt-1.5 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            {lineError ? (
+              <p className="text-[11px] text-error">{lineError}</p>
+            ) : (
+              Number(line.unitPrice) !== line.catalogPrice && <p className="text-[11px] text-warning">Priced at the till (menu {formatMoney(line.catalogPrice, currency)})</p>
+            )}
+          </div>
+          <label className="flex items-center gap-2 text-[11px] text-neutral-500">
+            Price each
+            <input
+              type="number"
+              min="0.01"
+              step="any"
+              inputMode="decimal"
+              value={line.unitPrice}
+              onChange={(e) => cart.setLinePrice(line.id, e.target.value)}
+              className={`h-9 w-24 rounded-lg border px-2 text-right text-sm text-neutral-900 focus:border-primary focus:outline-none ${lineError ? 'border-error' : 'border-neutral-200'}`}
+              aria-label={`Price for ${line.label}`}
+            />
+          </label>
+        </div>
+      )}
     </div>
   )
 }

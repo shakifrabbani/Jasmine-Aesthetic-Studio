@@ -6,7 +6,7 @@ import { useCatalog } from '../providers/CatalogContext'
 import { useSession } from '../providers/SessionContext'
 import { useSync } from '../providers/SyncContext'
 import { useRegister } from '../providers/RegisterContext'
-import { clampQuantity, isProductLine, productLines, saleProblems } from '../lib/sale'
+import { clampQuantity, isProductLine, lineQuantity, productLines, saleProblems, serviceCounts } from '../lib/sale'
 import { KIND } from '../lib/outbox'
 import { provisionalInvoice } from '../lib/register'
 import { formatDateTime } from '../lib/format'
@@ -50,7 +50,8 @@ export function SaleScreen({ prefs, onSaleCompleted }) {
   // idempotency key covers a retry after a lost reply; this covers a double tap).
   const inFlight = useRef(false)
 
-  const selectedUuids = useMemo(() => new Set(cart.lines.filter((l) => l.serviceUuid).map((l) => l.serviceUuid)), [cart.lines])
+  // How many of each service are on the bill (the menu shows it on the tile).
+  const onBill = useMemo(() => serviceCounts(cart.lines), [cart.lines])
   // What is left of each counted product, from the till's current copy of the shelf.
   const stockOf = (line) => {
     const product = products.find((p) => p.uuid === line.productUuid)
@@ -101,7 +102,7 @@ export function SaleScreen({ prefs, onSaleCompleted }) {
           total: cart.total,
           cashAmount: payment.method === 'cash' ? cart.paidNow : 0,
           // Aligned with the bill's service_uuids (products carry their own price in the payload).
-          chargedPrices: cart.lines.filter((line) => !isProductLine(line)).map((line) => Number(line.unitPrice) || 0),
+          chargedPrices: cart.lines.filter((line) => !isProductLine(line)).flatMap((line) => Array.from({ length: lineQuantity(line) }, () => Number(line.unitPrice) || 0)),
           offlineEligible,
           staffName,
         },
@@ -173,7 +174,7 @@ export function SaleScreen({ prefs, onSaleCompleted }) {
               {menuTab === 'products' ? (
                 <ProductGrid />
               ) : (
-                <MenuGrid services={services} categories={categories} selectedUuids={selectedUuids} onToggle={cart.toggleService} currency={settings?.currency ?? 'PKR'} />
+                <MenuGrid services={services} categories={categories} onBill={onBill} onAdd={cart.addService} onRemoveOne={cart.removeOneService} currency={settings?.currency ?? 'PKR'} />
               )}
             </>
           )}

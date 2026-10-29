@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { billSubtotal, checkoutSale, clampQuantity, couponBillKey, isCurrentQuote, lineAmount, normalizePhone, phoneProblem, priceProblem, saleProblems, servicesSubtotal, stockProblem } from '../src/lib/sale.js'
+import { MAX_SERVICE_QUANTITY, billSubtotal, checkoutSale, clampQuantity, couponBillKey, isCurrentQuote, lineAmount, lineQuantity, normalizePhone, phoneProblem, priceProblem, saleProblems, serviceCounts, servicesSubtotal, stockProblem } from '../src/lib/sale.js'
 import { provisionalInvoice } from '../src/lib/register.js'
 
 const gel = { serviceUuid: 'gel', label: 'Gel Manicure', unitPrice: 3000, catalogPrice: 3000, priceEditable: false }
@@ -166,4 +166,68 @@ test('an offline receipt lists a product with its quantity and line total', () =
     ['Gel Manicure', 1, 3000, 3000],
     ['Nail Stone', 10, 50, 500],
   ])
+})
+
+// ── The same service more than once ──────────────────────────────────────────
+
+const twoGels = { ...gel, quantity: 2 }
+
+test('a service on the bill twice is its price twice, and counts in full towards a coupon', () => {
+  assert.equal(lineAmount(twoGels), 6000)
+  assert.equal(billSubtotal([twoGels, art]), 7500)
+  assert.equal(servicesSubtotal([twoGels, stone]), 6000)
+})
+
+test('a line saved before quantities existed is one of it', () => {
+  assert.equal(lineQuantity(gel), 1)
+  assert.equal(lineQuantity({ ...gel, quantity: undefined }), 1)
+  assert.equal(lineAmount(gel), 3000)
+  assert.deepEqual(saleProblems(complete), {})
+})
+
+test('the checkout sends a service once for every time it is on the bill, with its prices aligned', () => {
+  const sale = checkoutSale({ ...complete, lines: [{ ...gel, quantity: 3 }, { ...art, quantity: 2, unitPrice: '2750' }, stone] })
+
+  assert.deepEqual(sale.service_uuids, ['gel', 'gel', 'gel', 'art', 'art'])
+  assert.deepEqual(sale.service_prices, [null, null, null, 2750, 2750])
+  // A product keeps its own quantity and is not repeated.
+  assert.deepEqual(sale.products, [{ uuid: 'stone', quantity: 10, unit_price: 50 }])
+  assert.deepEqual(checkoutSale({ ...complete, lines: [twoGels] }).service_uuids, ['gel', 'gel'])
+  assert.equal(checkoutSale({ ...complete, lines: [twoGels] }).service_prices, undefined)
+})
+
+test('how many of each service are on the bill is counted across its lines', () => {
+  const counts = serviceCounts([{ ...gel, quantity: 2 }, art, { ...gel, id: 'legacy-duplicate' }, stone])
+
+  assert.equal(counts.get('gel'), 3, 'a bill saved with the old one-line-per-tap shape still adds up')
+  assert.equal(counts.get('art'), 1)
+  assert.equal(counts.has('stone'), false)
+})
+
+test('a service quantity is whole units from 1 to 20, and anything else cannot be charged', () => {
+  assert.equal(MAX_SERVICE_QUANTITY, 20)
+  assert.deepEqual(saleProblems({ ...complete, lines: [{ ...gel, quantity: 20 }] }), {})
+  for (const bad of [0, -1, 21, 2.5, '', 'abc']) {
+    assert.ok(saleProblems({ ...complete, lines: [{ ...gel, quantity: bad }] }).lines, String(bad))
+  }
+  assert.equal(lineQuantity({ ...gel, quantity: 500 }), 20, 'a bill line never goes past what a till should sell')
+  assert.equal(clampQuantity(500, 20), 20)
+})
+
+test('changing how many of a service are on the bill voids a coupon quote made for the old bill', () => {
+  const one = couponBillKey(checkoutSale({ ...complete, lines: [gel] }))
+  const two = couponBillKey(checkoutSale({ ...complete, lines: [twoGels] }))
+
+  assert.notEqual(one, two)
+  assert.ok(isCurrentQuote({ billKey: two }, two))
+  assert.equal(isCurrentQuote({ billKey: one }, two), false)
+})
+
+test('an offline receipt shows a repeated service with its quantity and line total', () => {
+  const invoice = provisionalInvoice({
+    lines: [twoGels], customer: { name: 'Ayesha', phone: '03001234567' }, staffName: 'Sana', discountAmount: 0, subtotal: 6000, total: 6000, paid: 6000,
+    recordedAt: '2026-10-22T10:00:00Z', reference: 'abcdef12-0000',
+  })
+
+  assert.deepEqual(invoice.items.map((i) => [i.description, i.quantity, i.unit_price, i.amount]), [['Gel Manicure', 2, 3000, 6000]])
 })

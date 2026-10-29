@@ -4,6 +4,7 @@ import { useCart } from '../providers/CartContext'
 import { useCatalog } from '../providers/CatalogContext'
 import { useSession } from '../providers/SessionContext'
 import { formatMoney } from '../lib/format'
+import { serviceCounts } from '../lib/sale'
 import { apiErrorMessage } from '../api/client'
 import { TopBar } from '../components/layout/TopBar'
 import { EmptyState, ErrorBanner, Spinner } from '../components/ui/Feedback'
@@ -19,11 +20,7 @@ export function DealsScreen({ onNavigate }) {
   const { addService, lines } = useCart()
   const { settings } = useSession()
   const currency = settings?.currency ?? 'PKR'
-  const onBill = useMemo(() => {
-    const counts = new Map()
-    for (const line of lines) if (line.serviceUuid) counts.set(line.serviceUuid, (counts.get(line.serviceUuid) ?? 0) + 1)
-    return counts
-  }, [lines])
+  const onBill = useMemo(() => serviceCounts(lines), [lines])
 
   const add = (deal) => {
     addService(deal)

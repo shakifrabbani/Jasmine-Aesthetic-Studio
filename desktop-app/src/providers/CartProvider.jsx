@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo } from 'react'
 import { CartContext } from './CartContext'
 import { useCatalog } from './CatalogContext'
 import { useTabs } from './TabsContext'
-import { billSubtotal, checkoutSale, clampQuantity, couponBillKey, isCurrentQuote, isProductLine, servicesSubtotal } from '../lib/sale'
+import { billSubtotal, checkoutSale, clampQuantity, couponBillKey, isCurrentQuote, isProductLine, lineQuantity, maxQuantityOf, servicesSubtotal } from '../lib/sale'
 import { emptyCart } from '../lib/tabs'
 
 let lineSeq = 0
 
-/** A bill line for a menu item, at its menu price. */
+/** A bill line for a menu item, at its menu price: one of it to start. */
 const lineFor = (service) => {
   const price = Number(service.effective_price ?? service.price ?? 0)
   return {
@@ -18,6 +18,7 @@ const lineFor = (service) => {
     unitPrice: price,
     catalogPrice: price,
     priceEditable: service.pos_price_editable === true,
+    quantity: 1,
   }
 }
 
@@ -39,9 +40,9 @@ const productLineFor = (product) => {
  * screen — the server recomputes every figure (it never trusts client
  * totals) and the printed receipt is rendered from the server's invoice.
  *
- * A bill holds menu items only: services and deals (one line each, at the
- * menu price) and products (one line each with a quantity, at the branch's
- * price). A line's price can be changed only when its item is in the
+ * A bill holds menu items only: services and deals and products — one line
+ * each, with a quantity (the same service twice is one line of two), at the
+ * menu price / the branch's price. A line's price can be changed only when its item is in the
  * open-price category (`pos_price_editable` from the menu); every other
  * price is the menu's. A coupon discounts the services, never the products. `coupon` is the server's quote for the
  * code applied ({ code, name, discount, discountType, discountValue }), or
@@ -65,14 +66,29 @@ export function CartProvider({ children }) {
   const setNotes = useCallback((value) => set({ notes: value }), [set])
   const setAmountPaid = useCallback((value) => set({ amountPaid: value }), [set])
 
-  const addService = useCallback((service) => set((c) => ({ lines: [...c.lines, lineFor(service)] })), [set])
-
-  /** Toggle semantics for the menu grid: tap once to add, again to remove. */
-  const toggleService = useCallback(
+  /**
+   * Tap a service or deal: it joins the bill, or — when it is already there —
+   * one more of it is added (a second manicure for the same client, or a
+   * second person's). Each tap is one more, like a product.
+   */
+  const addService = useCallback(
     (service) =>
       set((c) => {
         const existing = c.lines.find((line) => line.serviceUuid === service.uuid)
-        return { lines: existing ? c.lines.filter((line) => line.id !== existing.id) : [...c.lines, lineFor(service)] }
+        if (!existing) return { lines: [...c.lines, lineFor(service)] }
+        return { lines: c.lines.map((line) => (line.id === existing.id ? { ...line, quantity: clampQuantity(lineQuantity(line) + 1, maxQuantityOf(line)) } : line)) }
+      }),
+    [set],
+  )
+
+  /** One fewer of a service or deal; the last one takes the line off the bill. */
+  const removeOneService = useCallback(
+    (service) =>
+      set((c) => {
+        const existing = c.lines.find((line) => line.serviceUuid === service.uuid)
+        if (!existing) return {}
+        if (lineQuantity(existing) <= 1) return { lines: c.lines.filter((line) => line.id !== existing.id) }
+        return { lines: c.lines.map((line) => (line.id === existing.id ? { ...line, quantity: lineQuantity(line) - 1 } : line)) }
       }),
     [set],
   )
@@ -88,8 +104,8 @@ export function CartProvider({ children }) {
     [set],
   )
 
-  /** Set a product line's quantity (the raw text is kept while typing; whole units are enforced when charging). */
-  const setLineQuantity = useCallback((id, quantity) => set((c) => ({ lines: c.lines.map((line) => (line.id === id && isProductLine(line) ? { ...line, quantity } : line)) })), [set])
+  /** Set a line's quantity (the raw text is kept while typing; whole units are enforced when charging). */
+  const setLineQuantity = useCallback((id, quantity) => set((c) => ({ lines: c.lines.map((line) => (line.id === id ? { ...line, quantity } : line)) })), [set])
 
   const removeLine = useCallback((id) => set((c) => ({ lines: c.lines.filter((line) => line.id !== id) })), [set])
 
@@ -169,7 +185,7 @@ export function CartProvider({ children }) {
       addService,
       addProduct,
       setLineQuantity,
-      toggleService,
+      removeOneService,
       removeLine,
       setLinePrice,
       clear,
@@ -182,7 +198,7 @@ export function CartProvider({ children }) {
       total,
       toCheckoutPayload,
     }),
-    [tabId, lines, customer, setCustomer, staffUuid, setStaffUuid, coupon, setCoupon, billKey, couponPending, notes, setNotes, amountPaid, setAmountPaid, paidNow, addService, addProduct, setLineQuantity, toggleService, removeLine, setLinePrice, clear, finish, renewSaleKey, subtotal, serviceSubtotal, discountAmount, total, toCheckoutPayload],
+    [tabId, lines, customer, setCustomer, staffUuid, setStaffUuid, coupon, setCoupon, billKey, couponPending, notes, setNotes, amountPaid, setAmountPaid, paidNow, addService, addProduct, setLineQuantity, removeOneService, removeLine, setLinePrice, clear, finish, renewSaleKey, subtotal, serviceSubtotal, discountAmount, total, toCheckoutPayload],
   )
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

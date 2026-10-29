@@ -75,6 +75,53 @@ class PosTest extends TestCase
         $this->assertSame($this->defaultBranch->id, Payment::query()->firstOrFail()->branch_id);
     }
 
+    public function test_the_same_service_can_be_on_a_bill_several_times_each_time_its_own_appointment(): void
+    {
+        $this->actingAsBranchAdmin($this->defaultBranch);
+        $gel = Service::factory()->create(['name' => 'Gel Manicure', 'price' => 2000, 'discount_price' => null]);
+        $art = Service::factory()->create(['name' => 'Nail Art', 'price' => 500, 'discount_price' => null]);
+
+        // Three gel manicures (three people, or three sets) and one nail art.
+        $response = $this->postJson('/api/v1/pos/checkout', $this->posSale([
+            'service_uuids' => [$gel->uuid, $gel->uuid, $gel->uuid, $art->uuid],
+        ]))->assertStatus(201)
+            ->assertJsonPath('data.invoice.subtotal', 6500)
+            ->assertJsonPath('data.invoice.total', 6500)
+            ->assertJsonPath('data.invoice.payment_status', 'paid');
+
+        $this->assertCount(4, $response->json('data.invoice.items'));
+        $this->assertSame(3, Booking::query()->where('service_id', $gel->id)->where('status', 'completed')->count());
+        $this->assertSame(1, Booking::query()->where('service_id', $art->id)->where('status', 'completed')->count());
+        $this->assertSame(6500.0, (float) Booking::query()->sum('price'), 'each unit is its own booking, so revenue and staff reports count every one');
+    }
+
+    public function test_a_coupon_discounts_every_unit_of_a_repeated_service(): void
+    {
+        $this->actingAsBranchAdmin($this->defaultBranch);
+        $gel = Service::factory()->create(['price' => 2000, 'discount_price' => null]);
+        Coupon::factory()->create(['code' => 'HALF', 'discount_type' => 'percentage', 'discount_value' => 50, 'min_amount' => null, 'max_discount' => null]);
+
+        $this->postJson('/api/v1/pos/checkout', $this->posSale([
+            'service_uuids' => [$gel->uuid, $gel->uuid],
+            'coupon_code' => 'HALF',
+        ]))->assertStatus(201)
+            ->assertJsonPath('data.invoice.subtotal', 4000)
+            ->assertJsonPath('data.invoice.discount_amount', 2000)
+            ->assertJsonPath('data.invoice.total', 2000);
+
+        $this->assertSame([1000.0, 1000.0], Booking::query()->orderBy('id')->pluck('price')->map(fn ($p) => (float) $p)->all());
+    }
+
+    public function test_one_bill_cannot_carry_an_absurd_number_of_services(): void
+    {
+        $this->actingAsBranchAdmin($this->defaultBranch);
+        $gel = Service::factory()->create(['price' => 100, 'discount_price' => null]);
+
+        $this->postJson('/api/v1/pos/checkout', $this->posSale(['service_uuids' => array_fill(0, 101, $gel->uuid)]))
+            ->assertStatus(422)->assertJsonValidationErrors('service_uuids');
+        $this->assertSame(0, Invoice::query()->count());
+    }
+
     public function test_a_bill_discount_is_spread_across_the_service_bookings(): void
     {
         $this->actingAsBranchAdmin($this->defaultBranch);

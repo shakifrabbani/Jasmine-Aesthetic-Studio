@@ -1,5 +1,5 @@
 import { KIND } from './outbox.js'
-import { clampQuantity, isProductLine, lineAmount } from './sale.js'
+import { lineAmount, lineQuantity } from './sale.js'
 
 /**
  * Counter (cash register) arithmetic on the till. The server's figures are
@@ -110,7 +110,7 @@ export function provisionalInvoice({ lines, customer, staffName, discountAmount,
     created_at: recordedAt,
     customer: { name: customer.name, phone: customer.phone },
     served_by: staffName ? { name: staffName } : null,
-    items: lines.map((line) => ({ description: line.label, quantity: isProductLine(line) ? clampQuantity(line.quantity) : 1, unit_price: Number(line.unitPrice) || 0, amount: lineAmount(line) })),
+    items: lines.map((line) => ({ description: line.label, quantity: lineQuantity(line), unit_price: Number(line.unitPrice) || 0, amount: lineAmount(line) })),
     subtotal: round2(subtotal),
     discount_amount: round2(discountAmount),
     tax_amount: 0,
