@@ -12,7 +12,7 @@ export default function About() {
     <>
       <Seo
         title="About Us"
-        description="Trending Nail Bar by Layb's is a dedicated nail studio with multiple branches across Pakistan. Meet our nail artists and our story."
+        description="Jasmine Aesthetic Studio is a dedicated nail studio with multiple branches across Pakistan. Meet our nail artists and our story."
         path="/about"
       />
       <BreadcrumbJsonLd

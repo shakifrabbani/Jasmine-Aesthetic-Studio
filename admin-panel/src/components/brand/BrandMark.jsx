@@ -2,7 +2,7 @@ import logo from '@/assets/brand/logo.svg'
 import logoOnDark from '@/assets/brand/logo-on-dark.svg'
 import { cn } from '@/utils/cn'
 
-const BRAND = "Trending Nail Bar by Layb's"
+const BRAND = "Jasmine Aesthetic Studio"
 
 /**
  * The salon's logo — the client's artwork traced to SVG (same files as the
@@ -34,7 +34,7 @@ export function BrandWordmark({ surface = 'light', label = 'Admin Panel', classN
       <BrandLogo surface={surface} className="h-12 w-12" />
       <span className="min-w-0 leading-tight">
         <span className={cn('block truncate font-display text-base font-semibold', onDark ? 'text-white' : 'text-gray-900')}>{label}</span>
-        <span className={cn('block text-[10px] uppercase tracking-[0.22em]', onDark ? 'text-white/55' : 'text-gray-500')}>Trending Nail Bar</span>
+        <span className={cn('block text-[10px] uppercase tracking-[0.22em]', onDark ? 'text-white/55' : 'text-gray-500')}>Jasmine Aesthetic Studio</span>
       </span>
     </span>
   )

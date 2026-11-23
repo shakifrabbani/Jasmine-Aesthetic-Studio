@@ -14,7 +14,7 @@ export const ACADEMY_COURSES = [
   {
     id: 'professional-nail-technician',
     image: extensionsImg,
-    imageAlt: 'Nail extension training at the Trending Nail Bar Academy',
+    imageAlt: 'Nail extension training at the Jasmine Aesthetic Studio Academy',
     duration: '8 Weeks',
     level: 'Beginner → Advanced',
     title: 'Professional Nail Technician',
@@ -35,7 +35,7 @@ export const ACADEMY_COURSES = [
   {
     id: 'gel-and-nail-art',
     image: gelImg,
-    imageAlt: 'Gel polish and nail art practice at the Trending Nail Bar Academy',
+    imageAlt: 'Gel polish and nail art practice at the Jasmine Aesthetic Studio Academy',
     duration: '3 Weeks',
     level: 'Beginner',
     title: 'Gel & Nail Art Essentials',
@@ -56,7 +56,7 @@ export const ACADEMY_COURSES = [
 export const ACADEMY_INCLUDES = [
   {
     title: 'Academy Certificate',
-    description: 'A Trending Nail Bar Academy certificate on completing your course.',
+    description: 'A Jasmine Aesthetic Studio Academy certificate on completing your course.',
   },
   {
     title: 'Hands-On, Real Clients',
@@ -90,7 +90,7 @@ export const ACADEMY_FAQS = [
   {
     id: 'certificate',
     question: 'Will I get a certificate?',
-    answer: 'Yes — every graduate receives a Trending Nail Bar Academy certificate on completing their course.',
+    answer: 'Yes — every graduate receives a Jasmine Aesthetic Studio Academy certificate on completing their course.',
   },
   {
     id: 'duration',

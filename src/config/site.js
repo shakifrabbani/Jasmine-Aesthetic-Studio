@@ -11,11 +11,11 @@
  * that data loads — never invent a phone number or street address here.
  */
 export const SITE_CONFIG = {
-  name: 'Trending Nail Bar',
-  fullName: "Trending Nail Bar by Layb's",
+  name: 'Jasmine Aesthetic Studio',
+  fullName: "Jasmine Aesthetic Studio",
   tagline: 'Nails that start conversations.',
   description:
-    "Trending Nail Bar by Layb's — manicures, pedicures, gel, acrylic extensions and hand-painted nail art at our branches in Lahore. Book online in a minute.",
+    "Jasmine Aesthetic Studio — manicures, pedicures, gel, acrylic extensions and hand-painted nail art at our branches in Lahore. Book online in a minute.",
   url: import.meta.env.VITE_SITE_URL || 'https://trendingnailbarbylaybs.com',
   locale: 'en_PK',
   themeColor: '#e6007e',

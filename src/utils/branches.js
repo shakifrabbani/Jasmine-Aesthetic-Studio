@@ -2,7 +2,7 @@ import { SITE_CONFIG } from '@/config/site'
 
 /**
  * Where a branch is, as a maps search: its street address and city only.
- * Prefixing the salon's name ("Trending Nail Bar …") made Google match a
+ * Prefixing the salon's name ("Jasmine Aesthetic Studio …") made Google match a
  * different salon's listing, since this one isn't on Google Maps yet. A
  * branch with no address at all falls back to the salon's own address.
  */

@@ -26,7 +26,7 @@ const DEFAULT_ART = [1, 2, 3].map((n) => ({
 const FALLBACK_SLIDES = [
   {
     uuid: 'fallback',
-    badge_text: "Trending Nail Bar by Layb's",
+    badge_text: "Jasmine Aesthetic Studio",
     heading: 'Nails That Are Always',
     highlighted_heading: 'Trending',
     description:

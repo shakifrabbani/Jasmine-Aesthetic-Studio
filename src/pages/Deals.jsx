@@ -20,8 +20,8 @@ export default function Deals() {
         title="Deals & Packages"
         description={
           showPrices
-            ? "Mani-pedi combos, bridal nail packages and seasonal deals at Trending Nail Bar by Layb's — bundled services at one flat price."
-            : "Mani-pedi combos, bridal nail packages and seasonal deals at Trending Nail Bar by Layb's — bundled services, quoted at your appointment."
+            ? "Mani-pedi combos, bridal nail packages and seasonal deals at Jasmine Aesthetic Studio — bundled services at one flat price."
+            : "Mani-pedi combos, bridal nail packages and seasonal deals at Jasmine Aesthetic Studio — bundled services, quoted at your appointment."
         }
         path="/deals"
       />
@@ -30,7 +30,7 @@ export default function Deals() {
         title="Deals & Packages"
         description="Mani-pedi combos, bridal packages and seasonal deals at every branch. Book directly online — subject to availability."
         image={heroImg}
-        imageAlt="A featured nail deal at Trending Nail Bar"
+        imageAlt="A featured nail deal at Jasmine Aesthetic Studio"
       />
 
       <section className="bg-white py-24">

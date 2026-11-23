@@ -13,7 +13,7 @@ export default function Education() {
     <>
       <Seo
         title="Academy"
-        description="Hands-on nail technician courses at the Trending Nail Bar Academy — manicure, gel, extensions and nail art, with a certificate on completion."
+        description="Hands-on nail technician courses at the Jasmine Aesthetic Studio Academy — manicure, gel, extensions and nail art, with a certificate on completion."
         path="/education"
       />
       <BreadcrumbJsonLd
@@ -27,7 +27,7 @@ export default function Education() {
         title="Learn The Craft"
         description="Hands-on nail courses taught by our own nail artists — with a certificate on completion."
         image={heroImg}
-        imageAlt="Nail art practice at the Trending Nail Bar Academy"
+        imageAlt="Nail art practice at the Jasmine Aesthetic Studio Academy"
       />
       <AcademyCourses />
       <AcademyIncludes />

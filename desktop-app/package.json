@@ -1,5 +1,5 @@
 {
-  "name": "trending-nail-bar-pos",
+  "name": "jasmine-aesthetic-studio-pos",
   "private": true,
   "version": "1.6.1",
   "type": "module",
@@ -31,8 +31,8 @@
     "wait-on": "^8.0.1"
   },
   "build": {
-    "appId": "com.trendingnailbar.pos",
-    "productName": "Trending Nail Bar POS",
+    "appId": "com.jasmineaestheticstudio.pos",
+    "productName": "Jasmine Aesthetic Studio POS",
     "compression": "store",
     "icon": "build/icon.ico",
     "directories": {
@@ -47,15 +47,15 @@
     "win": {
       "target": "nsis",
       "icon": "build/icon.ico",
-      "artifactName": "Trending-Nail-Bar-POS-Setup-${version}.${ext}"
+      "artifactName": "Jasmine-Aesthetic-Studio-POS-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Trending Nail Bar POS"
+      "shortcutName": "Jasmine Aesthetic Studio POS"
     }
   },
-  "description": "Trending Nail Bar by Layb's — branch POS (desktop)",
-  "author": "Trending Nail Bar by Layb's"
+  "description": "Jasmine Aesthetic Studio — branch POS (desktop)",
+  "author": "Jasmine Aesthetic Studio"
 }

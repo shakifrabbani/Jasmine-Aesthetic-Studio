@@ -1,7 +1,7 @@
 import logo from '../../assets/brand/logo.svg'
 import logoOnDark from '../../assets/brand/logo-on-dark.svg'
 
-const BRAND = "Trending Nail Bar by Layb's"
+const BRAND = "Jasmine Aesthetic Studio"
 
 /**
  * The salon's logo — the client's artwork traced to SVG (same files as the

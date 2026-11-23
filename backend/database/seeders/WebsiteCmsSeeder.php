@@ -51,7 +51,7 @@ class WebsiteCmsSeeder extends Seeder
                 'display_order' => 0,
             ],
             [
-                'badge_text' => 'Trending Nail Bar',
+                'badge_text' => 'Jasmine Aesthetic Studio',
                 'heading' => 'Nails That Are Always',
                 'highlighted_heading' => 'Trending',
                 'description' => 'Gel, acrylic, polygel and hand-painted nail art by certified nail artists — at every branch.',
@@ -80,9 +80,9 @@ class WebsiteCmsSeeder extends Seeder
         )->create(['group' => FeatureGroup::About->value]);
 
         AboutContent::create([
-            'title' => "About Trending Nail Bar by Layb's",
+            'title' => "About Jasmine Aesthetic Studio",
             'subtitle' => 'One Year of Beautiful Nails',
-            'description' => "Trending Nail Bar by Layb's is a dedicated nail studio for manicures, pedicures, gel, extensions and custom nail art. We started with one simple idea — salon-perfect nails in a clean, friendly space — and in our first year we've grown into multiple branches and thousands of happy clients.",
+            'description' => "Jasmine Aesthetic Studio is a dedicated nail studio for manicures, pedicures, gel, extensions and custom nail art. We started with one simple idea — salon-perfect nails in a clean, friendly space — and in our first year we've grown into multiple branches and thousands of happy clients.",
             'images' => [],
             'years_experience' => 1,
             'happy_clients' => 3000,
@@ -114,7 +114,7 @@ class WebsiteCmsSeeder extends Seeder
         )->create(['group' => FooterLinkGroup::ServicesLinks->value]);
 
         WebsiteSetting::create([
-            'salon_name' => "Trending Nail Bar by Layb's",
+            'salon_name' => "Jasmine Aesthetic Studio",
             'currency' => 'PKR',
             'timezone' => 'Asia/Karachi',
             'language' => 'en',
@@ -151,8 +151,8 @@ class WebsiteCmsSeeder extends Seeder
         ]);
 
         SeoSetting::create([
-            'site_title' => "Trending Nail Bar by Layb's — Manicures, Pedicures, Gel & Nail Art",
-            'meta_description' => "Trending Nail Bar by Layb's: manicures, pedicures, gel polish, acrylic & polygel extensions and custom nail art. Book online at your nearest branch.",
+            'site_title' => "Jasmine Aesthetic Studio — Manicures, Pedicures, Gel & Nail Art",
+            'meta_description' => "Jasmine Aesthetic Studio: manicures, pedicures, gel polish, acrylic & polygel extensions and custom nail art. Book online at your nearest branch.",
             'keywords' => 'nail bar, nail salon, manicure, pedicure, gel nails, acrylic nails, polygel, nail art, nail extensions, Pakistan',
             'robots_txt' => "User-agent: *\nAllow: /",
         ]);
@@ -160,7 +160,7 @@ class WebsiteCmsSeeder extends Seeder
         foreach (['home', 'about', 'services', 'gallery', 'pricing', 'contact', 'book'] as $page) {
             PageSeo::create([
                 'page_key' => $page,
-                'title' => "Trending Nail Bar by Layb's — ".ucfirst($page),
+                'title' => "Jasmine Aesthetic Studio — ".ucfirst($page),
             ]);
         }
 
@@ -202,7 +202,7 @@ class WebsiteCmsSeeder extends Seeder
 
             Gallery::create([
                 'title' => $title,
-                'alt_text' => "{$title} at Trending Nail Bar by Layb's",
+                'alt_text' => "{$title} at Jasmine Aesthetic Studio",
                 'image_path' => $path,
                 'category' => $category,
                 'is_featured' => $number % 2 === 0,

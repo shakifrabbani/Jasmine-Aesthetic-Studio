@@ -1,6 +1,6 @@
-# Trending Nail Bar by Layb's — Backend API
+# Jasmine Aesthetic Studio — Backend API
 
-Laravel 12 / PHP 8.3 REST API behind the Trending Nail Bar website, the
+Laravel 12 / PHP 8.3 REST API behind the Jasmine Aesthetic Studio website, the
 Super Admin panel, and the per-branch POS desktop app. The multi-branch
 model and roles come first below. The module-by-module reference that
 follows is the original build log and still applies.

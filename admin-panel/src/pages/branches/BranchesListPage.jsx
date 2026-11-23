@@ -88,7 +88,7 @@ export function BranchesListPage() {
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Branches</h1>
           <p className="mt-1 text-sm text-gray-500">
-            Every location of Trending Nail Bar. Each branch has its own staff, appointments, POS sales and expenses.
+            Every location of Jasmine Aesthetic Studio. Each branch has its own staff, appointments, POS sales and expenses.
           </p>
         </div>
         <Button leadingIcon={Plus} onClick={() => setFormTarget({ branch: null })}>New Branch</Button>

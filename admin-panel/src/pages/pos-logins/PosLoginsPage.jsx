@@ -31,7 +31,7 @@ function PosAppCard({ isSuperAdmin }) {
             <BrandLogo className="h-12 w-12" />
           </span>
           <div className="min-w-0">
-            <p className="text-base font-semibold text-gray-900">Trending Nail Bar POS — desktop app</p>
+            <p className="text-base font-semibold text-gray-900">Jasmine Aesthetic Studio POS — desktop app</p>
             <p className="mt-0.5 text-sm text-gray-500">
               {app?.version ? `Version ${app.version} · ` : ''}
               {app?.platform ?? 'Windows'}

@@ -36,7 +36,7 @@ final class Brand
         return is_file($path) ? 'data:image/jpeg;base64,'.base64_encode((string) file_get_contents($path)) : null;
     }
 
-    /** "Trending Nail Bar by Layb's — Gulberg Branch", or just the salon name. */
+    /** "Jasmine Aesthetic Studio — Gulberg Branch", or just the salon name. */
     public static function withBranch(?Branch $branch): string
     {
         return $branch ? self::name().' — '.$branch->name : self::name();

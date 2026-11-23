@@ -1,4 +1,4 @@
-# Deploying Trending Nail Bar to Hostinger (shared hosting)
+# Deploying Jasmine Aesthetic Studio to Hostinger (shared hosting)
 
 Guide for taking the site live on Hostinger's shared hosting ("Unlimited" plan, hPanel), using Hostinger's free temporary domain. Covers all three apps — public site, admin panel, backend API — on one domain, three subpaths:
 
@@ -160,14 +160,14 @@ The POS is a Windows desktop app (`desktop-app/`). It is **one installer for all
 cd desktop-app
 echo VITE_API_URL=https://<your-domain>/backend/api/v1 > .env.production
 npm install
-npm run dist     # → release/Trending-Nail-Bar-POS-Setup-<version>.exe
+npm run dist     # → release/Jasmine-Aesthetic-Studio-POS-Setup-<version>.exe
 ```
 
 Publish it for download from the admin panel: upload the `.exe` to `public_html/downloads/`, and set in the backend `.env`:
 
 ```
 POS_APP_VERSION=1.2.0
-POS_APP_DOWNLOAD_URL=https://<your-domain>/downloads/Trending-Nail-Bar-POS-Setup-1.2.0.exe
+POS_APP_DOWNLOAD_URL=https://<your-domain>/downloads/Jasmine-Aesthetic-Studio-POS-Setup-1.2.0.exe
 ```
 
 then run `php artisan config:cache`. Branch Admins now see a **Download POS app** button under *POS Logins & App*.

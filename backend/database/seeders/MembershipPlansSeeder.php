@@ -70,7 +70,7 @@ class MembershipPlansSeeder extends Seeder
     ];
 
     private const string TERMS = 'Billed monthly from the day you join. Monthly services are for the member '
-        .'only and don\'t roll over to the next month. Valid at every Trending Nail Bar branch. Ask at the '
+        .'only and don\'t roll over to the next month. Valid at every Jasmine Aesthetic Studio branch. Ask at the '
         .'counter or message us to join.';
 
     public function run(): void

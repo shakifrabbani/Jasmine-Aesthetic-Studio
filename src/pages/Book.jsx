@@ -8,7 +8,7 @@ export default function Book() {
     <>
       <Seo
         title="Book an Appointment"
-        description="Book at Trending Nail Bar by Layb's — pick your branch, services, nail artist and a time, and we'll confirm shortly."
+        description="Book at Jasmine Aesthetic Studio — pick your branch, services, nail artist and a time, and we'll confirm shortly."
         path="/book"
       />
       <BreadcrumbJsonLd
@@ -26,7 +26,7 @@ export default function Book() {
         }
         description="Choose your branch and your set — we'll review your request and confirm your booking shortly."
         image={heroImg}
-        imageAlt="A fresh manicure at Trending Nail Bar"
+        imageAlt="A fresh manicure at Jasmine Aesthetic Studio"
       />
 
       <section className="bg-white py-24">

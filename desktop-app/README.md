@@ -1,4 +1,4 @@
-# Trending Nail Bar — Branch POS (desktop app)
+# Jasmine Aesthetic Studio — Branch POS (desktop app)
 
 Electron + React point-of-sale for each branch's counter. **One installer for every branch** — which branch a till belongs to is decided by its **POS login**:
 
@@ -41,7 +41,7 @@ Seeded POS logins (local dev): `main.pos@trendingnailbar.com` / `PosPass123` (Ma
 
 ```bash
 # .env.production → VITE_API_URL=https://<your-domain>/api/v1
-npm run dist           # → release/Trending-Nail-Bar-POS-Setup-<version>.exe
+npm run dist           # → release/Jasmine-Aesthetic-Studio-POS-Setup-<version>.exe
 ```
 
 Install the same `.exe` at every branch, then sign in once with a POS login of that branch.

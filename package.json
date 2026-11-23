@@ -1,5 +1,6 @@
 {
-  "name": "saloon",
+  "name": "jasmine-aesthetic-studio",
+  "description": "Jasmine Aesthetic Studio — public website, admin panel, branch POS and API",
   "private": true,
   "version": "0.0.0",
   "type": "module",

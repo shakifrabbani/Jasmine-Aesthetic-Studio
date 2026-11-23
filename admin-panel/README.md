@@ -1,4 +1,4 @@
-# Trending Nail Bar — Admin Panel
+# Jasmine Aesthetic Studio — Admin Panel
 
 React + Vite web admin panel for two kinds of account:
 

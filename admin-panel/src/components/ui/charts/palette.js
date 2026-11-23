@@ -5,7 +5,7 @@
  * attributes), so these can't be Tailwind classes — but they must still track
  * the brand tokens in src/styles/globals.css (--color-primary etc.).
  *
- * The leading four are Trending Nail Bar's pink family so the common 1-3
+ * The leading four are Jasmine Aesthetic Studio's pink family so the common 1-3
  * series charts read as on-brand; each is distinct enough in lightness to tell
  * apart. The trailing three are deliberately non-brand hues for charts with
  * more categories than the pink family can distinguish.

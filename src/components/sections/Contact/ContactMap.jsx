@@ -2,7 +2,7 @@
  * Google Maps embed via the key-less `output=embed` query form — no API
  * key required, works in a plain iframe. Centers on `address` directly.
  */
-export function ContactMap({ address, title = "Trending Nail Bar by Layb's location" }) {
+export function ContactMap({ address, title = "Jasmine Aesthetic Studio location" }) {
   const src = `https://maps.google.com/maps?q=${encodeURIComponent(address)}&z=15&output=embed`
 
   return (

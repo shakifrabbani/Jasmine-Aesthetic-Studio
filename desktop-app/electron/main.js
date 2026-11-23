@@ -176,7 +176,7 @@ function createWindow() {
     minHeight: 720,
     show: false,
     autoHideMenuBar: true,
-    title: "Trending Nail Bar — Branch POS",
+    title: "Jasmine Aesthetic Studio — Branch POS",
     backgroundColor: '#fff7fb',
     icon: path.join(__dirname, '../build/icon.png'),
     webPreferences: {

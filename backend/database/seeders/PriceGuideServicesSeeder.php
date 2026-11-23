@@ -13,7 +13,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
 /**
- * Imports Trending Nail Bar's service menu (manicures, pedicures, gel,
+ * Imports Jasmine Aesthetic Studio's service menu (manicures, pedicures, gel,
  * extensions, nail art, add-ons) from database/seeders/data/price_guide_services.json
  * — one shared catalogue for every branch, managed afterwards from the admin
  * panel's Services page. Prices are in PKR.

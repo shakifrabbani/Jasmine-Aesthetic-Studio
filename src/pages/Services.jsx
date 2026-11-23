@@ -47,8 +47,8 @@ export default function Services() {
         title={showPrices ? 'Services & Price Guide' : 'Our Services'}
         description={
           showPrices
-            ? 'The full Trending Nail Bar menu — manicures, pedicures, gel, extensions, nail art and add-ons, each with its price in PKR.'
-            : 'The full Trending Nail Bar menu — manicures, pedicures, gel, extensions, nail art and add-ons. Book online and we quote at your appointment.'
+            ? 'The full Jasmine Aesthetic Studio menu — manicures, pedicures, gel, extensions, nail art and add-ons, each with its price in PKR.'
+            : 'The full Jasmine Aesthetic Studio menu — manicures, pedicures, gel, extensions, nail art and add-ons. Book online and we quote at your appointment.'
         }
         path="/services"
       />
@@ -60,7 +60,7 @@ export default function Services() {
             : 'Manicures, pedicures, gel, extensions and nail art — everything we offer. Prices are quoted at your appointment.'
         }
         image={heroImg}
-        imageAlt="Gel nails at Trending Nail Bar"
+        imageAlt="Gel nails at Jasmine Aesthetic Studio"
       />
 
       <div className="bg-white pt-16">

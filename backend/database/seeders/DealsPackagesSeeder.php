@@ -10,7 +10,7 @@ use App\Services\Interfaces\ServiceCatalogServiceInterface;
 use Illuminate\Database\Seeder;
 
 /**
- * Trending Nail Bar's "Deals & Packages" — bundled visits stored as real
+ * Jasmine Aesthetic Studio's "Deals & Packages" — bundled visits stored as real
  * Service rows (category "Deals & Packages", gender null) so a deal is a
  * first-class bookable/sellable item: it goes through the same ?service=<uuid>
  * pre-select on the website and the same checkout on every branch's POS as

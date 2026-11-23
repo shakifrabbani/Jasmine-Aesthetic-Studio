@@ -25,7 +25,7 @@ class AdminUserSeeder extends Seeder
         User::updateOrCreate(
             ['email' => env('SEED_ADMIN_EMAIL') ?: 'admin@trendingnailbar.com'],
             [
-                'name' => env('SEED_ADMIN_NAME') ?: "Layb's (Super Admin)",
+                'name' => env('SEED_ADMIN_NAME') ?: 'Owner (Super Admin)',
                 'password' => env('SEED_ADMIN_PASSWORD') ?: 'TestPass123',
                 'role' => UserRole::SuperAdmin->value,
                 'branch_id' => null,

@@ -123,7 +123,7 @@ export function Contact() {
                   ? branchMapQuery(active, settings?.address || SITE_CONFIG.contact.address)
                   : settings?.address || SITE_CONFIG.contact.address
               }
-              title={active ? `Trending Nail Bar — ${active.name}` : undefined}
+              title={active ? `Jasmine Aesthetic Studio — ${active.name}` : undefined}
             />
           </motion.div>
         </motion.div>

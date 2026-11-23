@@ -5,7 +5,7 @@ import { useAuth, useLogout } from '@/hooks/useAuth'
 import { ROUTES } from '@/constants/routes'
 
 function initialsOf(name) {
-  // Letters only — "Layb's (Super Admin)" → "LS", not "L(".
+  // Letters only — "Owner (Super Admin)" → "OS", not "O(".
   return name
     .split(' ')
     .map((part) => part.replace(/[^\p{L}]/gu, ''))

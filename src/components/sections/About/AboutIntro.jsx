@@ -6,10 +6,10 @@ import studioImg from '@/assets/images/nails/studio.webp'
 import artImg from '@/assets/images/nails/art.webp'
 
 const FALLBACK = {
-  title: "About Trending Nail Bar by Layb's",
+  title: "About Jasmine Aesthetic Studio",
   subtitle: 'One Year of Beautiful Nails',
   description:
-    "Trending Nail Bar by Layb's is a dedicated nail studio for manicures, pedicures, gel, extensions and custom nail art. We started with one simple idea — salon-perfect nails in a clean, friendly space — and in our first year we've grown into multiple branches and thousands of happy clients.",
+    "Jasmine Aesthetic Studio is a dedicated nail studio for manicures, pedicures, gel, extensions and custom nail art. We started with one simple idea — salon-perfect nails in a clean, friendly space — and in our first year we've grown into multiple branches and thousands of happy clients.",
   years_experience: 1,
   happy_clients: 3000,
   expert_staff: 12,
@@ -68,7 +68,7 @@ export function AboutIntro() {
             <div className="shadow-soft-lg aspect-4/5 w-full overflow-hidden rounded-lg">
               <img
                 src={images[0]?.url ?? studioImg}
-                alt="A fresh set of nails at Trending Nail Bar"
+                alt="A fresh set of nails at Jasmine Aesthetic Studio"
                 loading="eager"
                 fetchPriority="high"
                 className="h-full w-full object-cover"
@@ -78,7 +78,7 @@ export function AboutIntro() {
             <div className="shadow-soft-lg absolute -right-6 -bottom-8 aspect-square w-32 overflow-hidden rounded-lg border-4 border-white sm:w-40">
               <img
                 src={images[1]?.url ?? artImg}
-                alt="Hand-painted nail art at Trending Nail Bar"
+                alt="Hand-painted nail art at Jasmine Aesthetic Studio"
                 className="h-full w-full object-cover"
               />
             </div>

@@ -60,7 +60,7 @@ export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScr
           </button>
           <div className="min-w-0 leading-tight">
             <p className="truncate font-display text-lg font-semibold">Branch POS</p>
-            <p className="text-[10px] uppercase tracking-[0.24em] text-white/50">Trending Nail Bar</p>
+            <p className="text-[10px] uppercase tracking-[0.24em] text-white/50">Jasmine Aesthetic Studio</p>
           </div>
         </div>
 

@@ -1,6 +1,10 @@
-# Trending Nail Bar by Layb's
+# Jasmine Aesthetic Studio
 
-Multi-branch nail-salon platform: one public website, one web admin panel (the owner and each branch's admin), one shared API, and a desktop POS app at each branch's counter.
+Multi-branch salon platform: one public website, one web admin panel (the owner and each branch's admin), one shared API, and a desktop POS app at each branch's counter.
+
+Repository: <https://github.com/shakifrabbani/Jasmine-Aesthetic-Studio>
+
+> This project started from an existing nail-salon codebase. The website copy, service menu, seed data, logos, domain and contact details still describe that salon and are being replaced with Jasmine Aesthetic Studio's own. See [Rebranding checklist](#rebranding-checklist) below.
 
 | App | Path | Stack | Who uses it |
 |---|---|---|---|
@@ -88,3 +92,14 @@ DB_CONNECTION=sqlite DB_DATABASE=":memory:" php artisan test
 ├── desktop-app/    # Branch POS (Electron)
 └── backend/        # Laravel API
 ```
+
+## Rebranding checklist
+
+The project name is updated everywhere. These still belong to the previous salon and need Jasmine Aesthetic Studio's real details:
+
+- **Domain**: `trendingnailbarbylaybs.com` in `src/config/site.js`, `index.html`, `public/sitemap.xml`, `public/robots.txt`, `.env.example` and `DEPLOYMENT.md`. Set `VITE_SITE_URL` and change all of them together.
+- **Contact and social**: email, Mall One (Lahore) address, Instagram/Facebook/TikTok links in `src/config/site.js`, `index.html` (structured data) and `backend/database/seeders/WebsiteCmsSeeder.php`; `MAIL_FROM_ADDRESS` in `backend/.env*.example`.
+- **Logos and icons**: `src/assets/brand/`, `admin-panel/src/assets/brand/`, `desktop-app/src/assets/brand/`, `public/` and `admin-panel/public/` favicons (`favicon-tnb-v2.svg`), `public/og-image.jpg`, `desktop-app/build/icon.*`, `backend/resources/brand/logo*.jpg`.
+- **Website copy and menu**: nail-salon wording (hero, about, timeline, academy, services, deals, SEO descriptions) in `src/` and `index.html`, and the seeded service menu/CMS content in `backend/database/seeders/`.
+- **Dev seed logins**: default `@trendingnailbar.com` addresses (`AdminUserSeeder`, `BranchSeeder`, `DemoDataSeeder`, `SEED_BRANCH_ADMIN_DOMAIN`).
+- **Old deploy bundles**: `deploy-ready/` holds the previous salon's release bundles and server paths; keep them for reference or remove them.

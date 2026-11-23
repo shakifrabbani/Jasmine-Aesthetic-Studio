@@ -40,7 +40,7 @@ export function Receipt({ invoice, branch, salonName, currency, tendered }) {
       <div className="text-center">
         {/* All-black logo: thermal paper has no pink, and dithered pink prints as a grey smudge. */}
         <img src={logoMono} alt="" className="mx-auto mb-2 h-24 w-24" />
-        <p className="font-sans text-lg font-bold tracking-tight">{salonName || "Trending Nail Bar by Layb's"}</p>
+        <p className="font-sans text-lg font-bold tracking-tight">{salonName || "Jasmine Aesthetic Studio"}</p>
         {branch?.name && <p className="font-sans text-sm font-semibold">{branch.name}</p>}
         {branch?.address && <p className="text-[11px]">{[branch.address, branch.city].filter(Boolean).join(', ')}</p>}
         {branch?.phone && <p className="text-[11px]">Tel: {formatPhone(branch.phone)}</p>}

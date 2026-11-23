@@ -74,7 +74,7 @@ export function LoginScreen() {
           </p>
         </div>
 
-        <p className="relative text-xs text-white/60">© {new Date().getFullYear()} Trending Nail Bar by Layb&apos;s</p>
+        <p className="relative text-xs text-white/60">© {new Date().getFullYear()} Jasmine Aesthetic Studio</p>
       </div>
 
       {/* Form */}

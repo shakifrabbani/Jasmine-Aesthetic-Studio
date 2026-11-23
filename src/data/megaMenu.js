@@ -12,17 +12,17 @@ export const SERVICES_MEGA_MENU = {
     {
       label: 'Services',
       to: ROUTES.SERVICES,
-      image: { src: manicureImg, alt: 'Nail services at Trending Nail Bar' },
+      image: { src: manicureImg, alt: 'Nail services at Jasmine Aesthetic Studio' },
     },
     {
       label: 'Deals & Packages',
       to: ROUTES.DEALS,
-      image: { src: promoImg, alt: 'Nail deals and packages at Trending Nail Bar' },
+      image: { src: promoImg, alt: 'Nail deals and packages at Jasmine Aesthetic Studio' },
     },
     {
       label: 'Academy',
       to: ROUTES.EDUCATION,
-      image: { src: artImg, alt: 'The Trending Nail Bar Academy' },
+      image: { src: artImg, alt: 'The Jasmine Aesthetic Studio Academy' },
     },
   ],
 }

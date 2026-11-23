@@ -7,7 +7,7 @@ import { cn } from '@/utils/cn'
 const MILESTONES = [
   {
     year: 'Day 1',
-    title: 'Trending Nail Bar Opens',
+    title: 'Jasmine Aesthetic Studio Opens',
     description: "Layb's opens a dedicated nail studio — manicures, pedicures, gel and nail art done properly, in a clean, friendly space.",
   },
   {
