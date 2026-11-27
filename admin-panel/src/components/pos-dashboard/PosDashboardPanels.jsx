@@ -65,8 +65,8 @@ export function SalesTrendCard({ daily, isLoading }) {
             <AreaChart data={data} margin={{ top: 4, right: 8, left: -8, bottom: 0 }}>
               <defs>
                 <linearGradient id="posSalesFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#e6007e" stopOpacity={0.35} />
-                  <stop offset="100%" stopColor="#e6007e" stopOpacity={0} />
+                  <stop offset="0%" stopColor="#7e0f1b" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="#7e0f1b" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID} vertical={false} />
@@ -97,7 +97,7 @@ export function SalesTrendCard({ daily, isLoading }) {
               <Area
                 type="monotone"
                 dataKey="sales"
-                stroke="#e6007e"
+                stroke="#7e0f1b"
                 strokeWidth={2}
                 fill="url(#posSalesFill)"
               />
@@ -110,9 +110,9 @@ export function SalesTrendCard({ daily, isLoading }) {
 }
 
 const METHOD_COLORS = {
-  cash: 'bg-emerald-500',
-  card: 'bg-blue-500',
-  bank_transfer: 'bg-violet-500',
+  cash: 'bg-[#6b8f71]',
+  card: 'bg-primary',
+  bank_transfer: 'bg-[#5b6b7a]',
   online: 'bg-amber-500',
 }
 

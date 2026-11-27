@@ -26,7 +26,8 @@ class UserRepository extends BaseRepository implements UserRepositoryInterface
 
     public function paginate(int $perPage = 15, array $columns = ['*']): LengthAwarePaginator
     {
-        return $this->applyQuery($this->model->newQuery()->with('branch'))
+        // Clinic accounts are listed and managed in the skin clinic.
+        return $this->applyQuery($this->model->newQuery()->with('branch')->whereIn('role', UserRole::values()))
             ->paginate($perPage, $columns)
             ->withQueryString();
     }

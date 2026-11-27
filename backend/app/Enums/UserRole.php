@@ -17,6 +17,10 @@ namespace App\Enums;
  *   desktop till in once; it stays signed in until the login is changed or
  *   switched off. It can't open the web admin panel.
  *
+ * - ClinicStaff: someone at the skin clinic (doctor, receptionist…). Web admin
+ *   panel, skin clinic tab only — see ClinicAccess. Has no branch and is kept
+ *   out of every studio endpoint by ResolveBranchContext.
+ *
  * Branch Admins and POS logins are pinned to their own branch server-side
  * (see BranchContext / ResolveBranchContext) — they can never read or write
  * another branch's staff, appointments, sales or expenses.
@@ -26,6 +30,7 @@ enum UserRole: string
     case SuperAdmin = 'super_admin';
     case BranchAdmin = 'branch_admin';
     case PosUser = 'pos_user';
+    case ClinicStaff = 'clinic_staff';
 
     public function label(): string
     {
@@ -33,18 +38,24 @@ enum UserRole: string
             self::SuperAdmin => 'Super Admin',
             self::BranchAdmin => 'Branch Admin',
             self::PosUser => 'POS Login',
+            self::ClinicStaff => 'Clinic Staff',
         };
     }
 
-    /** Every role but the owner belongs to exactly one branch. */
+    /** Branch Admins and POS logins belong to exactly one branch. */
     public function isBranchBound(): bool
     {
-        return $this !== self::SuperAdmin;
+        return $this === self::BranchAdmin || $this === self::PosUser;
     }
 
-    /** @return string[] */
+    /**
+     * The studio's own roles: what its user management may hand out. Clinic
+     * accounts are managed from the skin clinic.
+     *
+     * @return string[]
+     */
     public static function values(): array
     {
-        return array_column(self::cases(), 'value');
+        return [self::SuperAdmin->value, self::BranchAdmin->value, self::PosUser->value];
     }
 }

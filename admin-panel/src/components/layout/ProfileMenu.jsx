@@ -3,6 +3,7 @@ import { User, KeyRound, LogOut, ChevronDown } from 'lucide-react'
 import { Dropdown } from '@/components/ui/Dropdown'
 import { useAuth, useLogout } from '@/hooks/useAuth'
 import { ROUTES } from '@/constants/routes'
+import { useAccountBase } from '@/hooks/useAccountBase'
 
 function initialsOf(name) {
   // Letters only — "Owner (Super Admin)" → "OS", not "O(".
@@ -19,6 +20,7 @@ function initialsOf(name) {
 export function ProfileMenu() {
   const { user } = useAuth()
   const logout = useLogout()
+  const base = useAccountBase()
 
   const name = user?.name ?? 'Admin'
   const email = user?.email ?? ''
@@ -47,7 +49,7 @@ export function ProfileMenu() {
             {email && <p className="truncate text-xs text-gray-500">{email}</p>}
           </div>
           <Link
-            to={ROUTES.PROFILE}
+            to={base + ROUTES.PROFILE}
             onClick={close}
             className="flex w-full items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
           >
@@ -55,7 +57,7 @@ export function ProfileMenu() {
             Profile
           </Link>
           <Link
-            to={ROUTES.CHANGE_PASSWORD}
+            to={base + ROUTES.CHANGE_PASSWORD}
             onClick={close}
             className="flex w-full items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
           >

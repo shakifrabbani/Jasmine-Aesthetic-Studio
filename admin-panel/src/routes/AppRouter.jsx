@@ -45,6 +45,35 @@ import { BranchesListPage } from '@/pages/branches/BranchesListPage'
 import { BranchAdminsListPage } from '@/pages/branch-admins/BranchAdminsListPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ROUTES } from '@/constants/routes'
+import { CLINIC_HOME, CLINIC_RESOURCES } from '@/constants/clinic'
+import { ClinicLayout, ClinicModule } from '@/components/clinic/ClinicLayout'
+import { ClinicDashboardPage } from '@/pages/clinic/ClinicDashboardPage'
+import { ClinicResourcePage } from '@/pages/clinic/ClinicResourcePage'
+import { ClinicPatientPage } from '@/pages/clinic/ClinicPatientPage'
+import { ClinicGalleryPage } from '@/pages/clinic/ClinicGalleryPage'
+import { ClinicBillingPage } from '@/pages/clinic/ClinicBillingPage'
+import { ClinicInvoicesPage } from '@/pages/clinic/ClinicInvoicesPage'
+import { ClinicAuditPage, ClinicNotificationsPage, ClinicReportsPage, ClinicSettingsPage, ClinicUsersPage } from '@/pages/clinic/ClinicAdminPages'
+
+// The clinic pages drawn by ClinicResourcePage straight from their config.
+const CLINIC_LISTS = [
+  'patients',
+  'appointments',
+  'consultations',
+  'assessments',
+  'sessions',
+  'follow-ups',
+  'treatments',
+  'packages',
+  'patient-packages',
+  'products',
+  'pharmacy',
+  'inventory',
+  'staff',
+  'expenses',
+  'payments',
+]
+const clinicPage = (module, element, ability) => <ClinicModule module={module} ability={ability}>{element}</ClinicModule>
 
 export function AppRouter() {
   return (
@@ -56,6 +85,29 @@ export function AppRouter() {
       </Route>
 
       <Route element={<ProtectedRoute />}>
+        {/* Skin clinic: its own layout, its own records. */}
+        <Route element={<RoleRoute allow={[ROLES.SUPER_ADMIN, ROLES.CLINIC_STAFF]} />}>
+          <Route path={CLINIC_HOME} element={<ClinicLayout />}>
+            <Route index element={clinicPage('dashboard', <ClinicDashboardPage />)} />
+            {CLINIC_LISTS.map((name) => (
+              <Route key={name} path={name} element={clinicPage(CLINIC_RESOURCES[name].module, <ClinicResourcePage name={name} />)} />
+            ))}
+            <Route path="patients/:uuid" element={clinicPage('patients', <ClinicPatientPage />)} />
+            <Route path="gallery" element={clinicPage('photos', <ClinicGalleryPage />)} />
+            <Route path="billing" element={clinicPage('billing', <ClinicBillingPage />, 'manage')} />
+            <Route path="invoices" element={clinicPage('billing', <ClinicInvoicesPage />)} />
+            <Route path="reports" element={clinicPage('reports', <ClinicReportsPage />)} />
+            <Route path="notifications" element={clinicPage('notifications', <ClinicNotificationsPage />)} />
+            <Route path="users" element={clinicPage('users', <ClinicUsersPage />)} />
+            <Route path="settings" element={clinicPage('settings', <ClinicSettingsPage />)} />
+            <Route path="audit" element={clinicPage('audit', <ClinicAuditPage />)} />
+            <Route path="profile" element={<ProfilePage />} />
+            <Route path="profile/change-password" element={<ChangePasswordPage />} />
+          </Route>
+        </Route>
+
+        {/* Everything below is the Aesthetic Studio's. */}
+        <Route element={<RoleRoute allow={[ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN]} />}>
         <Route element={<AdminLayout />}>
           {/* Super Admin and Branch Admin — branch-scoped by the API. */}
           <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
@@ -101,6 +153,7 @@ export function AppRouter() {
             <Route path={ROUTES.CMS_WEBSITE_SETTINGS} element={<WebsiteSettingsPage />} />
             <Route path={ROUTES.CMS_SEO} element={<SeoSettingsPage />} />
           </Route>
+        </Route>
         </Route>
       </Route>
 

@@ -33,8 +33,8 @@ export function Offer() {
     return (
       <section id="offer" className="relative scroll-mt-24 overflow-hidden bg-primary-tint dark:bg-surface-dark text-black dark:text-white">
         <div className="mx-auto flex max-w-[1600px] flex-col items-start px-6 py-10 lg:px-16 xl:px-24">
-          <span className="text-primary-text dark:text-primary text-xs font-semibold tracking-[0.2em] uppercase">Special Offer</span>
-          <h2 className="mt-3 text-3xl leading-tight font-semibold xl:text-4xl">Ask Us About Current Promotions</h2>
+          <span className="text-primary-text dark:text-primary-light text-xs font-semibold tracking-[0.2em] uppercase">Special Offer</span>
+          <h2 className="font-display mt-3 text-3xl leading-tight font-semibold xl:text-4xl">Ask Us About Current Promotions</h2>
           <p className="mt-4 max-w-md text-neutral-600 dark:text-white/60">Get in touch to hear about our latest offers and packages.</p>
           <Button to="/#contact" variant="primary" size="lg" className="mt-6 tracking-wide uppercase">
             Contact Us
@@ -56,8 +56,8 @@ export function Offer() {
           transition={{ duration: 0.5 }}
           className="flex flex-col justify-center px-6 py-10 lg:px-16 xl:px-24"
         >
-          <span className="text-primary-text dark:text-primary text-xs font-semibold tracking-[0.2em] uppercase">Special Offer</span>
-          <h2 className="mt-3 text-3xl leading-tight font-semibold xl:text-4xl">
+          <span className="text-primary-text dark:text-primary-light text-xs font-semibold tracking-[0.2em] uppercase">Special Offer</span>
+          <h2 className="font-display mt-3 text-3xl leading-tight font-semibold xl:text-4xl">
             {discountHeadline(offer)}
             <br />
             {offer.name}
@@ -65,7 +65,7 @@ export function Offer() {
           {offer.description && <p className="mt-4 max-w-md text-neutral-600 dark:text-white/60">{offer.description}</p>}
           {offer.coupon_code && (
             <p className="mt-2 text-sm text-neutral-500 dark:text-white/50">
-              Use code <span className="text-primary-text dark:text-primary font-semibold">{offer.coupon_code}</span>
+              Use code <span className="text-primary-text dark:text-primary-light font-semibold">{offer.coupon_code}</span>
             </p>
           )}
           <Button

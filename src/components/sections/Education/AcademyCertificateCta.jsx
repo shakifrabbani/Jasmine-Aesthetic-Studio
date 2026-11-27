@@ -11,7 +11,7 @@ import { fadeInUp, staggerContainer } from '@/animations/variants'
  */
 export function AcademyCertificateCta() {
   return (
-    <section className="bg-white pb-24">
+    <section className="bg-background-alt pb-24">
       <Container>
         <motion.div
           initial="hidden"
@@ -20,7 +20,7 @@ export function AcademyCertificateCta() {
           variants={staggerContainer}
           className="flex flex-col items-center gap-6 rounded-lg border border-neutral-200 px-6 py-16 text-center"
         >
-          <motion.h2 variants={fadeInUp} className="max-w-xl text-2xl font-semibold xl:text-3xl">
+          <motion.h2 variants={fadeInUp} className="font-display max-w-xl text-2xl font-semibold xl:text-3xl">
             Already a graduate? Authenticate your certificate online.
           </motion.h2>
           <motion.div variants={fadeInUp}>

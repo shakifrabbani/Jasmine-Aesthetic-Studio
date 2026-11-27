@@ -6,7 +6,7 @@ const VARIANTS = {
   success: { icon: CheckCircle2, classes: 'border-green-200 text-green-800', iconClasses: 'text-green-500' },
   warning: { icon: AlertTriangle, classes: 'border-amber-200 text-amber-800', iconClasses: 'text-amber-500' },
   danger: { icon: XCircle, classes: 'border-red-200 text-red-800', iconClasses: 'text-red-500' },
-  info: { icon: Info, classes: 'border-blue-200 text-blue-800', iconClasses: 'text-blue-500' },
+  info: { icon: Info, classes: 'border-primary-soft text-primary-hover', iconClasses: 'text-primary' },
 }
 
 export function Toast({ variant = 'info', title, description, onDismiss }) {

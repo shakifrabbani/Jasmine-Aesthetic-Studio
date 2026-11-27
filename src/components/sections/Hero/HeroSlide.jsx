@@ -1,17 +1,38 @@
 import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
-import { Button } from '@/components/ui'
+import { Button } from '@/components/ui/Button'
 import { fadeInUp, staggerContainer } from '@/animations/variants'
+import { cn } from '@/utils/cn'
 
-const SERVICES = ['Manicure', 'Pedicure', 'Gel', 'Extensions', 'Nail Art']
+const SERVICES = ['Nails', 'Facials', 'Hair', 'Bridal']
+const BADGE_SIZE = 'text-[11px]'
+const HEADING_SIZE =
+  'lg:short:text-[3rem] lg:shorter:text-[2.75rem] text-[2.6rem] sm:text-5xl xl:text-6xl'
+const HIGHLIGHT_SIZE =
+  'lg:short:text-[4.5rem] lg:shorter:text-[4rem] text-[3.4rem] sm:text-7xl xl:text-[5.5rem]'
+const DESCRIPTION_SIZE = 'lg:short:text-base max-w-md text-base sm:text-lg'
 
 /**
  * One carousel slide's copy — animates in/out via variant propagation from
  * the parent's AnimatePresence (see Hero.jsx). The highlighted words get the
  * brand gradient and a hand-drawn swash that draws itself in.
  * @param {{badge_text?:string, heading:string, highlighted_heading?:string, description?:string, primary_button_text?:string, primary_button_link?:string, secondary_button_text?:string, secondary_button_link?:string}} slide
+ * @param {string[]} [services] the line under the buttons; empty for none
+ * @param {string} [badgeSize] type size of the badge
+ * @param {string} [headingSize] type size of the heading
+ * @param {string} [highlightSize] type size of the highlighted words — smaller when they are long
+ * @param {string} [descriptionSize] type size and line length of the description
+ * @param {string} [buttonClass] added to both buttons
  */
-export function HeroSlide({ slide }) {
+export function HeroSlide({
+  slide,
+  services = SERVICES,
+  badgeSize = BADGE_SIZE,
+  headingSize = HEADING_SIZE,
+  highlightSize = HIGHLIGHT_SIZE,
+  descriptionSize = DESCRIPTION_SIZE,
+  buttonClass,
+}) {
   const {
     badge_text: badgeText,
     heading,
@@ -34,30 +55,35 @@ export function HeroSlide({ slide }) {
       {badgeText && (
         <motion.span
           variants={fadeInUp}
-          className="border-primary/25 text-primary-text dark:text-primary-tint inline-flex items-center gap-2.5 rounded-full border bg-white/80 px-4 py-1.5 text-[11px] font-semibold tracking-[0.25em] uppercase shadow-sm backdrop-blur dark:border-white/15 dark:bg-white/5"
+          className={cn(
+            'border-primary/25 text-primary-text dark:text-primary-tint inline-flex items-center gap-2.5 rounded-full border bg-white/80 px-4 py-1.5 font-semibold tracking-[0.25em] uppercase shadow-sm backdrop-blur dark:border-white/15 dark:bg-white/5',
+            badgeSize,
+          )}
         >
-          <span className="hero-ping bg-primary h-1.5 w-1.5 rounded-full" />
+          <span className="hero-ping h-1.5 w-1.5 rounded-full bg-(--hero-accent)" />
           {badgeText}
         </motion.span>
       )}
 
       <h2 className="font-display lg:short:mt-4 mt-6 leading-[1.04] font-semibold tracking-tight">
-        <motion.span
-          variants={fadeInUp}
-          className="lg:short:text-[3rem] lg:shorter:text-[2.75rem] block text-[2.6rem] text-balance sm:text-5xl xl:text-6xl"
-        >
+        <motion.span variants={fadeInUp} className={cn('block text-balance', headingSize)}>
           {heading}
         </motion.span>
         {highlightedHeading && (
-          <motion.span variants={fadeInUp} className="relative mt-1 inline-block pr-3 pb-3">
-            <span className="via-primary font-script lg:short:text-[4.5rem] lg:shorter:text-[4rem] block bg-gradient-to-r from-[#ff4fa8] to-[#b0005f] bg-clip-text text-[3.4rem] leading-[1.08] font-semibold text-transparent italic sm:text-7xl xl:text-[5.5rem]">
+          <motion.span variants={fadeInUp} className="relative mt-1 inline-block pb-3">
+            <span
+              className={cn(
+                'font-script -ml-3 block bg-gradient-to-r from-(--hero-highlight-from) via-(--hero-highlight-via) to-(--hero-highlight-to) bg-clip-text pr-4 pb-1 pl-3 leading-[1.08] font-semibold text-transparent italic',
+                highlightSize,
+              )}
+            >
               {highlightedHeading}
             </span>
             <svg
               aria-hidden="true"
               viewBox="0 0 300 18"
               preserveAspectRatio="none"
-              className="text-primary/70 absolute right-2 bottom-0 left-1 h-3 w-[calc(100%-0.75rem)]"
+              className="text-primary/70 dark:text-primary-light/70 absolute right-2 bottom-0 left-1 h-3 w-[calc(100%-0.75rem)]"
             >
               <motion.path
                 d="M3 13 C 70 3, 150 3, 297 9"
@@ -81,7 +107,10 @@ export function HeroSlide({ slide }) {
       */}
       <motion.p
         variants={fadeInUp}
-        className="lg:short:mt-3 lg:short:text-base mt-5 line-clamp-3 min-h-[4.75rem] max-w-md text-base leading-relaxed text-neutral-600 sm:text-lg dark:text-white/70"
+        className={cn(
+          'lg:short:mt-3 mt-5 line-clamp-3 min-h-[4.75rem] leading-relaxed text-neutral-600 dark:text-white/70',
+          descriptionSize,
+        )}
       >
         {description}
       </motion.p>
@@ -96,7 +125,10 @@ export function HeroSlide({ slide }) {
             variant="primary"
             size="lg"
             pill
-            className="group lg:shorter:py-3 flex-1 text-base font-semibold shadow-[0_16px_36px_-12px_rgba(230,0,126,0.85)] sm:flex-none sm:px-8"
+            className={cn(
+              'group lg:shorter:py-3 flex-1 text-base font-semibold shadow-[0_16px_36px_-12px_rgba(122,22,40,0.7)] sm:flex-none sm:px-8',
+              buttonClass,
+            )}
           >
             {primaryText}
             <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
@@ -108,26 +140,31 @@ export function HeroSlide({ slide }) {
             variant="secondary-adaptive"
             size="lg"
             pill
-            className="lg:shorter:py-3 flex-1 text-base font-semibold sm:flex-none sm:px-8"
+            className={cn(
+              'lg:shorter:py-3 flex-1 text-base font-semibold sm:flex-none sm:px-8',
+              buttonClass,
+            )}
           >
             {secondaryText}
           </Button>
         )}
       </motion.div>
 
-      <motion.ul
-        variants={fadeInUp}
-        className="lg:short:hidden mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium tracking-[0.2em] text-neutral-500 uppercase dark:text-white/50"
-      >
-        {SERVICES.map((service, index) => (
-          <li key={service} className="flex items-center gap-3">
-            {index > 0 && (
-              <span aria-hidden="true" className="bg-primary/60 h-1 w-1 rounded-full" />
-            )}
-            {service}
-          </li>
-        ))}
-      </motion.ul>
+      {services.length > 0 && (
+        <motion.ul
+          variants={fadeInUp}
+          className="lg:short:hidden mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium tracking-[0.2em] text-neutral-500 uppercase dark:text-white/75"
+        >
+          {services.map((service, index) => (
+            <li key={service} className="flex items-center gap-3">
+              {index > 0 && (
+                <span aria-hidden="true" className="bg-primary/60 h-1 w-1 rounded-full" />
+              )}
+              {service}
+            </li>
+          ))}
+        </motion.ul>
+      )}
     </motion.div>
   )
 }

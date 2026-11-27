@@ -1,51 +1,72 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://trendingnailbarbylaybs.com/</loc>
+    <loc>https://trendingnailbarbylaybs.com/aestheticstudio/</loc>
     <lastmod>2026-10-13</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://trendingnailbarbylaybs.com/about</loc>
+    <loc>https://trendingnailbarbylaybs.com/aestheticstudio/about</loc>
     <lastmod>2026-10-13</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://trendingnailbarbylaybs.com/services</loc>
+    <loc>https://trendingnailbarbylaybs.com/aestheticstudio/services</loc>
     <lastmod>2026-10-13</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://trendingnailbarbylaybs.com/deals</loc>
+    <loc>https://trendingnailbarbylaybs.com/aestheticstudio/deals</loc>
     <lastmod>2026-10-13</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://trendingnailbarbylaybs.com/education</loc>
+    <loc>https://trendingnailbarbylaybs.com/aestheticstudio/education</loc>
     <lastmod>2026-10-13</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://trendingnailbarbylaybs.com/book</loc>
+    <loc>https://trendingnailbarbylaybs.com/aestheticstudio/book</loc>
     <lastmod>2026-10-13</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://trendingnailbarbylaybs.com/privacy</loc>
+    <loc>https://trendingnailbarbylaybs.com/aestheticstudio/privacy</loc>
     <lastmod>2026-10-13</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://trendingnailbarbylaybs.com/terms</loc>
+    <loc>https://trendingnailbarbylaybs.com/aestheticstudio/terms</loc>
     <lastmod>2026-10-13</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://trendingnailbarbylaybs.com/skinclinic/</loc>
+  </url>
+  <url>
+    <loc>https://trendingnailbarbylaybs.com/skinclinic/treatments</loc>
+  </url>
+  <url>
+    <loc>https://trendingnailbarbylaybs.com/skinclinic/packages</loc>
+  </url>
+  <url>
+    <loc>https://trendingnailbarbylaybs.com/skinclinic/doctors</loc>
+  </url>
+  <url>
+    <loc>https://trendingnailbarbylaybs.com/skinclinic/about</loc>
+  </url>
+  <url>
+    <loc>https://trendingnailbarbylaybs.com/skinclinic/book</loc>
+  </url>
+  <url>
+    <loc>https://trendingnailbarbylaybs.com/skinclinic/contact</loc>
   </url>
 </urlset>

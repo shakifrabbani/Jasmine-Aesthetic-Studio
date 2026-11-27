@@ -174,7 +174,7 @@ function ServiceTile({ service, quantity, showCategory, currency, onAdd, onRemov
           <p className="mt-0.5 font-semibold leading-snug text-neutral-900">{service.name}</p>
         </div>
         <div className="mt-3 flex items-end justify-between gap-2">
-          <span className="flex items-center gap-1 text-xs text-neutral-500">
+          <span className="flex items-center gap-1 text-xs whitespace-nowrap text-neutral-500">
             {service.duration_minutes ? (
               <>
                 <Clock size={12} /> {service.duration_minutes} min

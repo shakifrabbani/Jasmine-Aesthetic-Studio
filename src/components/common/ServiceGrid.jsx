@@ -58,7 +58,7 @@ export function ServiceGrid({ categories, query = '' }) {
     : categories
 
   return (
-    <section className="bg-white pt-12 pb-24">
+    <section className="bg-background-alt pt-12 pb-24">
       <Container>
         {filteredCategories.length === 0 ? (
           <EmptyState icon={SearchX} title="No services found" description="Try a different search term." />

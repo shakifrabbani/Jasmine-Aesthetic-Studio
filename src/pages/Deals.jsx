@@ -33,7 +33,7 @@ export default function Deals() {
         imageAlt="A featured nail deal at Jasmine Aesthetic Studio"
       />
 
-      <section className="bg-white py-24">
+      <section className="bg-background-alt py-24">
         <Container>
           {isLoading ? (
             <Grid cols={3} gap="lg">

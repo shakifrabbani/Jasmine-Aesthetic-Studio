@@ -19,7 +19,7 @@ export function TestimonialCard({ testimonial }) {
       animate="visible"
       exit="hidden"
       variants={fadeInUp}
-      className="shadow-soft-lg mx-auto flex max-w-2xl flex-col items-center rounded-lg bg-white px-8 py-10 text-center sm:px-12 sm:py-12"
+      className="shadow-soft-lg mx-auto flex max-w-2xl flex-col items-center rounded-lg bg-white border border-border px-8 py-10 text-center sm:px-12 sm:py-12"
     >
       <Quote size={36} className="text-primary/30" fill="currentColor" strokeWidth={0} />
 

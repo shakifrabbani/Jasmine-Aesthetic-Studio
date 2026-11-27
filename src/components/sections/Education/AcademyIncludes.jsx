@@ -9,7 +9,7 @@ import { ACADEMY_INCLUDES } from '@/data/academy'
  */
 export function AcademyIncludes() {
   return (
-    <section className="bg-white pb-24">
+    <section className="bg-background-alt pb-24">
       <Container>
         <SectionHeader eyebrow="Every Course Includes" title="More Than Just Classes" />
 
@@ -26,7 +26,7 @@ export function AcademyIncludes() {
                 variants={fadeInUp}
                 className="rounded-lg border border-neutral-200 p-6"
               >
-                <span className="text-3xl font-bold text-neutral-200">
+                <span aria-hidden="true" className="font-script text-gold text-4xl font-medium">
                   {String(index + 1).padStart(2, '0')}
                 </span>
                 <h3 className="mt-4 text-base font-semibold tracking-wide uppercase">

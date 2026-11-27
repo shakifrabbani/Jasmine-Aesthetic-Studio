@@ -3,7 +3,7 @@ import { Clock3, Sparkles, Star } from 'lucide-react'
 import { useSession } from '../../providers/SessionContext'
 import { useCatalog } from '../../providers/CatalogContext'
 import { formatMoney } from '../../lib/format'
-import { BrandLogo } from '../brand/BrandMark'
+import { BrandLogo, BrandName } from '../brand/BrandMark'
 
 const SPOTLIGHT_MS = 8000
 const SPOTLIGHT_MAX = 12
@@ -106,7 +106,7 @@ export function Screensaver({ onWake }) {
   const date = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
-    <div className="ss-root fixed inset-0 z-[200] cursor-none overflow-hidden bg-[#12030c] text-white">
+    <div className="ss-root fixed inset-0 z-[200] cursor-none overflow-hidden bg-[#14040a] text-white">
       {mediaUrl ? (
         <>
           {isVideo ? (
@@ -114,9 +114,9 @@ export function Screensaver({ onWake }) {
           ) : (
             <img src={mediaUrl} alt="" className="ss-kenburns absolute inset-0 h-full w-full object-cover" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-t from-black/75 via-black/10 to-transparent" />
           <div className="ss-drift absolute bottom-[7vh] left-[5vw] flex items-center gap-[2vw]">
-            <BrandLogo surface="dark" className="h-[17vh] w-[17vh]" />
+            <BrandLogo surface="dark" className="h-[13vh]" />
             <div>
               <p className="text-[8vh] font-medium leading-none tabular-nums tracking-tight">
                 {clock}
@@ -128,11 +128,11 @@ export function Screensaver({ onWake }) {
         </>
       ) : (
         <>
-          {/* Backdrop: berry night, drifting pink glows, the logo's ring orbiting, twinkles. */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,#4a0f33_0%,#22061a_45%,#12030c_80%)]" />
-          <div className="ss-blob-a absolute -left-[10vw] top-[8vh] h-[60vh] w-[60vh] rounded-full bg-primary/35 blur-[110px]" />
-          <div className="ss-blob-b absolute -right-[8vw] bottom-[-10vh] h-[70vh] w-[70vh] rounded-full bg-[#ff4fa8]/25 blur-[120px]" />
-          <div className="ss-blob-c absolute left-[40vw] top-[-20vh] h-[45vh] w-[45vh] rounded-full bg-[#8b1a5c]/40 blur-[100px]" />
+          {/* Backdrop: maroon night, drifting burgundy and rose glows, an orbiting ring, twinkles. */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,#5a1222_0%,#2b0a12_45%,#14040a_80%)]" />
+          <div className="ss-blob-a absolute -left-[10vw] top-[8vh] h-[60vh] w-[60vh] rounded-full bg-primary/50 blur-[110px]" />
+          <div className="ss-blob-b absolute -right-[8vw] bottom-[-10vh] h-[70vh] w-[70vh] rounded-full bg-[#c25a6e]/25 blur-[120px]" />
+          <div className="ss-blob-c absolute left-[40vw] top-[-20vh] h-[45vh] w-[45vh] rounded-full bg-[#7a1628]/40 blur-[100px]" />
           <div className="absolute left-1/2 top-1/2 h-[150vh] w-[150vh] -translate-x-1/2 -translate-y-1/2">
             <div className="ss-orbit h-full w-full rounded-full" />
           </div>
@@ -148,15 +148,16 @@ export function Screensaver({ onWake }) {
           <div className={`ss-drift relative grid h-full items-center gap-[5vw] px-[7vw] ${item ? 'grid-cols-[1.05fr_1fr]' : 'grid-cols-1'}`}>
             {/* Brand + clock */}
             <div className="flex flex-col items-center text-center">
-              <BrandLogo surface="dark" className="ss-breathe h-[36vh] w-[36vh] drop-shadow-[0_0_40px_rgba(230,0,126,0.35)]" />
-              <p className="mt-[3vh] text-[13vh] font-medium leading-none tabular-nums tracking-tight">
+              <BrandLogo surface="dark" className="ss-breathe h-[26vh] drop-shadow-[0_0_40px_rgba(236,188,198,0.25)]" />
+              <BrandName surface="dark" size="lg" align="center" className="mt-[2.4vh]" />
+              <p className="mt-[3.2vh] text-[11vh] font-medium leading-none tabular-nums tracking-tight">
                 {clock}
                 <span className="ml-3 text-[4vh] font-normal text-white/60">{meridiem}</span>
               </p>
               <p className="mt-[1.6vh] text-[2.1vh] uppercase tracking-[0.35em] text-white/60">{date}</p>
               {branch?.name && (
-                <p className="mt-[2.4vh] inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-[1.8vh] text-primary-soft">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary" /> {branch.name}
+                <p className="mt-[2.4vh] inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-[1.8vh] text-primary-light">
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand-champagne" /> {branch.name}
                 </p>
               )}
             </div>
@@ -169,7 +170,7 @@ export function Screensaver({ onWake }) {
 
       <div className="pointer-events-none absolute bottom-[3.5vh] left-1/2 -translate-x-1/2">
         <p className="flex items-center gap-2.5 rounded-full bg-black/35 px-5 py-2 text-[1.7vh] text-white/80 backdrop-blur">
-          <span className="ss-ping h-2 w-2 rounded-full bg-primary" /> Tap anywhere to continue
+          <span className="ss-ping h-2 w-2 rounded-full bg-primary-light" /> Tap anywhere to continue
         </p>
       </div>
 
@@ -221,7 +222,7 @@ function Spotlight({ item, currency, count, index }) {
       {count > 1 && (
         <div className="mt-[2.2vh] flex gap-1.5">
           {Array.from({ length: count }, (_, i) => (
-            <span key={i} className={`h-1 rounded-full transition-all ${i === index ? 'w-6 bg-primary' : 'w-2 bg-white/25'}`} />
+            <span key={i} className={`h-1 rounded-full transition-all ${i === index ? 'w-6 bg-primary-light' : 'w-2 bg-white/25'}`} />
           ))}
         </div>
       )}

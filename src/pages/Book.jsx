@@ -29,9 +29,9 @@ export default function Book() {
         imageAlt="A fresh manicure at Jasmine Aesthetic Studio"
       />
 
-      <section className="bg-white py-24">
+      <section className="bg-background-alt py-24">
         <div className="mx-auto max-w-3xl px-6 md:px-10 xl:px-20">
-          <h2 className="text-3xl font-semibold">Request an appointment</h2>
+          <h2 className="font-display text-3xl font-semibold">Request an appointment</h2>
           <p className="mt-2 text-neutral-500">It takes less than a minute.</p>
 
           <div className="mt-10">

@@ -27,8 +27,8 @@ function PosAppCard({ isSuperAdmin }) {
       <Card.Body className="flex flex-col gap-5 lg:flex-row lg:items-center">
         <div className="flex items-start gap-4 lg:flex-1">
           {/* The app's own icon — the same logo badge the installer and taskbar show. */}
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-primary/15 bg-white shadow-sm">
-            <BrandLogo className="h-12 w-12" />
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary shadow-sm">
+            <BrandLogo surface="dark" className="h-8" />
           </span>
           <div className="min-w-0">
             <p className="text-base font-semibold text-gray-900">Jasmine Aesthetic Studio POS — desktop app</p>

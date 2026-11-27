@@ -32,7 +32,7 @@ export const PricingCard = memo(function PricingCard({ plan, currency }) {
       whileHover={{ y: -6 }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
       className={cn(
-        'shadow-soft relative flex h-full flex-col rounded-lg bg-background-alt p-8 transition-shadow duration-300',
+        'shadow-soft relative flex h-full flex-col rounded-lg border border-border bg-white p-8 transition-shadow duration-300',
         featured
           ? 'shadow-brand border-primary border-2'
           : 'hover:shadow-soft-lg border border-transparent',
@@ -45,7 +45,7 @@ export const PricingCard = memo(function PricingCard({ plan, currency }) {
         </span>
       )}
 
-      <h3 className="text-xl font-semibold">{name}</h3>
+      <h3 className="font-display text-primary-text font-semibold tracking-[0.04em] text-xl">{name}</h3>
       {description && <p className="mt-1 text-sm text-neutral-500">{description}</p>}
 
       <div className="mt-6 flex items-end gap-1">

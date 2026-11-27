@@ -5,8 +5,8 @@
     <title>{{ $title }}</title>
     <style>
         body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #1f2937; }
-        h1 { font-size: 18px; color: #e6007e; margin: 0 0 4px; }
-        .logo { width: 60px; height: 60px; margin-bottom: 4px; }
+        h1 { font-size: 18px; color: #7a1628; margin: 0 0 4px; }
+        .logo { width: 56px; height: 44px; margin-bottom: 4px; } /* the mark is 1.28 : 1 */
         .muted { color: #6b7280; margin: 0 0 16px; }
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid #e5e7eb; }

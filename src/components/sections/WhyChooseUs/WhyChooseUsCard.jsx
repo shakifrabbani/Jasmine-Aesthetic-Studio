@@ -17,7 +17,7 @@ export const WhyChooseUsCard = memo(function WhyChooseUsCard({ icon, title, desc
     <motion.div
       whileHover={{ y: -6 }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="shadow-soft hover:shadow-soft-lg relative flex h-full flex-col overflow-hidden rounded-lg bg-white p-8 text-center transition-shadow duration-300"
+      className="shadow-soft hover:shadow-soft-lg relative flex h-full flex-col overflow-hidden rounded-lg bg-white border border-border p-8 text-center transition-shadow duration-300"
     >
       <Icon
         aria-hidden="true"
@@ -31,7 +31,7 @@ export const WhyChooseUsCard = memo(function WhyChooseUsCard({ icon, title, desc
       {/* No line-clamp — full title/description always shows. `h-full` on
           the outer card (Grid defaults to align-items: stretch) still
           equalizes every card in a row to the tallest one's height. */}
-      <h3 className="text-primary-text relative z-10 mt-5 font-semibold">{title}</h3>
+      <h3 className="font-display text-primary-text font-semibold tracking-[0.04em] relative z-10 mt-5">{title}</h3>
 
       {description && <p className="relative z-10 mt-2 text-sm text-neutral-500">{description}</p>}
     </motion.div>

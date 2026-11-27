@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Enums\UserRole;
 use App\Models\Branch;
 use App\Support\BranchContext;
 use Closure;
@@ -43,6 +44,12 @@ final class ResolveBranchContext
             return $this->forbidden($user->is_active
                 ? 'Your branch is currently inactive. Please contact the Super Admin.'
                 : 'Your account has been deactivated. Please contact the Super Admin.');
+        }
+
+        // Clinic accounts have no branch, and "no branch" means every branch:
+        // they are let through to the clinic and their own account only.
+        if ($user->role === UserRole::ClinicStaff && ! $request->is('api/v1/clinic/*', 'api/v1/auth/*', 'api/v1/profile', 'api/v1/profile/*')) {
+            return $this->forbidden('This area belongs to the Aesthetic Studio.');
         }
 
         if ($user->isBranchBound()) {

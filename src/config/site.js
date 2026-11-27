@@ -18,7 +18,7 @@ export const SITE_CONFIG = {
     "Jasmine Aesthetic Studio — manicures, pedicures, gel, acrylic extensions and hand-painted nail art at our branches in Lahore. Book online in a minute.",
   url: import.meta.env.VITE_SITE_URL || 'https://trendingnailbarbylaybs.com',
   locale: 'en_PK',
-  themeColor: '#e6007e',
+  themeColor: '#7a1628',
   contact: {
     phone: '',
     email: 'trendingnailbarbylaybs@gmail.com',

@@ -45,7 +45,7 @@ const AchievementCard = memo(function AchievementCard({ icon: Icon, value, suffi
     <motion.div
       whileHover={{ y: -6 }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="shadow-soft hover:shadow-soft-lg relative overflow-hidden rounded-lg bg-white p-8 text-center transition-shadow duration-300"
+      className="shadow-soft hover:shadow-soft-lg relative overflow-hidden rounded-lg bg-white border border-border p-8 text-center transition-shadow duration-300"
     >
       <Icon aria-hidden="true" strokeWidth={1} size={110} className="text-primary/5 absolute -top-4 -right-4" />
       <IconBadge icon={Icon} size="lg" strokeWidth={1.5} className="relative z-10 mx-auto" />

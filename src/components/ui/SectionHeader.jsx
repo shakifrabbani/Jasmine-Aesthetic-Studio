@@ -22,15 +22,20 @@ export function SectionHeader({ eyebrow, title, description, children, className
     >
       <motion.span
         variants={fadeInUp}
-        className="text-primary-text text-xs font-semibold tracking-[0.2em] uppercase"
+        className="text-primary-text inline-flex items-center gap-3 text-xs font-semibold tracking-[0.3em] uppercase"
       >
         {eyebrow}
       </motion.span>
-      <motion.h2 variants={fadeInUp} className="mt-2 text-4xl font-semibold xl:text-5xl">
+      <motion.h2 variants={fadeInUp} className="font-display text-primary-text mt-3 text-3xl font-semibold tracking-[0.04em] sm:text-4xl">
         {title}
       </motion.h2>
+      <motion.span variants={fadeInUp} aria-hidden="true" className="mt-5 flex items-center justify-center gap-3">
+        <span className="bg-gold h-px w-16" />
+        <span className="bg-gold h-2 w-2 rotate-45" />
+        <span className="bg-gold h-px w-16" />
+      </motion.span>
       {description && (
-        <motion.p variants={fadeInUp} className="mt-3 text-neutral-500">
+        <motion.p variants={fadeInUp} className="mt-4 text-neutral-500">
           {description}
         </motion.p>
       )}

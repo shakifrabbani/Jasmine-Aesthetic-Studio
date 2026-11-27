@@ -149,7 +149,7 @@ function LockedScreen() {
   }
   return (
     <div className="flex h-full flex-col items-center justify-center gap-5 bg-background px-6 text-center">
-      <BrandLogo className="h-24 w-24" />
+      <BrandLogo className="h-20" />
       <CloudOff size={32} className="text-error" />
       <p className="max-w-md text-sm text-neutral-600">{notice}</p>
       <div className="flex gap-3">
@@ -170,7 +170,7 @@ function Gate() {
   if (status === 'booting') {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-6 bg-background">
-        <BrandLogo className="h-32 w-32" />
+        <BrandLogo className="h-24" />
         <Spinner label="Starting the till…" />
       </div>
     )

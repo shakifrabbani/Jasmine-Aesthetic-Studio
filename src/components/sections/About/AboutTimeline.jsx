@@ -38,7 +38,7 @@ function TimelineItem({ milestone, isRight }) {
         viewport={{ once: true, amount: 0.1 }}
         transition={{ duration: 0.4 }}
         className={cn(
-          'shadow-soft ml-10 w-full rounded-lg bg-white p-6 md:ml-0 md:w-[calc(50%-2rem)]',
+          'shadow-soft ml-10 w-full rounded-lg bg-white border border-border p-6 md:ml-0 md:w-[calc(50%-2rem)]',
           // margin-left:auto pushes an element to the right side of its row
           // (and vice versa) — isRight needs ml-auto, not mr-auto.
           isRight ? 'md:ml-auto md:pl-8' : 'md:mr-auto md:pr-8 md:text-right',
@@ -47,7 +47,7 @@ function TimelineItem({ milestone, isRight }) {
         <span className="text-primary-text text-sm font-semibold tracking-wide">
           {milestone.year}
         </span>
-        <h3 className="mt-1 text-lg font-medium">{milestone.title}</h3>
+        <h3 className="font-display text-primary-text font-semibold tracking-[0.04em] mt-1 text-lg">{milestone.title}</h3>
         <p className="mt-2 text-sm text-neutral-500">{milestone.description}</p>
       </motion.div>
     </div>
@@ -60,7 +60,7 @@ function TimelineItem({ milestone, isRight }) {
  */
 export function AboutTimeline() {
   return (
-    <section className="bg-white py-24">
+    <section className="bg-background-alt py-24">
       <Container>
         <SectionHeader eyebrow="Our Journey" title="Milestones Along the Way" />
 

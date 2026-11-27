@@ -1,0 +1,316 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\V1\Clinic;
+
+use App\Http\Controllers\Controller;
+use App\Models\Clinic\Appointment;
+use App\Models\Clinic\ClinicModel;
+use App\Models\Clinic\Consultation;
+use App\Models\Clinic\Expense;
+use App\Models\Clinic\FollowUp;
+use App\Models\Clinic\Invoice;
+use App\Models\Clinic\Package;
+use App\Models\Clinic\Patient;
+use App\Models\Clinic\PatientPackage;
+use App\Models\Clinic\Payment;
+use App\Models\Clinic\Photo;
+use App\Models\Clinic\Product;
+use App\Models\Clinic\SkinAssessment;
+use App\Models\Clinic\Staff;
+use App\Models\Clinic\Treatment;
+use App\Models\Clinic\TreatmentSession;
+use App\Services\FileUploadService;
+use App\Support\ClinicAccess;
+use App\Support\ClinicLog;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * List, show, create, update and delete for every clinic record. What each
+ * one accepts and returns is declared on its model (see ClinicModel); who may
+ * do it, in ClinicAccess.
+ */
+class ResourceController extends Controller
+{
+    public const array RESOURCES = [
+        'patients' => Patient::class,
+        'appointments' => Appointment::class,
+        'consultations' => Consultation::class,
+        'assessments' => SkinAssessment::class,
+        'sessions' => TreatmentSession::class,
+        'photos' => Photo::class,
+        'follow-ups' => FollowUp::class,
+        'treatments' => Treatment::class,
+        'packages' => Package::class,
+        'patient-packages' => PatientPackage::class,
+        'products' => Product::class,
+        'staff' => Staff::class,
+        'expenses' => Expense::class,
+        'invoices' => Invoice::class,
+        'payments' => Payment::class,
+    ];
+
+    /** Written by their own endpoints (billing), so never through this controller. */
+    private const array READ_ONLY = ['invoices', 'payments'];
+
+    /** Created by selling a package; only edited here. */
+    private const array NO_CREATE = ['patient-packages'];
+
+    public function __construct(private readonly FileUploadService $uploads) {}
+
+    public function index(Request $request, string $resource): JsonResponse
+    {
+        $class = $this->authorized($request, $resource, 'view');
+        $query = $class::query()->with($class::LOADS);
+
+        if ($term = trim((string) $request->query('search', ''))) {
+            $query->matching($term);
+        }
+        foreach ((array) $request->query('filter', []) as $column => $value) {
+            if (is_string($value) && $value !== '' && in_array($column, $class::FILTERS, true)) {
+                $query->where($column, $value);
+            }
+        }
+        if (is_string($uuid = $request->query('patient')) && $uuid !== '' && isset($class::REFS['patient_uuid']) || $class::SEARCH_PATIENT && is_string($uuid) && $uuid !== '') {
+            $query->whereHas('patient', fn ($q) => $q->where('uuid', $uuid));
+        }
+        if ($class === Product::class && $request->boolean('low')) {
+            $query->whereColumn('stock_quantity', '<=', 'low_stock_threshold');
+        }
+        if ($class::DATE !== null) {
+            foreach (['from' => '>=', 'to' => '<='] as $param => $operator) {
+                $date = $request->query($param);
+                if (is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+                    $query->whereDate($class::DATE, $operator, $date);
+                }
+            }
+        }
+
+        [$column, $direction] = $class::SORT;
+        $perPage = min(100, max(1, $request->integer('per_page', 15)));
+        $page = $query->orderBy($column, $direction)->orderBy('id', $direction)->paginate($perPage);
+
+        return $this->success($page->through(fn (ClinicModel $m) => $m->toApi($request->user())));
+    }
+
+    public function show(Request $request, string $resource, string $uuid): JsonResponse
+    {
+        $record = $this->find($request, $resource, $uuid, 'view');
+        if ($record instanceof Invoice) {
+            $record->load(['items', 'payments']);
+        }
+
+        return $this->success($record->toApi($request->user()));
+    }
+
+    public function store(Request $request, string $resource): JsonResponse
+    {
+        $class = $this->authorized($request, $resource, 'manage');
+        abort_if(in_array($resource, self::NO_CREATE, true), Response::HTTP_METHOD_NOT_ALLOWED);
+
+        $record = $this->save($request, $class, null);
+
+        return $this->created($record->toApi($request->user()), $class::LABEL.' saved.');
+    }
+
+    public function update(Request $request, string $resource, string $uuid): JsonResponse
+    {
+        $record = $this->find($request, $resource, $uuid, 'manage');
+
+        return $this->success($this->save($request, $record::class, $record)->toApi($request->user()), $record::LABEL.' updated.');
+    }
+
+    public function destroy(Request $request, string $resource, string $uuid): JsonResponse
+    {
+        $record = $this->find($request, $resource, $uuid, 'manage');
+        // Removing records is for the people who answer for them.
+        abort_unless(ClinicAccess::isAdmin($request->user()), Response::HTTP_FORBIDDEN, 'Only a clinic admin can delete records.');
+
+        DB::transaction(function () use ($record, $request): void {
+            $record->beforeDelete();
+            $record->delete();
+            ClinicLog::audit($request->user(), 'deleted', $record::MODULE, $record::LABEL.' deleted: '.$this->describe($record), $record);
+        });
+
+        return $this->deleted($record::LABEL.' deleted.');
+    }
+
+    /** A patient photo: streamed to clinical staff only, never cached by a shared cache. */
+    public function photo(Request $request, string $uuid): Response
+    {
+        /** @var Photo $photo */
+        $photo = $this->find($request, 'photos', $uuid, 'view');
+        abort_unless(Storage::disk('local')->exists($photo->image_path), Response::HTTP_NOT_FOUND);
+
+        return Storage::disk('local')->response($photo->image_path, null, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function adjustStock(Request $request, string $uuid): JsonResponse
+    {
+        $product = $this->find($request, 'products', $uuid, 'manage');
+        $data = $request->validate([
+            'type' => ['required', 'in:restock,adjustment'],
+            'change' => ['required', 'integer', 'not_in:0', 'min:-99999', 'max:99999'],
+            'note' => ['required_if:type,adjustment', 'nullable', 'string', 'max:255'],
+        ]);
+        if ($data['type'] === 'restock' && $data['change'] < 0) {
+            throw ValidationException::withMessages(['change' => ['A restock adds stock. Use "adjustment" to take some off.']]);
+        }
+
+        $updated = DB::transaction(function () use ($product, $data, $request): Product {
+            $locked = Product::query()->lockForUpdate()->findOrFail($product->id);
+            $locked->move($data['change'], $data['type'], $request->user(), $data['note'] ?? null);
+            ClinicLog::audit($request->user(), 'stock', 'products', "Stock of {$locked->name} changed by {$data['change']}", $locked);
+
+            return $locked;
+        });
+
+        return $this->success($updated->toApi($request->user()), 'Stock updated.');
+    }
+
+    public function stockHistory(Request $request, string $uuid): JsonResponse
+    {
+        $product = $this->find($request, 'products', $uuid, 'view');
+
+        return $this->success(DB::table('clinic_stock_movements as m')
+            ->leftJoin('users as u', 'u.id', '=', 'm.user_id')
+            ->where('m.product_id', $product->id)
+            ->orderByDesc('m.id')->limit(100)
+            ->get(['m.type', 'm.change', 'm.balance', 'm.note', 'm.created_at', 'u.name as user']));
+    }
+
+    /** Short lists for the forms' pickers; patients are searched, never all sent. */
+    public function lookup(Request $request, string $resource): JsonResponse
+    {
+        abort_unless(in_array($resource, ['patients', 'staff', 'treatments', 'packages', 'products', 'patient-packages'], true), Response::HTTP_NOT_FOUND);
+        $class = $this->authorized($request, $resource, 'view');
+        $query = $class::query();
+        if ($term = trim((string) $request->query('search', ''))) {
+            $query->matching($term);
+        }
+        if ($resource === 'patient-packages') {
+            $query->whereHas('patient', fn ($q) => $q->where('uuid', (string) $request->query('patient')))->where('status', 'active');
+        } elseif ($resource !== 'patients') {
+            $query->where('status', 'active');
+        }
+        [$column, $direction] = $class::SORT;
+
+        return $this->success($query->orderBy($column, $direction)->limit($resource === 'patients' ? 20 : 300)->get()
+            ->map(fn (ClinicModel $m) => ['uuid' => $m->uuid, 'name' => $m->label()] + $m->summary() + ($m instanceof Product || $m instanceof Package || $m instanceof PatientPackage ? $m->toApi($request->user()) : []))
+            ->all());
+    }
+
+    /** @param class-string<ClinicModel> $class */
+    private function save(Request $request, string $class, ?ClinicModel $existing): ClinicModel
+    {
+        $user = $request->user();
+        $rules = $class::rules($existing);
+        foreach ($class::REFS as $field => [, , $required]) {
+            $rules[$field] = [$required ? 'required' : 'nullable', 'uuid'];
+        }
+        foreach ($class::UPLOADS as $field => [, $disk]) {
+            $rules[$field] = [$disk === 'local' && ! $existing ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'];
+        }
+        if (! ClinicAccess::seesClinical($user)) {
+            $rules = array_diff_key($rules, array_flip($class::CLINICAL_FIELDS));
+        }
+
+        $data = Validator::make($request->all(), $rules)->validate();
+
+        foreach ($class::REFS as $field => [$column, $related]) {
+            if (! array_key_exists($field, $data)) {
+                continue;
+            }
+            $data[$column] = $data[$field] === null ? null : ($related::query()->where('uuid', $data[$field])->value('id')
+                ?? throw ValidationException::withMessages([$field => ['The selected record no longer exists.']]));
+            unset($data[$field]);
+        }
+
+        // A foreign key the form left out keeps its saved value for prepare()'s checks.
+        foreach ($class::REFS as [$column]) {
+            if ($existing && ! array_key_exists($column, $data)) {
+                $data[$column] = $existing->{$column};
+            }
+        }
+
+        $openingStock = (int) ($data['opening_stock'] ?? 0);
+        unset($data['opening_stock']);
+
+        $stored = [];
+        $replaced = [];
+        foreach ($class::UPLOADS as $field => [$column, $disk, $directory]) {
+            unset($data[$field]);
+            if ($file = $request->file($field)) {
+                // Re-encoded to WebP, which also drops the camera's location data.
+                $data[$column] = $this->uploads->uploadImage($file, $directory, 1600, 85, $disk);
+                $stored[] = [$data[$column], $disk];
+                if ($existing?->{$column}) {
+                    $replaced[] = [$existing->{$column}, $disk];
+                }
+            }
+        }
+
+        try {
+            $record = DB::transaction(function () use ($class, $existing, $data, $openingStock, $user): ClinicModel {
+                $record = $existing ?? new $class;
+                $record->fill($class::prepare($data, $existing));
+                $changed = array_keys($record->getDirty());
+                $record->save();
+                if ($record instanceof Product) {
+                    $record->setOpeningStock($openingStock);
+                }
+                $record->afterSave($existing === null, $user);
+                ClinicLog::audit($user, $existing ? 'updated' : 'created', $class::MODULE,
+                    $class::LABEL.($existing ? ' updated: ' : ' added: ').$this->describe($record->load($class::LOADS)), $record,
+                    $existing ? array_values(array_diff($changed, ['phone_key'])) : []);
+
+                return $record;
+            });
+        } catch (\Throwable $e) {
+            foreach ($stored as [$path, $disk]) {
+                $this->uploads->delete($path, $disk);
+            }
+            throw $e;
+        }
+
+        foreach ($replaced as [$path, $disk]) {
+            $this->uploads->delete($path, $disk);
+        }
+
+        return $record->refresh()->load($class::LOADS);
+    }
+
+    private function describe(ClinicModel $record): string
+    {
+        $patient = in_array('patient', $record::LOADS, true) ? $record->patient : null;
+
+        return $patient ? $patient->name.' ('.$patient->mrn.')' : $record->label();
+    }
+
+    private function find(Request $request, string $resource, string $uuid, string $ability): ClinicModel
+    {
+        $class = $this->authorized($request, $resource, $ability);
+
+        return $class::query()->with($class::LOADS)->where('uuid', $uuid)->firstOrFail();
+    }
+
+    /** @return class-string<ClinicModel> */
+    private function authorized(Request $request, string $resource, string $ability): string
+    {
+        $class = self::RESOURCES[$resource] ?? abort(Response::HTTP_NOT_FOUND);
+        abort_unless(ClinicAccess::can($request->user(), $class::MODULE, $ability), Response::HTTP_FORBIDDEN, 'Your clinic role does not allow this.');
+        abort_if($ability === 'manage' && in_array($resource, self::READ_ONLY, true), Response::HTTP_METHOD_NOT_ALLOWED, 'Invoices and payments are changed from billing.');
+
+        return $class;
+    }
+}

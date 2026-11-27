@@ -20,67 +20,77 @@
    --breakpoint-xs  ->  xs:*  (new responsive variant, additive to defaults)
    ========================================================================== */
 @theme {
-  /* ---- Typography ---- */
-  --font-sans: 'Poppins', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  /* Elegant high-contrast serif from the salon's own artwork — headings and
-     brand moments. --font-script keeps its name (existing components use
-     `font-script` for the hero's highlighted word) but is now Playfair italic. */
-  --font-display: 'Playfair Display', ui-serif, Georgia, serif;
-  --font-script: 'Playfair Display', ui-serif, Georgia, serif;
+  /* ---- Typography: the Jasmine Brand Guidelines (2026), both businesses ----
+     Cinzel for headlines, Cormorant Garamond italic for statements (the
+     `font-script` name is kept for the components that already use it),
+     Montserrat for text and UI. */
+  --font-sans: 'Montserrat', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: 'Cinzel', ui-serif, Georgia, serif;
+  --font-script: 'Cormorant Garamond', ui-serif, Georgia, serif;
+  --font-brand: 'Cinzel', ui-serif, Georgia, serif;
 
-  /* ---- Brand palette: Jasmine Aesthetic Studio ----
-     Sampled from the salon's anniversary artwork: hot magenta on white with
-     a blush tint, plus a deep berry for dark sections. Byte-identical with the
-     admin panel and POS app tokens. The legacy --color-brand-* names are kept
-     (mapped onto the new palette) so nothing that still references them breaks. */
-  --color-brand-pink: #e6007e;
-  --color-brand-blush: #fedef3;
-  --color-brand-berry: #2a0a1e;
-  --color-brand-greige: #f6d3e6; /* surfaces, borders, dividers ONLY */
-  --color-brand-taupe: #c4006b;
-  --color-brand-brown: #e6007e;
-  --color-brand-choco: #2a0a1e;
+  /* ---- Brand palette: the skin clinic's, shared by the studio ----
+     Jasmine Crimson, Deep Garnet, Ivory Silk, Petal Blush and Lotus Gold
+     ([data-brand='clinic'] below sets the same values). The legacy
+     --color-brand-* names are kept, mapped onto this palette, so nothing that
+     still references them breaks. */
+  --color-brand-burgundy: #7e0f1b;
+  --color-brand-maroon: #45080f;
+  --color-brand-pink: #7e0f1b;
+  --color-brand-blush: #f7ecea;
+  --color-brand-berry: #1c1315;
+  --color-brand-greige: #efe6e0; /* surfaces, borders, dividers ONLY */
+  --color-brand-taupe: #5e0b14;
+  --color-brand-brown: #7e0f1b;
+  --color-brand-choco: #1c1315;
+  /* Lotus Gold: the logo, fine lines and key words on crimson or garnet.
+     2:1 on ivory, so never text on a light ground or a large flat background. */
+  --color-brand-champagne: #d2ac67;
+  --color-gold: #d2ac67;
 
   /* ---- Brand roles ----
-     #e6007e carries white text at 4.50:1 (AA). Small pink TEXT on white uses
-     --color-primary-text (6.97:1) instead. */
-  --color-primary: #e6007e; /* CTAs, active states, links */
-  --color-primary-hover: #c4006b;
-  --color-primary-tint: #fde8f3; /* blush — badge/pill backgrounds */
-  --color-primary-text: #b0005f; /* small brand-coloured text */
-  --color-accent: #b0005f; /* sparing use: promo tags, highlights */
-  --color-accent-hover: #8e004c;
+     Jasmine Crimson carries white text at 10:1 and is 9.6:1 as text on
+     ivory. On dark surfaces (dark theme, crimson bands) brand colour is
+     primary-light, Lotus Gold. */
+  --color-primary: #7e0f1b; /* CTAs, active states, links */
+  --color-primary-hover: #5e0b14;
+  --color-primary-tint: #f7ecea; /* blush: badge and pill backgrounds */
+  --color-primary-soft: #ebcfc9; /* Petal Blush */
+  --color-primary-text: #7e0f1b; /* small brand-coloured text */
+  --color-primary-light: #d2ac67; /* brand colour on dark surfaces */
+  --color-accent: #7e0f1b;
+  --color-accent-hover: #5e0b14;
 
-  /* "Black" is the brand's deep berry — 16.9:1 on white, so headings and dark
-     bands stay just as readable while sitting in the pink family. */
-  --color-black: #2a0a1e;
+  /* "Black" is Onyx, the brand's ink: 17:1 on ivory. */
+  --color-black: #1c1315;
   --color-white: #ffffff;
-  --color-background: #fffafc;
-  --color-background-alt: #fdf0f6;
+  --color-background: #faf5ec; /* Ivory Silk: the page */
+  --color-background-alt: #f7ecea; /* Petal Blush, 40%: the alternate band */
 
-  /* Full-bleed dark sections (promo/offer bands). White text = 15.8:1. */
-  --color-surface-dark: #3a0d28;
+  /* Full-bleed dark sections (footer, promo/offer bands): Deep Garnet. */
+  --color-surface-dark: #45080f;
 
-  --color-text-secondary: #5e4a56;
-  --color-text-muted: #7a6f75;
+  --color-text-secondary: #574e50;
+  --color-text-muted: #6b5f63;
 
-  --color-border: #f1dbe7;
+  /* Card and divider lines: Lotus Gold at 50% on ivory, as the clinic's. */
+  --color-border: #ead9b9;
 
-  /* ---- Rose-neutral ramp ----
+  /* ---- Warm neutral ramp ----
      OVERRIDES Tailwind's stock `neutral-*` so the ~130 existing `text-neutral-500`,
-     `border-neutral-200`, ... usages pick up the brand tint automatically. 500
-     sits at 4.82:1 on white so muted body text clears AA. */
-  --color-neutral-50: #fbf9fa;
-  --color-neutral-100: #f5f1f3;
-  --color-neutral-200: #eae4e7;
-  --color-neutral-300: #d9d1d5;
-  --color-neutral-400: #aca2a7;
-  --color-neutral-500: #7a6f75;
-  --color-neutral-600: #5e545a;
-  --color-neutral-700: #463e43;
-  --color-neutral-800: #30292e;
-  --color-neutral-900: #221c20;
-  --color-neutral-950: #160f13;
+     `border-neutral-200`, ... usages pick up the brand tint automatically. Every
+     text-bearing step clears AA on white and ivory. */
+  --color-neutral-50: #fbf9f8;
+  --color-neutral-100: #f5f0ee;
+  --color-neutral-200: #ebe2de;
+  --color-neutral-300: #dbd0cc;
+  --color-neutral-400: #7d7275; /* 4.6:1 on white: still small text */
+  --color-neutral-500: #6b5f63;
+  --color-neutral-600: #574e50;
+  --color-neutral-700: #463e40;
+  --color-neutral-800: #30292b;
+  --color-neutral-900: #221c1e;
+  --color-neutral-950: #160f12;
 
   /* ---- Semantic / feedback colors (forms, alerts, toasts) ---- */
   --color-success: #2e7d32;
@@ -91,12 +101,12 @@
   --color-warning-tint: #fdf3e2;
 
   /* ---- Radius ---- */
-  --radius-lg: 16px; /* project default — cards, buttons, inputs */
+  --radius-lg: 0.375rem; /* cards, inputs and pictures, as the clinic's (buttons are pills) */
 
-  /* ---- Shadows (soft, low-opacity) — tinted berry/pink, not neutral black. */
-  --shadow-soft: 0 4px 16px rgb(42 10 30 / 0.07);
-  --shadow-soft-lg: 0 16px 48px rgb(42 10 30 / 0.13);
-  --shadow-brand: 0 8px 24px rgb(230 0 126 / 0.3);
+  /* ---- Shadows (soft, low-opacity): the clinic's, tinted garnet. */
+  --shadow-soft: 0 2px 14px rgb(69 8 15 / 0.06);
+  --shadow-soft-lg: 0 14px 34px rgb(69 8 15 / 0.16);
+  --shadow-brand: 0 8px 24px rgb(126 15 27 / 0.28);
 
   /* ---- Responsive breakpoints ----
      Tailwind v4 defaults are kept (sm 640 / md 768 / lg 1024 / xl 1280 / 2xl 1536).
@@ -121,11 +131,158 @@
 */
 
 /* ==========================================================================
+   Skin clinic — Jasmine Skin Clinic Brand Guidelines, edition 01 (2026)
+   Its colours by role, so a page names the role once and follows the theme.
+   ========================================================================== */
+@theme inline {
+  --color-clinic-page: var(--clinic-page);
+  --color-clinic-band: var(--clinic-band);
+  --color-clinic-card: var(--clinic-card);
+  --color-clinic-field: var(--clinic-field);
+  --color-clinic-line: var(--clinic-line);
+  --color-clinic-field-line: var(--clinic-field-line);
+  --color-clinic-ink: var(--clinic-ink);
+  --color-clinic-muted: var(--clinic-muted);
+  --color-clinic-brand: var(--clinic-brand);
+  --color-clinic-danger: var(--clinic-danger);
+  --color-clinic-media-from: var(--clinic-media-from);
+  --color-clinic-media-to: var(--clinic-media-to);
+  /* Lotus Gold is a jewel: the logo, fine lines and key words on crimson or
+     garnet. Never text on a light ground (2:1) or a large flat background. */
+  --color-clinic-gold: #d2ac67;
+}
+
+/* Colours the shared home hero (HeroCarousel) takes from whichever business
+   it heads. */
+:root {
+  --hero-ground: var(--color-background);
+  --hero-ink: var(--color-black);
+  --hero-glow: #f0dbd6;
+  --hero-accent: var(--color-primary);
+  --hero-sparkle: #d2ac67;
+  --hero-highlight-from: #7e0f1b;
+  --hero-highlight-via: #7e0f1b;
+  --hero-highlight-to: #7e0f1b;
+}
+
+:root[data-theme='dark'] {
+  --hero-ground: var(--color-surface-dark);
+  --hero-ink: #faf5ec;
+  --hero-glow: rgba(126, 15, 27, 0.9);
+  --hero-accent: #d2ac67;
+  --hero-sparkle: #d2ac67;
+  --hero-highlight-from: #efddb4;
+  --hero-highlight-via: #d2ac67;
+  --hero-highlight-to: #d2ac67;
+}
+
+:root[data-brand='clinic'] {
+  --font-sans: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Cinzel', ui-serif, Georgia, serif; /* headlines */
+  --font-script: 'Cormorant Garamond', ui-serif, Georgia, serif; /* statements, in italic; numerals, in roman */
+
+  --color-primary: #7e0f1b; /* Jasmine Crimson */
+  --color-primary-hover: #5e0b14;
+  --color-primary-tint: #f7ecea;
+  --color-primary-soft: #ebcfc9; /* Petal Blush */
+  --color-primary-text: #7e0f1b;
+  --color-primary-light: #d2ac67;
+  --color-accent: #7e0f1b;
+  --color-surface-dark: #45080f; /* Deep Garnet */
+  --color-black: #1c1315; /* Onyx */
+  --color-neutral-500: #6b5f63; /* 5:1 on ivory */
+
+  --clinic-page: #faf5ec; /* Ivory Silk */
+  --clinic-band: #f7ecea; /* Petal Blush, 40% */
+  --clinic-card: #ffffff;
+  --clinic-field: #ffffff;
+  --clinic-line: #ead9b9; /* Lotus Gold, 50% on ivory */
+  --clinic-field-line: #a58a5c;
+  --clinic-ink: #1c1315;
+  --clinic-muted: #574e50;
+  --clinic-brand: #7e0f1b; /* brand-coloured text and outlines */
+  --clinic-danger: #b3261e;
+  --clinic-media-from: #f0ddd8; /* behind a picture: blush to champagne */
+  --clinic-media-to: #efddb4;
+
+  --hero-ground: var(--clinic-page);
+  --hero-ink: var(--clinic-ink);
+  --hero-glow: #f0dbd6;
+  --hero-accent: #7e0f1b;
+  --hero-sparkle: #d2ac67;
+  --hero-highlight-from: #7e0f1b;
+  --hero-highlight-via: #7e0f1b;
+  --hero-highlight-to: #7e0f1b;
+}
+
+:root[data-brand='clinic'][data-theme='dark'] {
+  --clinic-page: #45080f;
+  --clinic-band: #38060c;
+  --clinic-card: #5a0c16;
+  --clinic-field: #38060c;
+  --clinic-line: #7c4333;
+  --clinic-field-line: #b18a58;
+  --clinic-ink: #faf5ec;
+  --clinic-muted: #ebcfc9;
+  --clinic-brand: #d2ac67;
+  --clinic-danger: #ffb4ab;
+  --clinic-media-from: #7e0f1b;
+  --clinic-media-to: #45080f;
+
+  --hero-glow: rgba(126, 15, 27, 0.9);
+  --hero-accent: #d2ac67;
+  --hero-highlight-from: #efddb4;
+  --hero-highlight-via: #d2ac67;
+  --hero-highlight-to: #d2ac67;
+}
+
+/* ==========================================================================
    Base element defaults
    ========================================================================== */
 :root {
   --color-canvas: var(--color-background);
   --color-canvas-fg: var(--color-black);
+}
+
+/* The studio's dark theme covers the whole page, as the clinic's does, in the
+   clinic's dark colours. The studio's sections were built light-only
+   (bg-white cards, text-black headings, …), so instead of a dark: variant on
+   every one of them, these rules give their light surfaces and inks dark
+   equivalents. An element that already says what it wants in the dark theme
+   (a dark: class) is left alone, and so is everything on a band that is dark
+   in both themes. */
+:root[data-brand='studio'][data-theme='dark'] {
+  --studio-page: #45080f;
+  --studio-band: #38060c;
+  --studio-card: #5a0c16;
+  --studio-line: #7c4333;
+  --studio-ink: #faf5ec;
+  --studio-muted: #ebcfc9;
+  --color-canvas: var(--studio-page);
+  --color-canvas-fg: var(--studio-ink);
+  --color-primary-text: #d2ac67;
+}
+
+:root[data-brand='studio'][data-theme='dark'] #root :is(.bg-background):not([class*='dark:bg-'], :where([data-on-dark], .bg-surface-dark, .bg-black) *) {
+  background-color: var(--studio-page);
+}
+:root[data-brand='studio'][data-theme='dark'] #root :is(.bg-background-alt, .bg-primary-tint, .bg-brand-blush, .bg-neutral-50, .bg-neutral-100):not([class*='dark:bg-'], :where([data-on-dark], .bg-surface-dark, .bg-black) *) {
+  background-color: var(--studio-band);
+}
+:root[data-brand='studio'][data-theme='dark'] #root .bg-white:not([class*='dark:bg-'], :where([data-on-dark], .bg-surface-dark, .bg-black) *) {
+  background-color: var(--studio-card);
+}
+:root[data-brand='studio'][data-theme='dark'] #root :is(.text-black, .text-neutral-900, .text-neutral-800, .text-neutral-700):not([class*='dark:text-'], :where([data-on-dark], .bg-surface-dark, .bg-black) *) {
+  color: var(--studio-ink);
+}
+:root[data-brand='studio'][data-theme='dark'] #root :is(.text-neutral-600, .text-neutral-500, .text-neutral-400, .text-text-secondary, .text-text-muted):not([class*='dark:text-'], :where([data-on-dark], .bg-surface-dark, .bg-black) *) {
+  color: var(--studio-muted);
+}
+:root[data-brand='studio'][data-theme='dark'] #root .text-primary:not([class*='dark:text-'], :where([data-on-dark], .bg-surface-dark, .bg-black, .bg-white) *) {
+  color: var(--color-primary-light);
+}
+:root[data-brand='studio'][data-theme='dark'] #root :is(.border-neutral-100, .border-neutral-200, .border-neutral-300, .border-border, .border-black):not([class*='dark:border-']) {
+  border-color: var(--studio-line);
 }
 
 /* Scoped: only the page canvas flips here. The content sections stay light
@@ -135,10 +292,14 @@
    navbar, footer, offer/promo, page heroes) set their own light text with
    `dark:` utilities — see the Navbar for a fully dark-aware component. */
 :root[data-theme='dark'] {
-  /* Berry-tinted, matching the brand — a neutral #0b0b0c canvas reads cold
-     next to the pink surfaces sitting on top of it. */
-  --color-canvas: #1a0712;
+  /* Garnet, matching the brand. */
+  --color-canvas: #45080f;
   --color-canvas-fg: var(--color-black);
+}
+
+:root[data-brand='clinic'] {
+  --color-canvas: var(--clinic-page);
+  --color-canvas-fg: var(--clinic-ink);
 }
 
 @layer base {
@@ -181,6 +342,18 @@
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+  }
+
+  /* Burgundy disappears on maroon: light rose ring in dark mode and the footer. */
+  [data-theme='dark'] :focus-visible,
+  [data-on-dark] :focus-visible,
+  .bg-surface-dark :focus-visible {
+    outline-color: var(--color-primary-light);
+  }
+
+  ::selection {
+    background: var(--color-primary-soft);
+    color: var(--color-brand-berry);
   }
 }
 
@@ -251,10 +424,10 @@
 
 @keyframes hero-ping {
   0% {
-    box-shadow: 0 0 0 0 rgb(230 0 126 / 0.6);
+    box-shadow: 0 0 0 0 rgb(122 22 40 / 0.6);
   }
   100% {
-    box-shadow: 0 0 0 8px rgb(230 0 126 / 0);
+    box-shadow: 0 0 0 8px rgb(122 22 40 / 0);
   }
 }
 
@@ -296,7 +469,7 @@
   animation: hero-ping 1.8s ease-out infinite;
 }
 
-/* Dark theme: feather the artwork's edges so its own berry backdrop melts
+/* Dark theme: feather the artwork's edges so its own backdrop melts
    into the section instead of sitting there as a square. */
 [data-theme='dark'] .hero-art {
   -webkit-mask-image:

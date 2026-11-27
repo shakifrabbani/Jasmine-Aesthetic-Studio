@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { ThemeContext } from './ThemeContext'
 
 const STORAGE_KEY = 'tnb-theme'
@@ -15,7 +15,8 @@ function getInitialTheme() {
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(getInitialTheme)
 
-  useEffect(() => {
+  // Before paint: a visitor who chose dark never sees a flash of light.
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
     localStorage.setItem(STORAGE_KEY, theme)
   }, [theme])

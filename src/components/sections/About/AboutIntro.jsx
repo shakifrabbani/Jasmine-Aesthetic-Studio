@@ -29,7 +29,7 @@ export function AboutIntro() {
 
   if (isLoading) {
     return (
-      <section className="bg-white py-24">
+      <section className="bg-background-alt py-24">
         <Container>
           <div className="grid items-center gap-16 lg:grid-cols-2">
             <Skeleton className="aspect-4/5 w-full max-w-md" />
@@ -55,7 +55,7 @@ export function AboutIntro() {
   ]
 
   return (
-    <section className="bg-white py-24">
+    <section className="bg-background-alt py-24">
       <Container>
         <div className="grid items-center gap-16 lg:grid-cols-2">
           <motion.div

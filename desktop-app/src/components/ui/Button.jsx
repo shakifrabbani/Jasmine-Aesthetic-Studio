@@ -2,7 +2,7 @@ import { Loader2 } from 'lucide-react'
 
 const VARIANTS = {
   primary: 'bg-primary text-white hover:bg-primary-hover shadow-md shadow-primary/25 disabled:shadow-none',
-  dark: 'bg-neutral-900 text-white hover:bg-neutral-800',
+  dark: 'bg-sidebar text-white hover:bg-sidebar-hover',
   outline: 'border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50',
   soft: 'bg-primary-tint text-primary-text hover:bg-primary-soft',
   ghost: 'text-neutral-600 hover:bg-neutral-100',

@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\ApiExceptionHandler;
+use App\Http\Middleware\EnsureClinicMember;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\RequireBranchContext;
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'branch.context' => ResolveBranchContext::class,
             'branch.required' => RequireBranchContext::class,
             'role' => EnsureUserHasRole::class,
+            'clinic' => EnsureClinicMember::class,
         ]);
 
         // Branch resolution reads the authenticated user, so it must always
@@ -36,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // role gate and the required-branch guard in turn read what it set.
         $middleware->appendToPriorityList(Authenticate::class, ResolveBranchContext::class);
         $middleware->appendToPriorityList(ResolveBranchContext::class, EnsureUserHasRole::class);
+        $middleware->appendToPriorityList(ResolveBranchContext::class, EnsureClinicMember::class);
         $middleware->appendToPriorityList(EnsureUserHasRole::class, RequireBranchContext::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

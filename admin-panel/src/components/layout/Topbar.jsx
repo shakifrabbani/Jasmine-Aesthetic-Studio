@@ -7,6 +7,7 @@ import { SearchBar } from '@/components/ui/SearchBar'
 import { NotificationBell } from '@/components/layout/NotificationBell'
 import { ProfileMenu } from '@/components/layout/ProfileMenu'
 import { BranchSwitcher } from '@/components/layout/BranchSwitcher'
+import { WorkspaceTabs } from '@/components/layout/WorkspaceTabs'
 import { useRole } from '@/hooks/useRole'
 
 export function Topbar({ breadcrumbItems = [], notifications = [] }) {
@@ -20,12 +21,13 @@ export function Topbar({ breadcrumbItems = [], notifications = [] }) {
   }
 
   return (
-    <header className="flex h-16 items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 sm:px-6">
-      <div className="flex min-w-0 items-center gap-3">
+    <header className="flex h-18 shrink-0 items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
+      {/* The menu button never gives way to the tabs on a phone. */}
+      <div className="flex shrink-0 items-center gap-3 sm:min-w-0 sm:shrink">
         <button
           type="button"
           onClick={handleMenuClick}
-          className="rounded-md p-2 text-gray-500 hover:bg-gray-100"
+          className="shrink-0 rounded-md p-2 text-primary hover:bg-white"
           aria-label="Toggle sidebar"
         >
           <Menu size={20} />
@@ -33,11 +35,13 @@ export function Topbar({ breadcrumbItems = [], notifications = [] }) {
         {breadcrumbItems.length > 0 && <Breadcrumb items={breadcrumbItems} className="hidden sm:flex" />}
       </div>
 
-      <div className="hidden max-w-sm flex-1 lg:block">
+      <WorkspaceTabs />
+
+      <div className="hidden max-w-sm flex-1 2xl:block">
         <SearchBar value={search} onChange={setSearch} />
       </div>
 
-      <div className="flex items-center gap-1 sm:gap-2">
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
         {/* The owner switches between branches; a Branch Admin is always in their own. */}
         {isSuperAdmin ? (
           <BranchSwitcher />

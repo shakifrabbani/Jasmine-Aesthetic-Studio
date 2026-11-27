@@ -9,9 +9,9 @@ import { Wallet } from 'lucide-react'
 import { CHART_TOOLTIP_STYLE } from '@/components/ui/charts/palette'
 import { formatCurrency } from '@/utils/format'
 
-// Fixed per-method colors (not the brand palette) so "Cash" always reads the
+// Fixed per-method colors, in hues that sit with the brand, so "Cash" always reads the
 // same regardless of how many methods currently have a nonzero amount.
-const COLORS = { Cash: '#10b981', Card: '#3b82f6', 'Bank Transfer': '#8b5cf6', 'Online Payment': '#f59e0b' }
+const COLORS = { Cash: '#6b8f71', Card: '#7e0f1b', 'Bank Transfer': '#5b6b7a', 'Online Payment': '#d2ac67', Online: '#d2ac67' }
 
 /**
  * How much of everything collected (kiosk checkouts + any payment recorded

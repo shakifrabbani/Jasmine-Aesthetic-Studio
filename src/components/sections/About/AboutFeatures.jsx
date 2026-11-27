@@ -17,7 +17,7 @@ export function AboutFeatures() {
   if (features.length === 0) return null
 
   return (
-    <section className="bg-white py-24">
+    <section className="bg-background-alt py-24">
       <Container>
         <SectionHeader eyebrow="What Sets Us Apart" title="Our Features" />
 

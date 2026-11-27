@@ -9,6 +9,9 @@ use App\Http\Controllers\Api\V1\BlogTagController;
 use App\Http\Controllers\Api\V1\BranchController;
 use App\Http\Controllers\Api\V1\CashRegisterController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\Clinic\ClinicController;
+use App\Http\Controllers\Api\V1\Clinic\PublicClinicController;
+use App\Http\Controllers\Api\V1\Clinic\ResourceController;
 use App\Http\Controllers\Api\V1\CouponController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -110,6 +113,45 @@ Route::prefix('auth')->name('auth.')->group(function () {
         Route::post('/refresh', [AuthController::class, 'refresh'])->name('refresh');
         Route::get('/me', [AuthController::class, 'me'])->name('me');
     });
+});
+
+/*
+|--------------------------------------------------------------------------
+| Skin clinic — its own patients, sales and stock (clinic_* tables), behind
+| the same login. ClinicAccess decides who may do what, per request.
+|--------------------------------------------------------------------------
+*/
+Route::prefix('public/clinic')->name('public.clinic.')->group(function () {
+    Route::get('/', [PublicClinicController::class, 'show'])->name('show');
+    Route::post('/appointments', [PublicClinicController::class, 'book'])->middleware('throttle:6,1')->name('book');
+});
+
+Route::middleware(['auth:sanctum', 'branch.context', 'clinic'])->prefix('clinic')->name('clinic.')->group(function () {
+    Route::get('/me', [ClinicController::class, 'me'])->name('me');
+    Route::get('/dashboard', [ClinicController::class, 'dashboard'])->name('dashboard');
+    Route::get('/reports', [ClinicController::class, 'report'])->name('reports');
+    Route::get('/settings', [ClinicController::class, 'settings'])->name('settings');
+    Route::put('/settings', [ClinicController::class, 'updateSettings'])->name('settings.update');
+    Route::get('/users', [ClinicController::class, 'users'])->name('users');
+    Route::post('/users', [ClinicController::class, 'storeUser'])->name('users.store');
+    Route::put('/users/{uuid}', [ClinicController::class, 'updateUser'])->name('users.update');
+    Route::get('/notifications', [ClinicController::class, 'notifications'])->name('notifications');
+    Route::post('/notifications/read', [ClinicController::class, 'readNotifications'])->name('notifications.read');
+    Route::get('/audit', [ClinicController::class, 'audit'])->name('audit');
+    Route::post('/invoices', [ClinicController::class, 'storeInvoice'])->name('invoices.store');
+    Route::post('/invoices/{uuid}/payments', [ClinicController::class, 'payInvoice'])->name('invoices.pay');
+    Route::post('/invoices/{uuid}/void', [ClinicController::class, 'voidInvoice'])->name('invoices.void');
+    Route::get('/photos/{uuid}/file', [ResourceController::class, 'photo'])->name('photos.file');
+    Route::post('/products/{uuid}/stock', [ResourceController::class, 'adjustStock'])->name('products.stock');
+    Route::get('/products/{uuid}/stock', [ResourceController::class, 'stockHistory'])->name('products.stock.history');
+    Route::get('/lookup/{resource}', [ResourceController::class, 'lookup'])->name('lookup');
+
+    $resources = implode('|', array_keys(ResourceController::RESOURCES));
+    Route::get('/{resource}', [ResourceController::class, 'index'])->where('resource', $resources)->name('index');
+    Route::post('/{resource}', [ResourceController::class, 'store'])->where('resource', $resources)->name('store');
+    Route::get('/{resource}/{uuid}', [ResourceController::class, 'show'])->where('resource', $resources)->name('show');
+    Route::put('/{resource}/{uuid}', [ResourceController::class, 'update'])->where('resource', $resources)->name('update');
+    Route::delete('/{resource}/{uuid}', [ResourceController::class, 'destroy'])->where('resource', $resources)->name('destroy');
 });
 
 Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {

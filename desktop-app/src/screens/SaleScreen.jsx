@@ -155,7 +155,7 @@ export function SaleScreen({ prefs, onSaleCompleted }) {
     <div className="flex h-full flex-1">
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar title="Services" subtitle="Tap services and products to add them to the bill, then fill in the client and who served them." />
-        <div className="flex min-h-0 flex-1 flex-col px-8 pt-6">
+        <div className="flex min-h-0 flex-1 flex-col px-8 pt-6 max-[1199px]:px-5">
           {cachedAt && (
             <p className="mb-3 rounded-xl bg-warning-tint px-4 py-2 text-xs text-warning">
               Offline — selling from the menu this till saved {formatDateTime(cachedAt)}. Any price changed since is flagged for the admin when the sale syncs.

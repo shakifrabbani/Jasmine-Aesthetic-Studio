@@ -42,7 +42,7 @@ export const TeamCard = memo(function TeamCard({ member }) {
     <motion.div
       whileHover={{ y: -6 }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="group shadow-soft hover:shadow-soft-lg overflow-hidden rounded-lg bg-white transition-shadow duration-300"
+      className="group shadow-soft hover:shadow-soft-lg overflow-hidden rounded-lg bg-white border border-border transition-shadow duration-300"
     >
       <div className="bg-primary-tint relative aspect-square overflow-hidden">
         {image && !photoFailed ? (
@@ -68,7 +68,7 @@ export const TeamCard = memo(function TeamCard({ member }) {
       </div>
 
       <div className="p-4 text-center">
-        <h3 className="text-lg font-semibold text-black">{name}</h3>
+        <h3 className="font-display text-primary-text font-semibold tracking-[0.04em] text-lg">{name}</h3>
         {role && <p className="text-primary-text mt-0.5 text-sm font-medium">{role}</p>}
 
         {specialties.length > 0 && (

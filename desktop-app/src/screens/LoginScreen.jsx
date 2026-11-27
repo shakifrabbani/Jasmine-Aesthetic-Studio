@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Eye, EyeOff, Lock, Mail, MonitorSmartphone } from 'lucide-react'
 import { useSession } from '../providers/SessionContext'
 import { apiErrorMessage } from '../api/client'
-import { BrandBadge, BrandLogo } from '../components/brand/BrandMark'
+import { BrandLogo, BrandName } from '../components/brand/BrandMark'
 import { Button } from '../components/ui/Button'
 import { TextField } from '../components/ui/Field'
 import { platform } from '../lib/platform'
@@ -52,24 +52,29 @@ export function LoginScreen() {
   return (
     <div className="flex h-full">
       {/* Brand panel */}
-      <div className="relative hidden w-[46%] flex-col justify-between overflow-hidden bg-gradient-to-br from-primary via-[#d4006f] to-brand-berry p-14 text-white lg:flex">
-        <div aria-hidden className="absolute -right-24 -top-24 h-96 w-96 rounded-full border-[28px] border-white/10" />
-        <div aria-hidden className="absolute -bottom-40 -left-20 h-[28rem] w-[28rem] rounded-full bg-white/10 blur-2xl" />
+      <div className="relative hidden w-[46%] flex-col justify-between overflow-hidden bg-linear-to-br from-primary via-primary-hover to-sidebar p-14 text-white lg:flex">
+        <div aria-hidden className="absolute -right-28 -top-28 h-96 w-96 rounded-full border border-white/10" />
+        <div aria-hidden className="absolute -right-12 -top-12 h-64 w-64 rounded-full border border-white/10" />
+        <div aria-hidden className="absolute -bottom-40 -left-20 h-[28rem] w-[28rem] rounded-full bg-black/15 blur-3xl" />
 
-        <BrandBadge className="relative h-36 w-36 ring-8 ring-white/15" />
+        <div className="relative flex items-center gap-5">
+          <BrandLogo surface="dark" className="h-24 drop-shadow-[0_12px_30px_rgba(0,0,0,0.25)]" />
+          <BrandName surface="dark" size="md" />
+        </div>
 
         <div className="relative">
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-widest">
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest">
             <MonitorSmartphone size={14} /> Branch POS
           </p>
           <h1 className="mt-5 font-display text-5xl font-semibold leading-tight">
-            Every set,
+            Every client,
             <br />
             every sale —
             <br />
-            <span className="text-brand-blush">one tap away.</span>
+            <span className="text-primary-light italic">one tap away.</span>
           </h1>
-          <p className="mt-5 max-w-sm text-white/80">
+          <span aria-hidden className="mt-6 block h-px w-16 bg-brand-champagne" />
+          <p className="mt-6 max-w-sm text-white/80">
             Ring up services and deals, and check clients in and out of their appointments — for your branch.
           </p>
         </div>
@@ -80,8 +85,9 @@ export function LoginScreen() {
       {/* Form */}
       <div className="flex flex-1 items-center justify-center bg-background px-8">
         <form onSubmit={submit} className="w-full max-w-sm" noValidate>
-          <div className="mb-8 lg:hidden">
-            <BrandLogo className="h-24 w-24" />
+          <div className="mb-8 flex items-center gap-4 lg:hidden">
+            <BrandLogo className="h-16" />
+            <BrandName />
           </div>
           <h2 className="font-display text-3xl font-semibold text-neutral-900">Sign in to your branch</h2>
           <p className="mt-2 text-sm text-neutral-500">

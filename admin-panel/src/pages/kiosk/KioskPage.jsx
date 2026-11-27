@@ -186,8 +186,8 @@ export function KioskPage() {
 
   const cards = [
     { label: "Today's Sales", value: formatCurrency(stats.data?.today_sales), icon: DollarSign, tone: 'primary' },
-    { label: 'This Week', value: formatCurrency(stats.data?.week_sales), icon: CalendarDays, tone: 'blue' },
-    { label: 'This Month', value: formatCurrency(stats.data?.month_sales), icon: CalendarRange, tone: 'blue' },
+    { label: 'This Week', value: formatCurrency(stats.data?.week_sales), icon: CalendarDays, tone: 'rose' },
+    { label: 'This Month', value: formatCurrency(stats.data?.month_sales), icon: CalendarRange, tone: 'rose' },
     { label: 'Collected', value: formatCurrency(stats.data?.collected), icon: Wallet, tone: 'green' },
     { label: 'Outstanding', value: formatCurrency(stats.data?.outstanding), hint: stats.data ? `${stats.data.unpaid_count} unpaid bill${stats.data.unpaid_count === 1 ? '' : 's'}` : undefined, icon: AlertCircle, tone: 'amber' },
   ]

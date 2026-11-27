@@ -18,7 +18,7 @@ export function Pricing() {
   if (section && section.is_active === false) return null
 
   return (
-    <section id="pricing" className="scroll-mt-24 bg-white py-24">
+    <section id="pricing" className="scroll-mt-24 bg-background-alt py-24">
       <Container>
         <SectionHeader
           eyebrow="Pricing Plans"

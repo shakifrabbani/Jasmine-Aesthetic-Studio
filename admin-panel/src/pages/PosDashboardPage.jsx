@@ -73,7 +73,7 @@ export function PosDashboardPage({ embedded = false }) {
           : 'Rung up on the POS'
         : undefined,
       icon: Receipt,
-      tone: 'blue',
+      tone: 'rose',
     },
     {
       to: invoicesHref(dashboardDates('today')),
@@ -97,7 +97,7 @@ export function PosDashboardPage({ embedded = false }) {
       value: formatCurrency(data?.month_sales),
       hint: data ? `This week: ${formatCurrency(data.week_sales)}` : undefined,
       icon: CalendarRange,
-      tone: 'blue',
+      tone: 'rose',
     },
     {
       to: invoicesHref({ status: 'due' }),

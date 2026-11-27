@@ -4,7 +4,6 @@ import { ROUTES } from '@/constants/routes'
 import { SITE_CONFIG } from '@/config/site'
 import { SERVICES_MEGA_MENU } from '@/data/megaMenu'
 import { SERVICE_SEARCH } from '@/data/services'
-import { useIsHomeRoute } from '@/hooks/useIsHomeRoute'
 
 const NAV_LINKS = [
   { to: ROUTES.HOME, label: 'Home' },
@@ -24,25 +23,23 @@ const SEARCH_DATA = SERVICE_SEARCH.map((term) => ({
 
 /**
  * App-specific wiring over the generic ui/Navbar — supplies the salon's brand,
- * routes, mega menu content, search data, and CTA. The navbar is
- * transparent-over-hero only on the Home route, which has a dark hero
- * section behind it; every other page needs the solid variant from the start.
+ * routes, mega menu content, search data, and CTA: a crimson band with a gold
+ * rule on every page, as the clinic's header.
  */
 export function Header() {
-  const isHome = useIsHomeRoute()
-
   return (
     <Navbar
       brand={
         <Link to={ROUTES.HOME} aria-label={`${SITE_CONFIG.fullName} — home`} className="block">
-          <Logo className="h-12 w-12 md:h-16 md:w-16" />
+          <Logo surface="dark" markClassName="h-9 md:h-11" />
         </Link>
       }
       links={NAV_LINKS}
-      transparentOnTop={isHome}
+      onBrand
+      className="border-gold border-b-2 bg-primary shadow-md"
       search={{ data: SEARCH_DATA, placeholder: 'Search services…' }}
       actions={
-        <Button to={ROUTES.BOOK} variant="primary" size="sm">
+        <Button to={ROUTES.BOOK} variant="light" size="sm">
           Book Appointment
         </Button>
       }

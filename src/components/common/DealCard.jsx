@@ -69,7 +69,7 @@ export const DealCard = memo(function DealCard({ service, currency }) {
     <motion.div
       whileHover={{ y: -6 }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="shadow-soft hover:shadow-soft-lg flex flex-col overflow-hidden rounded-lg bg-white transition-shadow duration-300"
+      className="shadow-soft hover:shadow-soft-lg flex flex-col overflow-hidden rounded-lg bg-white border border-border transition-shadow duration-300"
     >
       <div className="bg-primary-tint relative aspect-3/4">
         {image && (
@@ -116,7 +116,7 @@ export const DealCard = memo(function DealCard({ service, currency }) {
           )}
         </div>
 
-        <h3 className="font-display text-2xl font-semibold tracking-tight">{name}</h3>
+        <h3 className="font-display text-primary-text font-semibold tracking-[0.04em] text-2xl">{name}</h3>
         <p className="flex-1 text-neutral-500">{description}</p>
 
         <Button to={bookHref} variant="dark" size="md" className="w-fit gap-2">

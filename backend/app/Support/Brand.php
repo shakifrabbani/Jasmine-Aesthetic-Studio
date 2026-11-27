@@ -27,10 +27,10 @@ final class Brand
      */
     public static function logoDataUri(bool $mono = false): ?string
     {
-        // JPEG on white: dompdf embeds it as-is (~17 KB), where a transparent
+        // JPEG on white: dompdf embeds it as-is (~45 KB), where a transparent
         // PNG gets re-encoded uncompressed and bloats every PDF to ~900 KB.
         // $mono: the all-black logo for bills, which must print clearly in
-        // black and white (pink on a mono printer is a pale grey).
+        // black and white (burgundy on a mono printer is a muddy grey).
         $path = resource_path($mono ? 'brand/logo-mono.jpg' : 'brand/logo.jpg');
 
         return is_file($path) ? 'data:image/jpeg;base64,'.base64_encode((string) file_get_contents($path)) : null;

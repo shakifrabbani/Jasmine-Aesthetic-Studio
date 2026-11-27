@@ -7,6 +7,7 @@ import { Button, Card, Input, Alert } from '@/components/ui'
 import { useChangePassword } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { applyApiErrors } from '@/utils/applyApiErrors'
+import { useAccountBase } from '@/hooks/useAccountBase'
 import { ROUTES } from '@/constants/routes'
 
 const changePasswordSchema = z
@@ -30,6 +31,7 @@ const changePasswordSchema = z
   })
 
 export function ChangePasswordPage() {
+  const accountBase = useAccountBase()
   const changePassword = useChangePassword()
   const toast = useToast()
   const navigate = useNavigate()
@@ -48,7 +50,7 @@ export function ChangePasswordPage() {
     changePassword.mutate(values, {
       onSuccess: () => {
         toast.success('Password changed', 'Other devices have been signed out.')
-        navigate(ROUTES.PROFILE)
+        navigate(accountBase + ROUTES.PROFILE)
       },
       onError: (error) => {
         const message = applyApiErrors(error, setError)
@@ -62,7 +64,7 @@ export function ChangePasswordPage() {
       <div>
         <h1 className="text-2xl font-semibold text-gray-900">Change password</h1>
         <p className="mt-1 text-sm text-gray-500">
-          <Link to={ROUTES.PROFILE} className="text-primary-hover hover:underline">
+          <Link to={accountBase + ROUTES.PROFILE} className="text-primary-hover hover:underline">
             Back to profile
           </Link>
         </p>

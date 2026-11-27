@@ -1,0 +1,144 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Clinic;
+
+use App\Models\User;
+use App\Support\ClinicAccess;
+use App\Traits\HasUuid;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+/**
+ * A clinic record. Each subclass says what the one generic clinic controller
+ * (Clinic\ResourceController) needs to list, validate, save and show it.
+ */
+abstract class ClinicModel extends Model
+{
+    use HasUuid, SoftDeletes;
+
+    protected $guarded = ['id', 'uuid'];
+
+    /** The ClinicAccess module that guards it. */
+    public const string MODULE = 'dashboard';
+
+    public const string LABEL = 'Record';
+
+    /** Columns the search box looks in. */
+    public const array SEARCH = [];
+
+    /** Also search the linked patient's name, phone and file number. */
+    public const bool SEARCH_PATIENT = false;
+
+    /** Columns a `?filter[x]=` may match exactly. */
+    public const array FILTERS = [];
+
+    /** Column the `?from=` / `?to=` dates apply to. */
+    public const ?string DATE = null;
+
+    /** Default order: [column, direction]. */
+    public const array SORT = ['created_at', 'desc'];
+
+    /** request field => [column, related class, required]. */
+    public const array REFS = [];
+
+    /** Relations loaded and shown as {uuid, name}. */
+    public const array LOADS = [];
+
+    /** request field => [column, disk, directory]. */
+    public const array UPLOADS = [];
+
+    /** Fields only clinical staff may read or write. */
+    public const array CLINICAL_FIELDS = [];
+
+    /** @return array<string, mixed> */
+    abstract public static function rules(?self $existing): array;
+
+    /** Last word before saving, inside the transaction: defaults, business rules. */
+    public static function prepare(array $data, ?self $existing): array
+    {
+        return $data;
+    }
+
+    /** After the record is saved, still inside the transaction. */
+    public function afterSave(bool $created, ?User $user): void {}
+
+    /** Throw a ValidationException to refuse a delete. */
+    public function beforeDelete(): void {}
+
+    public function label(): string
+    {
+        return (string) ($this->name ?? $this->title ?? static::LABEL);
+    }
+
+    public function patient(): BelongsTo
+    {
+        return $this->belongsTo(Patient::class)->withTrashed();
+    }
+
+    public function staff(): BelongsTo
+    {
+        return $this->belongsTo(Staff::class)->withTrashed();
+    }
+
+    public function treatment(): BelongsTo
+    {
+        return $this->belongsTo(Treatment::class)->withTrashed();
+    }
+
+    /** @param Builder<static> $query */
+    public function scopeMatching(Builder $query, string $term): void
+    {
+        $like = '%'.addcslashes($term, '%_\\').'%';
+        $query->where(function (Builder $q) use ($like): void {
+            foreach (static::SEARCH as $column) {
+                $q->orWhere($column, 'like', $like);
+            }
+            if (static::SEARCH_PATIENT) {
+                $q->orWhereHas('patient', fn (Builder $p) => $p->where('name', 'like', $like)->orWhere('phone', 'like', $like)->orWhere('mrn', 'like', $like));
+            }
+        });
+    }
+
+    /** @return array<string, mixed> */
+    public function toApi(?User $user): array
+    {
+        $data = $this->attributesToArray();
+        foreach (array_keys($data) as $key) {
+            if ($key === 'id' || str_ends_with($key, '_id') || in_array($key, ['created_by', 'received_by', 'deleted_at', 'phone_key', 'idempotency_key'], true)) {
+                unset($data[$key]);
+            }
+        }
+
+        foreach (static::UPLOADS as [$column, $disk]) {
+            unset($data[$column]);
+            // Private files have no URL; they are streamed by their own endpoint.
+            if ($disk === 'public') {
+                $data['image_url'] = $this->{$column} ? Storage::disk('public')->url($this->{$column}) : null;
+            }
+        }
+
+        foreach (static::LOADS as $relation) {
+            /** @var ?ClinicModel $related */
+            $related = $this->{$relation};
+            $data[Str::snake($relation)] = $related ? ['uuid' => $related->uuid, 'name' => $related->label()] + $related->summary() : null;
+        }
+
+        if (static::CLINICAL_FIELDS !== [] && ! ClinicAccess::seesClinical($user)) {
+            $data = array_diff_key($data, array_flip(static::CLINICAL_FIELDS));
+        }
+
+        return $data;
+    }
+
+    /** Extra fields shown wherever this record appears inside another. */
+    public function summary(): array
+    {
+        return [];
+    }
+}

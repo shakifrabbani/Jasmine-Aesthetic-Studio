@@ -1,4 +1,4 @@
-import logoMono from '../../assets/brand/logo-mono.svg'
+import logoMono from '../../assets/brand/jasmine-mark-black.png'
 import { formatMoney, formatPhone } from '../../lib/format'
 
 // Decode the logo up front: an auto-printed receipt goes to the printer the
@@ -38,9 +38,10 @@ export function Receipt({ invoice, branch, salonName, currency, tendered }) {
         </p>
       )}
       <div className="text-center">
-        {/* All-black logo: thermal paper has no pink, and dithered pink prints as a grey smudge. */}
-        <img src={logoMono} alt="" className="mx-auto mb-2 h-24 w-24" />
-        <p className="font-sans text-lg font-bold tracking-tight">{salonName || "Jasmine Aesthetic Studio"}</p>
+        {/* All-black mark: thermal paper has no burgundy, and dithered colour prints as a grey smudge.
+            Sized by height only, so the official mark keeps its proportions. */}
+        <img src={logoMono} alt="" width="652" height="510" className="mx-auto mb-2 h-16 w-auto" />
+        <p className="font-sans text-base font-bold uppercase tracking-wide">{salonName || 'Jasmine Aesthetic Studio'}</p>
         {branch?.name && <p className="font-sans text-sm font-semibold">{branch.name}</p>}
         {branch?.address && <p className="text-[11px]">{[branch.address, branch.city].filter(Boolean).join(', ')}</p>}
         {branch?.phone && <p className="text-[11px]">Tel: {formatPhone(branch.phone)}</p>}

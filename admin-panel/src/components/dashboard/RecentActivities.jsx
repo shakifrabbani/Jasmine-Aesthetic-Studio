@@ -49,15 +49,15 @@ import { cn } from '@/utils/cn'
 // Keyed by the backend's dot-namespaced `action` strings; falls back to a
 // generic dot so an unrecognised action still renders.
 const ACTION_STYLES = {
-  'booking.created': { icon: CalendarPlus, tone: 'bg-blue-50 text-blue-600' },
+  'booking.created': { icon: CalendarPlus, tone: 'bg-primary-tint text-primary' },
   'booking.updated': { icon: Settings, tone: 'bg-amber-50 text-amber-600' },
-  'booking.approved': { icon: CheckCircle2, tone: 'bg-blue-50 text-blue-600' },
+  'booking.approved': { icon: CheckCircle2, tone: 'bg-primary-tint text-primary' },
   'booking.rejected': { icon: CalendarX, tone: 'bg-red-50 text-red-600' },
   'booking.completed': { icon: CheckCircle2, tone: 'bg-green-50 text-green-600' },
   'booking.cancelled': { icon: CalendarX, tone: 'bg-red-50 text-red-600' },
   'booking.staff_assigned': { icon: UserCog, tone: 'bg-gray-100 text-gray-600' },
   'booking.payment_recorded': { icon: DollarSign, tone: 'bg-green-50 text-green-600' },
-  'booking.reminder_sent': { icon: Bell, tone: 'bg-blue-50 text-blue-600' },
+  'booking.reminder_sent': { icon: Bell, tone: 'bg-primary-tint text-primary' },
   'customer.created': { icon: UserPlus, tone: 'bg-primary-tint text-primary-hover' },
   'customer.updated': { icon: UserRound, tone: 'bg-amber-50 text-amber-600' },
   'customer.deleted': { icon: Trash2, tone: 'bg-red-50 text-red-600' },
@@ -71,7 +71,7 @@ const ACTION_STYLES = {
   'staff.created': { icon: UserPlus, tone: 'bg-gray-100 text-gray-600' },
   'staff.updated': { icon: UserCog, tone: 'bg-amber-50 text-amber-600' },
   'staff.deleted': { icon: Trash2, tone: 'bg-red-50 text-red-600' },
-  'staff.attendance_marked': { icon: CalendarCheck, tone: 'bg-blue-50 text-blue-600' },
+  'staff.attendance_marked': { icon: CalendarCheck, tone: 'bg-primary-tint text-primary' },
   'staff.leave_requested': { icon: CalendarClock, tone: 'bg-primary-tint text-primary-hover' },
   'staff.leave_approved': { icon: CheckCircle2, tone: 'bg-green-50 text-green-600' },
   'staff.leave_rejected': { icon: CalendarX, tone: 'bg-red-50 text-red-600' },

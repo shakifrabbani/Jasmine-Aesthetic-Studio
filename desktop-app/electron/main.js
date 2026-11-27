@@ -177,7 +177,7 @@ function createWindow() {
     show: false,
     autoHideMenuBar: true,
     title: "Jasmine Aesthetic Studio — Branch POS",
-    backgroundColor: '#fff7fb',
+    backgroundColor: '#f8f5f3',
     icon: path.join(__dirname, '../build/icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),

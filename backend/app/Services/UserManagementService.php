@@ -157,9 +157,13 @@ final class UserManagementService implements UserManagementServiceInterface
         $this->activityLog->log($actor, 'user.deleted', "Account \"{$user->name}\" was deleted");
     }
 
-    /** The Super Admin manages everyone; a Branch Admin only their own branch's POS logins. */
+    /** The Super Admin manages every studio account; a Branch Admin only their own branch's POS logins. */
     private function manages(User $actor, User $user): bool
     {
+        if ($user->role === UserRole::ClinicStaff) {
+            return false;
+        }
+
         if ($actor->isSuperAdmin()) {
             return true;
         }

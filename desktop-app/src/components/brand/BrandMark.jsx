@@ -1,34 +1,45 @@
-import logo from '../../assets/brand/logo.svg'
-import logoOnDark from '../../assets/brand/logo-on-dark.svg'
+import markBurgundy from '../../assets/brand/jasmine-mark-burgundy.png'
+import markWhite from '../../assets/brand/jasmine-mark-white.png'
 
-const BRAND = "Jasmine Aesthetic Studio"
+const BRAND = 'Jasmine Aesthetic Studio'
 
 /**
- * The salon's logo — the client's artwork traced to SVG (same files as the
- * website and admin panel). Its black lettering turns white on
- * `surface="dark"` (sidebar, screensaver); the default suits light surfaces.
+ * The official mark — the lotus-and-profile cut out of the supplied logo
+ * (same files as the website and admin panel), never redrawn. Burgundy on
+ * light surfaces, white on `surface="dark"` (sidebar, screensaver, the login
+ * brand panel). Size it by height (e.g. "h-12"): the width follows, so it is
+ * never stretched.
  */
-export function BrandLogo({ surface = 'light', className = 'h-12 w-12' }) {
+export function BrandLogo({ surface = 'light', className = 'h-12' }) {
   return (
     <img
-      src={surface === 'dark' ? logoOnDark : logo}
+      src={surface === 'dark' ? markWhite : markBurgundy}
       alt={BRAND}
-      width="1080"
-      height="1080"
+      width="652"
+      height="510"
       draggable="false"
-      className={`shrink-0 select-none ${className}`}
+      className={`w-auto shrink-0 select-none ${className}`}
     />
   )
 }
 
-/**
- * The logo on a white disc — for brand-pink surfaces, where the pink half of
- * the artwork would otherwise disappear into the background.
- */
+/** The name in the logo's lettering: JASMINE over AESTHETIC STUDIO. */
+export function BrandName({ surface = 'light', size = 'md', align = 'left', className = '' }) {
+  const onDark = surface === 'dark'
+  const sizes = { sm: ['text-base', 'text-[8px]'], md: ['text-xl', 'text-[10px]'], lg: ['text-5xl', 'text-base'] }[size]
+  return (
+    <span className={`flex flex-col leading-none ${align === 'center' ? 'items-center text-center' : ''} ${className}`}>
+      <span className={`font-brand font-semibold tracking-[0.12em] ${sizes[0]} ${onDark ? 'text-white' : 'text-primary'}`}>JASMINE</span>
+      <span className={`font-brand mt-1 tracking-[0.24em] ${sizes[1]} ${onDark ? 'text-white/75' : 'text-neutral-600'}`}>AESTHETIC STUDIO</span>
+    </span>
+  )
+}
+
+/** The white mark on a burgundy tile — the app's own icon, as the taskbar shows it. */
 export function BrandBadge({ className = 'h-20 w-20' }) {
   return (
-    <span className={`flex shrink-0 items-center justify-center rounded-full bg-white shadow-soft-lg ${className}`}>
-      <BrandLogo className="h-[86%] w-[86%]" />
+    <span className={`flex shrink-0 items-center justify-center rounded-[22%] bg-primary shadow-soft-lg ${className}`}>
+      <BrandLogo surface="dark" className="h-[56%]" />
     </span>
   )
 }

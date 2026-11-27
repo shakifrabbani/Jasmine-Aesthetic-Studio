@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import lotusPattern from '@/assets/clinic/lotus-pattern.svg'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Container, Rating } from '@/components/ui'
 import { TestimonialCard } from './TestimonialCard'
@@ -56,9 +57,11 @@ export function Testimonials() {
     <section
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="bg-black py-24 text-white"
+      data-on-dark
+      className="relative overflow-hidden bg-linear-to-br from-[#7e0f1b] to-[#45080f] py-24 text-[#faf5ec]"
     >
-      <Container>
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-55" style={{ backgroundImage: `url("${lotusPattern}")` }} />
+      <Container className="relative">
         <motion.div
           initial="hidden"
           whileInView="visible"
@@ -68,11 +71,11 @@ export function Testimonials() {
         >
           <motion.span
             variants={fadeInUp}
-            className="text-primary text-xs font-semibold tracking-[0.2em] uppercase"
+            className="text-gold text-xs font-semibold tracking-[0.3em] uppercase"
           >
             Testimonials
           </motion.span>
-          <motion.h2 variants={fadeInUp} className="mt-2 text-4xl font-semibold xl:text-5xl">
+          <motion.h2 variants={fadeInUp} className="font-display mt-2 text-3xl font-semibold tracking-[0.04em] sm:text-4xl">
             {section?.title || 'What Our Clients Say'}
           </motion.h2>
 
@@ -131,7 +134,7 @@ export function Testimonials() {
                   className={cn(
                     'h-2 rounded-full transition-all',
                     index === activeIndex
-                      ? 'bg-primary w-6'
+                      ? 'bg-primary-light w-6'
                       : 'w-2 bg-white/30 group-hover:bg-white/50',
                   )}
                 />

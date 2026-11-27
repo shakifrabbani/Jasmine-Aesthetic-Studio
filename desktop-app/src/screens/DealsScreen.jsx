@@ -30,7 +30,7 @@ export function DealsScreen({ onNavigate }) {
   return (
     <div className="flex h-full flex-1 flex-col">
       <TopBar title="Deals & Packages" subtitle="Tap a package to add it to the bill." />
-      <div className="scrollbar-thin flex-1 overflow-y-auto px-8 py-6">
+      <div className="scrollbar-thin flex-1 overflow-y-auto px-8 py-6 max-[1199px]:px-5">
         {error ? (
           <ErrorBanner onRetry={reload}>{apiErrorMessage(error)}</ErrorBanner>
         ) : isLoading ? (

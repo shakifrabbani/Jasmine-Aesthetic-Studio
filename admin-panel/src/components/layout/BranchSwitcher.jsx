@@ -43,7 +43,7 @@ export function BranchSwitcher() {
           )}
         >
           {isAllBranches ? <Layers size={16} /> : <Store size={16} />}
-          <span className="max-w-[9rem] truncate sm:max-w-[14rem]">
+          <span className="hidden max-w-[9rem] truncate sm:inline sm:max-w-[14rem]">
             {isAllBranches ? 'All branches' : selectedBranch.name}
           </span>
           <ChevronDown size={14} className="opacity-60" />

@@ -33,7 +33,7 @@ export function AboutMissionVision() {
             <motion.div
               key={title}
               variants={fadeInUp}
-              className="shadow-soft rounded-lg bg-white p-10"
+              className="shadow-soft rounded-lg bg-white border border-border p-10"
             >
               <IconBadge icon={Icon} size="md" strokeWidth={1.5} />
               <h2 className="mt-6 text-2xl font-semibold">{title}</h2>

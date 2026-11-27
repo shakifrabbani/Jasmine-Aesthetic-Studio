@@ -3,25 +3,33 @@
 /* Jasmine Aesthetic Studio brand tokens — byte-identical with the admin panel
    (admin-panel/src/styles/globals.css) and the public site, copied rather
    than shared, matching this project's three-independent-apps convention.
-   #e6007e carries white text at 4.50:1 (AA); use primary-text (6.97:1) for
-   small pink text on white. */
+   Burgundy #7a1628 is sampled from the official logo: white text on it is
+   10.6:1, and it reads at 10.6:1 as text on white. On the maroon sidebar
+   and the screensaver use primary-light, never primary. */
 @theme {
   --font-sans: 'Poppins', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: 'Playfair Display', ui-serif, Georgia, serif;
+  /* The logo's lettering (JASMINE / AESTHETIC STUDIO). Wordmark only. */
+  --font-brand: 'Cinzel', 'Playfair Display', ui-serif, Georgia, serif;
 
-  --color-brand-blush: #fedef3;
-  --color-brand-berry: #2a0a1e;
+  --color-brand-burgundy: #7a1628;
+  --color-brand-maroon: #4a0d1a;
+  --color-brand-blush: #f6e9eb;
+  --color-brand-berry: #2b0a12;
+  /* Decorative hairlines on dark surfaces only — never text on light. */
+  --color-brand-champagne: #c9a46a;
 
-  --color-primary: #e6007e;
-  --color-primary-hover: #c4006b;
-  --color-primary-tint: #fde8f3;
-  --color-primary-soft: #fbcfe6;
-  --color-primary-text: #b0005f;
+  --color-primary: #7a1628;
+  --color-primary-hover: #5e0f1f;
+  --color-primary-tint: #f7ecee;
+  --color-primary-soft: #ecd3d8;
+  --color-primary-text: #7a1628;
+  --color-primary-light: #ecbcc6;
 
-  --color-sidebar: #2a0a1e;
-  --color-sidebar-hover: #43112f;
+  --color-sidebar: #4a0d1a;
+  --color-sidebar-hover: #5f1426;
 
-  --color-background: #fff7fb;
+  --color-background: #f8f5f3;
   --color-surface: #ffffff;
 
   /* Rose-neutral ramp (overrides Tailwind's neutral-*), same steps as the
@@ -44,9 +52,9 @@
   --color-error: #c81e3c;
   --color-error-tint: #fdebef;
 
-  --shadow-soft: 0 4px 16px rgb(42 10 30 / 0.06);
-  --shadow-soft-lg: 0 16px 48px rgb(42 10 30 / 0.12);
-  --shadow-brand: 0 10px 28px rgb(230 0 126 / 0.28);
+  --shadow-soft: 0 4px 16px rgb(43 10 18 / 0.06);
+  --shadow-soft-lg: 0 16px 48px rgb(43 10 18 / 0.12);
+  --shadow-brand: 0 10px 28px rgb(122 22 40 / 0.28);
 }
 
 @layer base {
@@ -306,10 +314,10 @@
 
 @keyframes ss-ping {
   0% {
-    box-shadow: 0 0 0 0 rgb(230 0 126 / 0.65);
+    box-shadow: 0 0 0 0 rgb(236 188 198 / 0.65);
   }
   100% {
-    box-shadow: 0 0 0 10px rgb(230 0 126 / 0);
+    box-shadow: 0 0 0 10px rgb(236 188 198 / 0);
   }
 }
 
@@ -342,9 +350,9 @@
   animation: ss-blob 30s ease-in-out -4s infinite alternate;
 }
 
-/* A thin ring with one pink arc sweeping round it — the logo's ring, at room scale. */
+/* A thin ring with one rose-and-champagne arc sweeping round it. */
 .ss-orbit {
-  background: conic-gradient(from 0deg, transparent 0 62%, rgb(230 0 126 / 0.7) 82%, rgb(255 180 220 / 0.9) 86%, transparent 87% 100%);
+  background: conic-gradient(from 0deg, transparent 0 62%, rgb(236 188 198 / 0.7) 82%, rgb(201 164 106 / 0.9) 86%, transparent 87% 100%);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
   animation: ss-spin 48s linear infinite;

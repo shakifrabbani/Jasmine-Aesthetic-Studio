@@ -8,6 +8,7 @@ import {
   Tooltip,
   Legend,
 } from 'recharts'
+import { formatNumber } from '@/utils/format'
 import { Card } from '@/components/ui/Card'
 import {
   CHART_COLORS,
@@ -29,7 +30,7 @@ export function LineChartCard({ title, data, xKey, lines, height = 280 }) {
           <LineChart data={data} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID} />
             <XAxis dataKey={xKey} tick={{ fontSize: 12, fill: CHART_AXIS_TEXT }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fontSize: 12, fill: CHART_AXIS_TEXT }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fontSize: 12, fill: CHART_AXIS_TEXT }} axisLine={false} tickLine={false} width={84} tickFormatter={(v) => (typeof v === 'number' ? formatNumber(v) : v)} />
             <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
             {lines.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
             {lines.map((line, i) => (

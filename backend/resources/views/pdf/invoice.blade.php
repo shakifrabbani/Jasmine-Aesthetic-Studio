@@ -9,7 +9,7 @@
         body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #000; background: #fff; }
         .header { display: flex; justify-content: space-between; margin-bottom: 24px; }
         h1 { font-size: 20px; color: #000; margin: 0 0 4px; }
-        .logo { width: 78px; height: 78px; margin-bottom: 6px; }
+        .logo { width: 72px; height: 56px; margin-bottom: 6px; } /* the mark is 1.28 : 1 */
         .muted { color: #000; }
         table { width: 100%; border-collapse: collapse; margin-top: 16px; }
         th, td { padding: 8px; text-align: left; border-bottom: 1px solid #000; color: #000; }

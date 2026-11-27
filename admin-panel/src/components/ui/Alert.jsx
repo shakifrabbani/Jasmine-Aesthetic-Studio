@@ -5,7 +5,7 @@ const VARIANTS = {
   success: { icon: CheckCircle2, classes: 'bg-green-50 text-green-800 border-green-200' },
   warning: { icon: AlertTriangle, classes: 'bg-amber-50 text-amber-800 border-amber-200' },
   danger: { icon: XCircle, classes: 'bg-red-50 text-red-800 border-red-200' },
-  info: { icon: Info, classes: 'bg-blue-50 text-blue-800 border-blue-200' },
+  info: { icon: Info, classes: 'bg-primary-tint text-primary-hover border-primary-soft' },
 }
 
 export function Alert({ variant = 'info', title, children, onDismiss, className, ...props }) {

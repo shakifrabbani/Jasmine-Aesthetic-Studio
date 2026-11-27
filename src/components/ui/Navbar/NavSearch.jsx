@@ -65,7 +65,7 @@ export function NavSearch({ data = [], placeholder = 'Search services…', isTra
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-4 py-2 dark:border-white/10 dark:bg-neutral-900">
+            <div className="flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-4 py-2 dark:border-white/10 dark:bg-surface-dark">
               <Search size={16} className="shrink-0 text-neutral-400" />
               <input
                 ref={inputRef}
@@ -85,7 +85,7 @@ export function NavSearch({ data = [], placeholder = 'Search services…', isTra
             </div>
 
             {results.length > 0 && (
-              <ul className="shadow-soft-lg absolute top-full right-0 mt-2 w-[260px] rounded-lg border border-neutral-100 bg-white p-2 dark:border-white/10 dark:bg-neutral-900">
+              <ul className="shadow-soft-lg absolute top-full right-0 mt-2 w-[260px] rounded-lg border border-neutral-100 bg-white p-2 dark:border-white/10 dark:bg-surface-dark">
                 {results.map((item) => (
                   <li key={item.id}>
                     <Link

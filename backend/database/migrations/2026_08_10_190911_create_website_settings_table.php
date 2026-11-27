@@ -16,7 +16,7 @@ return new class extends Migration
     {
         Schema::create('website_settings', function (Blueprint $table) {
             $table->id();
-            $table->string('salon_name')->default("Trending Nail Bar by Layb's");
+            $table->string('salon_name')->default('Jasmine Aesthetic Studio');
             $table->string('logo_path')->nullable();
             $table->string('favicon_path')->nullable();
             $table->string('currency', 10)->default('PKR');

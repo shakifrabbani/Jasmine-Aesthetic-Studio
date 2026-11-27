@@ -5,22 +5,22 @@
  * attributes), so these can't be Tailwind classes — but they must still track
  * the brand tokens in src/styles/globals.css (--color-primary etc.).
  *
- * The leading four are Jasmine Aesthetic Studio's pink family so the common 1-3
- * series charts read as on-brand; each is distinct enough in lightness to tell
- * apart. The trailing three are deliberately non-brand hues for charts with
- * more categories than the pink family can distinguish.
+ * Led by Jasmine Aesthetic Studio's burgundy, then the two colours that sit
+ * beside it in the brand (champagne, rose) so the common 1-3 series charts
+ * read as on-brand while staying easy to tell apart. The trailing four are
+ * muted, still-harmonious hues for charts with more categories.
  */
 export const CHART_COLORS = [
-  '#e6007e', // brand pink
-  '#7a1a52', // plum
-  '#f472b6', // light pink
-  '#b0005f', // deep pink
-  '#3b82f6', // blue    — overflow, needs to stay distinguishable
-  '#10b981', // green   — overflow
-  '#f59e0b', // amber   — overflow
+  '#7e0f1b', // jasmine crimson
+  '#d2ac67', // lotus gold
+  '#b26f76', // soft rose
+  '#45080f', // deep garnet
+  '#5b6b7a', // slate   — overflow, needs to stay distinguishable
+  '#6b8f71', // sage    — overflow
+  '#ebcfc9', // blush   — overflow
 ]
 
-/** Axis lines, gridlines and tick labels — the rose-neutral grey ramp. */
+/** Axis lines, gridlines and tick labels — the warm rose-neutral grey ramp. */
 export const CHART_GRID = '#eae4e7'
 export const CHART_AXIS_TEXT = '#7a6f75'
 /** Hover highlight behind a bar/column. */

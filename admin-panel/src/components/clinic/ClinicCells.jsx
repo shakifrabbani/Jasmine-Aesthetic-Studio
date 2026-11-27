@@ -1,0 +1,60 @@
+import { Badge } from '@/components/ui'
+import { STATUS_VARIANT } from '@/constants/clinic'
+import { words } from '@/utils/words'
+import { formatCurrencyPrecise, formatDate, formatDateTime } from '@/utils/format'
+
+export function StatusBadge({ status }) {
+  return <Badge variant={STATUS_VARIANT[status] ?? 'default'}>{words(status)}</Badge>
+}
+
+/** One list cell, by the column's `as`. */
+export function Cell({ column, record }) {
+  const value = record[column.key]
+  switch (column.as) {
+    case 'money':
+      return <span className="tabular-nums">{formatCurrencyPrecise(value)}</span>
+    case 'date':
+      return formatDate(value)
+    case 'datetime':
+      return <span className="whitespace-nowrap">{formatDateTime(value)}</span>
+    case 'status':
+      return <StatusBadge status={value} />
+    case 'words':
+      return words(value)
+    case 'bool':
+      return value ? <Badge variant="success">Yes</Badge> : <Badge>No</Badge>
+    case 'score':
+      return value === null || value === undefined ? '—' : `${value}/10`
+    case 'left':
+      return `${value} of ${record.sessions_total}`
+    case 'due':
+      return record.is_overdue ? <Badge variant="danger">{formatDate(value)} · overdue</Badge> : formatDate(value)
+    case 'expiry':
+      return record.is_expired ? <Badge variant="danger">Expired {formatDate(value)}</Badge> : formatDate(value)
+    case 'stock':
+      return <Badge variant={value === 0 ? 'danger' : record.is_low ? 'warning' : 'success'}>{value === 0 ? 'Out of stock' : `${value} in stock`}</Badge>
+    case 'ref':
+      return value ? (
+        <span>
+          <span className="block font-medium text-gray-900">{value.name}</span>
+          {column.sub && value[column.sub] && <span className="block text-xs text-gray-500">{value[column.sub]}</span>}
+        </span>
+      ) : (
+        '—'
+      )
+    default:
+      return (
+        <span className="flex items-center gap-3">
+          {column.image && (
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary-tint text-sm font-semibold text-primary">
+              {record[column.image] ? <img src={record[column.image]} alt="" className="h-full w-full object-cover" /> : String(value ?? '?')[0]}
+            </span>
+          )}
+          <span className="min-w-0">
+            <span className={column.sub ? 'block font-medium text-gray-900' : 'line-clamp-2 max-w-xs'}>{value || '—'}</span>
+            {column.sub && record[column.sub] && <span className="block text-xs text-gray-500">{record[column.sub]}</span>}
+          </span>
+        </span>
+      )
+  }
+}

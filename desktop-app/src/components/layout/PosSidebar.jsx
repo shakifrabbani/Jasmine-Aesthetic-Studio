@@ -4,7 +4,7 @@ import { useTabs } from '../../providers/TabsContext'
 import { useSync } from '../../providers/SyncContext'
 import { useRegister } from '../../providers/RegisterContext'
 import { isEmptyCart } from '../../lib/tabs'
-import { BrandLogo } from '../brand/BrandMark'
+import { BrandLogo, BrandName } from '../brand/BrandMark'
 import { initials } from '../../lib/format'
 import { isDesktop } from '../../lib/platform'
 
@@ -43,24 +43,24 @@ export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScr
   }
 
   return (
-    <nav className="flex h-full w-64 shrink-0 flex-col bg-sidebar text-white">
-      <div className="px-5 pb-4 pt-6">
+    <nav className="flex h-full w-64 shrink-0 flex-col bg-sidebar text-white max-[1199px]:w-56">
+      <div className="px-5 pb-4 pt-6 max-[1199px]:px-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onShowClientScreen}
             aria-label="Show the client screen"
             title="Show the client screen"
-            className="group relative shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="group relative shrink-0 rounded-xl p-1 outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
           >
-            <BrandLogo surface="dark" className="h-16 w-16 transition-transform duration-200 group-hover:scale-105 group-active:scale-95" />
-            <span className="absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-white shadow-lg ring-2 ring-sidebar">
+            <BrandLogo surface="dark" className="h-12 transition-transform duration-200 group-hover:scale-105 group-active:scale-95" />
+            <span className="absolute -right-1.5 -bottom-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-white text-primary shadow-lg ring-2 ring-sidebar">
               <MonitorPlay size={12} />
             </span>
           </button>
-          <div className="min-w-0 leading-tight">
-            <p className="truncate font-display text-lg font-semibold">Branch POS</p>
-            <p className="text-[10px] uppercase tracking-[0.24em] text-white/50">Jasmine Aesthetic Studio</p>
+          <div className="min-w-0">
+            <BrandName surface="dark" size="sm" />
+            <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary-light">Branch POS</p>
           </div>
         </div>
 
@@ -71,7 +71,7 @@ export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScr
         </div>
 
         {!isDesktop && (
-          <p className="mt-3 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-[11px] leading-snug text-primary-soft">
+          <p className="mt-3 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-[11px] leading-snug text-primary-light">
             Browser preview — the installed Windows app works the same, and prints receipts straight to the till printer.
           </p>
         )}
@@ -86,13 +86,14 @@ export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScr
               type="button"
               onClick={() => onNavigate(key)}
               className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-[15px] font-medium transition-colors ${
-                isActive ? 'bg-primary text-white shadow-lg shadow-primary/25' : 'text-white/70 hover:bg-sidebar-hover hover:text-white'
+                // White pill + burgundy text: a burgundy pill would vanish into the maroon rail.
+                isActive ? 'bg-white text-primary shadow-lg shadow-black/20' : 'text-white/75 hover:bg-sidebar-hover hover:text-white'
               }`}
             >
               <Icon size={19} className="shrink-0" />
               <span className="flex-1 truncate">{label}</span>
               {key === 'sale' && openBills > 0 && (
-                <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${isActive ? 'bg-white text-primary-text' : 'bg-primary text-white'}`}>{openBills}</span>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${isActive ? 'bg-primary text-white' : 'bg-primary-light text-sidebar'}`}>{openBills}</span>
               )}
               {key === 'counter' && register.available && (
                 <span className={`h-2 w-2 rounded-full ${register.session ? 'bg-success' : 'bg-warning'}`} title={register.session ? 'Open' : 'Not open'} />
@@ -104,7 +105,7 @@ export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScr
 
       <div className="space-y-2 border-t border-white/10 p-3">
         <div className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold">{initials(user?.name)}</span>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-light text-xs font-bold text-sidebar">{initials(user?.name)}</span>
           <div className="min-w-0 flex-1 leading-tight">
             <p className="truncate text-sm font-semibold">{user?.name}</p>
             <p className="truncate text-[11px] text-white/50">{user?.role_label}</p>

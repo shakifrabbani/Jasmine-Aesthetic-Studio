@@ -12,7 +12,7 @@ export function TopBar({ title, subtitle, actions }) {
   }, [])
 
   return (
-    <header className="flex min-h-[76px] shrink-0 items-center justify-between gap-6 border-b border-neutral-200/80 bg-white px-8 py-3">
+    <header className="flex min-h-[76px] shrink-0 items-center justify-between gap-6 border-b border-neutral-200/80 bg-white px-8 py-3 max-[1199px]:gap-3 max-[1199px]:px-5">
       <div className="min-w-0">
         <h1 className="truncate font-display text-2xl font-semibold text-neutral-900">{title}</h1>
         {subtitle && <p className="truncate text-sm text-neutral-500">{subtitle}</p>}
@@ -20,7 +20,7 @@ export function TopBar({ title, subtitle, actions }) {
       <div className="flex shrink-0 items-center gap-3">
         {actions}
         <SyncStatus />
-        <span className="flex items-center gap-2 rounded-full bg-neutral-100 px-3.5 py-1.5 text-sm font-medium text-neutral-600">
+        <span className="flex items-center gap-2 rounded-full bg-neutral-100 px-3.5 py-1.5 text-sm font-medium text-neutral-600 max-[1199px]:hidden">
           <Clock size={15} />
           {now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} ·{' '}
           {now.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })}

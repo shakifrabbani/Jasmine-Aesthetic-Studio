@@ -1,7 +1,7 @@
 import { MapPin, Phone, Mail, Clock } from 'lucide-react'
 import { FooterShell, Logo } from '@/components/ui'
 import { SITE_CONFIG } from '@/config/site'
-import { ROUTES } from '@/constants/routes'
+import { ROUTES, STUDIO_BASE } from '@/constants/routes'
 import { useFooterContent, usePublicBranches, useWebsiteSettings } from '@/hooks/usePublicContent'
 import { getTodayHoursLabel } from '@/utils/businessHours'
 import { socialLinksFrom } from '@/utils/social'
@@ -50,7 +50,7 @@ export function Footer() {
   const hours = getTodayHoursLabel(settings?.business_hours) || SITE_CONFIG.contact.hours
 
   const contactInfo = [
-    { icon: MapPin, label: branchNames.length > 1 && !settings?.address ? 'Branches' : 'Address', value: address, href: '/#contact' },
+    { icon: MapPin, label: branchNames.length > 1 && !settings?.address ? 'Branches' : 'Address', value: address, href: `${STUDIO_BASE}/#contact` },
     { icon: Phone, label: 'Phone', value: phone, href: phone && `tel:${phone.replace(/[^\d+]/g, '')}` },
     { icon: Mail, label: 'Email', value: email, href: email && `mailto:${email}` },
     { icon: Clock, label: 'Hours', value: hours },
@@ -60,7 +60,7 @@ export function Footer() {
 
   return (
     <FooterShell
-      logo={<Logo className="h-28 w-28" />}
+      logo={<Logo surface="dark" layout="stacked" markClassName="w-44" />}
       description={SITE_CONFIG.description}
       socialLinks={socialLinks}
       quickLinks={quickLinks}

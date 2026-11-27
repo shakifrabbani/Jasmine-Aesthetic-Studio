@@ -7,15 +7,18 @@ const MotionLink = motion.create(Link)
 
 const VARIANT_CLASSES = {
   primary: 'bg-primary text-white hover:bg-primary-hover hover:shadow-brand',
-  dark: 'bg-black text-white hover:bg-neutral-800',
+  dark: 'bg-black text-white hover:bg-brand-maroon',
+  // Ivory on crimson bands (the header), crimson lettering.
+  light: 'bg-[#faf5ec] text-primary hover:bg-[#efddb4]',
   secondary: 'bg-transparent border border-black text-black hover:bg-black hover:text-white',
   'secondary-inverse':
     'bg-transparent border border-white/50 text-white hover:bg-white hover:text-black',
   // Outline button for theme-following bands (hero, offers): dark outline on
-  // the light theme's white band, white outline on the dark theme's berry one.
+  // the light theme's white band, white outline on the dark theme's maroon one.
   'secondary-adaptive':
     'bg-transparent border border-black text-black hover:bg-black hover:text-white dark:border-white/50 dark:text-white dark:hover:bg-white dark:hover:text-black',
-  ghost: 'bg-transparent text-primary-text p-0 hover:text-primary-hover',
+  ghost:
+    'bg-transparent text-primary-text p-0 hover:text-primary-hover dark:text-primary-light dark:hover:text-white',
 }
 
 const SIZE_CLASSES = {
@@ -36,12 +39,23 @@ const SIZE_CLASSES = {
  * @param {string} [href] render as a plain `<a>` (external URLs, tel:, mailto:) instead of a `<button>`
  */
 export const Button = forwardRef(function Button(
-  { variant = 'primary', size = 'md', pill = false, to, href, className, disabled, children, ...props },
+  {
+    variant = 'primary',
+    size = 'md',
+    pill: _pill,
+    to,
+    href,
+    className,
+    disabled,
+    children,
+    ...props
+  },
   ref,
 ) {
   const sharedClassName = cn(
     'inline-flex items-center justify-center gap-2 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-    pill ? 'rounded-full' : 'rounded-lg',
+    // Pills throughout, as in the Brand Guidelines (`pill` is kept for the callers that pass it).
+    'rounded-full',
     VARIANT_CLASSES[variant],
     variant !== 'ghost' && SIZE_CLASSES[size],
     className,

@@ -9,34 +9,45 @@
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   /* Brand moments only (logo, login, page-level hero numbers) — never dense UI. */
   --font-display: 'Playfair Display', ui-serif, Georgia, serif;
+  /* The logo's lettering (JASMINE / AESTHETIC STUDIO) — classic Roman caps,
+     as on the studio's uniform. Wordmark only. */
+  --font-brand: 'Cinzel', ui-serif, Georgia, serif;
 
-  /* ---- Brand palette: Jasmine Aesthetic Studio ----
-     Sampled from the salon's own artwork: hot magenta on white with a soft
-     blush tint. Kept byte-identical with the public site (src/styles/
-     globals.css) and the POS app (desktop-app/src/styles/globals.css) — one
-     product, one pink.
+  /* ---- Brand palette: the skin clinic's, for both businesses ----
+     Jasmine Crimson, Deep Garnet, Petal Blush and Lotus Gold (Brand
+     Guidelines, 2026), the same values as the public site.
 
-     #e6007e carries white text at 4.50:1 (WCAG AA for normal text), so every
-     existing `bg-primary text-white` pairing stays accessible. For small
-     pink TEXT on white, use primary-text (6.97:1) rather than primary. */
-  --color-brand-pink: #e6007e;
-  --color-brand-blush: #fedef3;
-  --color-brand-berry: #2a0a1e;
+     Crimson carries white text at 10:1 and is itself 10:1 as text on
+     white, so primary works for both fills and small text. On the dark
+     sidebar use primary-light (Lotus Gold), never primary, which disappears there. */
+  --color-brand-burgundy: #7e0f1b;
+  --color-brand-maroon: #45080f;
+  --color-brand-blush: #f7ecea;
+  --color-brand-berry: #1c1315;
+  /* Champagne: decorative hairlines and small marks on dark surfaces ONLY —
+     2.4:1 on white, so never text on a light background. */
+  --color-brand-champagne: #d2ac67; /* Lotus Gold */
 
-  --color-primary: #e6007e;
-  --color-primary-hover: #c4006b;
-  --color-primary-tint: #fde8f3;
-  --color-primary-soft: #fbcfe6;
-  --color-primary-text: #b0005f;
+  --color-primary: #7e0f1b; /* Jasmine Crimson */
+  --color-primary-hover: #5e0b14;
+  --color-primary-tint: #f7ecea;
+  --color-primary-soft: #ebcfc9; /* Petal Blush */
+  --color-primary-text: #7e0f1b;
+  --color-primary-light: #d2ac67; /* Lotus Gold, on crimson */
 
-  /* Deep berry rail — a neutral #111 sidebar reads as a different product
-     next to the magenta. White text on it is 17:1. */
-  --color-sidebar: #2a0a1e;
-  --color-sidebar-hover: #43112f;
+  /* Crimson-to-garnet rail, as the clinic's; white text on it is 10:1 and more. */
+  --color-sidebar: #45080f; /* Deep Garnet */
+  --color-sidebar-hover: #5e0b14;
 
-  /* ---- Rose-neutral grey ramp ----
+  /* The warm page behind the cards, and their gold edge: both businesses. */
+  --color-clinic-canvas: #faf5ec; /* Ivory Silk */
+  --color-clinic-line: #ead9b9; /* Lotus Gold, 50% on ivory */
+  --color-clinic-gold: #d2ac67; /* Lotus Gold: fine lines and key words on crimson or garnet only */
+  --font-clinic: 'Cormorant Garamond', ui-serif, Georgia, serif; /* the clinic's italic statements */
+
+  /* ---- Warm rose-neutral grey ramp ----
      OVERRIDES Tailwind's stock `gray-*` (slightly blue), which looks cold next
-     to the pink. ~1000 existing `bg-gray-100` / `text-gray-500` utilities pick
+     to the burgundy. ~1000 existing `bg-gray-100` / `text-gray-500` utilities pick
      this up with no component edits. Tinted very gently — this is a dense data
      UI — and every text-bearing step is no lighter than the Tailwind value it
      replaces (500 sits at 4.82:1 on white), so all of them still clear AA. */
@@ -52,6 +63,37 @@
   --color-gray-900: #221c20;
 }
 
+/* The clinic's side of the panel: Jasmine Skin Clinic Brand Guidelines (2026).
+   Set on <html> while it is open (ClinicLayout), so modals follow too. */
+:root[data-brand='clinic'] {
+  --font-display: 'Cinzel', ui-serif, Georgia, serif;
+  --color-primary: #7e0f1b; /* Jasmine Crimson */
+  --color-primary-hover: #5e0b14;
+  --color-primary-tint: #f7ecea;
+  --color-primary-soft: #ebcfc9; /* Petal Blush */
+  --color-primary-text: #7e0f1b;
+  --color-primary-light: #d2ac67;
+  --color-sidebar: #45080f; /* Deep Garnet */
+  --color-sidebar-hover: #5e0b14;
+}
+
 body {
-  @apply bg-gray-50 font-sans text-gray-900 antialiased;
+  @apply bg-clinic-canvas font-sans text-gray-900 antialiased;
+}
+
+/* Brand focus ring and text selection. In the base layer, so a component's own
+   `focus-visible:outline-*` (e.g. the red one on danger buttons) still wins. */
+@layer base {
+  :focus-visible {
+    outline-color: var(--color-primary);
+  }
+
+  .bg-sidebar :focus-visible {
+    outline-color: var(--color-primary-light);
+  }
+
+  ::selection {
+    background: var(--color-primary-soft);
+    color: var(--color-brand-berry);
+  }
 }

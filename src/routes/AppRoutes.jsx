@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { MainLayout } from '@/layouts/MainLayout'
 import { Loader } from '@/components/ui'
-import { ROUTES } from '@/constants/routes'
+import { ROUTES, STUDIO_BASE } from '@/constants/routes'
 import Home from '@/pages/Home'
 
 // Home ships eagerly, in the main bundle — it's where nearly every visitor
@@ -53,8 +53,9 @@ const router = createBrowserRouter([
       { path: '*', element: withSuspense(<NotFound />) },
     ],
   },
-])
+], { basename: STUDIO_BASE })
 
+/** The Aesthetic Studio's website, at /aestheticstudio. */
 export function AppRoutes() {
   return <RouterProvider router={router} />
 }

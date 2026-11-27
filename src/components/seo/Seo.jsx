@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { SITE_CONFIG } from '@/config/site'
+import { STUDIO_BASE } from '@/constants/routes'
 import { useSeoSettings } from '@/providers/SeoSettingsContext'
 
 /**
@@ -39,7 +40,7 @@ export function Seo({ title, description, path = '', noindex = false }) {
   const homeTitle = seoSettings?.site_title || `${siteName} | Nail Salon in Lahore`
   const fullTitle = title ? `${title} | ${siteName}` : homeTitle
   const desc = description || seoSettings?.meta_description || SITE_CONFIG.description
-  const url = `${SITE_CONFIG.url}${path}`
+  const url = `${SITE_CONFIG.url}${STUDIO_BASE}${path}`
   const image = seoSettings?.og_image_url || `${SITE_CONFIG.url}/og-image.jpg`
 
   return (

@@ -10,7 +10,7 @@ import { ACADEMY_COURSES } from '@/data/academy'
  */
 export function AcademyCourses() {
   return (
-    <section className="bg-white py-24">
+    <section className="bg-background-alt py-24">
       <Container>
         <motion.div
           initial="hidden"
@@ -25,7 +25,7 @@ export function AcademyCourses() {
           >
             Courses
           </motion.span>
-          <motion.h2 variants={fadeInUp} className="mt-2 text-4xl font-semibold xl:text-5xl">
+          <motion.h2 variants={fadeInUp} className="font-display mt-2 text-4xl font-semibold xl:text-5xl">
             Programmes & Enrolment
           </motion.h2>
           <motion.p variants={fadeInUp} className="mt-3 text-neutral-500">

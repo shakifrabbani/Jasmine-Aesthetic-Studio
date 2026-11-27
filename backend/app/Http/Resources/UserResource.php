@@ -23,6 +23,7 @@ class UserResource extends JsonResource
             'phone' => $this->phone,
             'role' => $this->role->value,
             'role_label' => $this->role->label(),
+            'clinic_role' => $this->clinic_role,
             'is_active' => $this->is_active,
             'pos_tab_limit' => $this->pos_tab_limit,
             'pos_tab_limit_effective' => $this->pos_tab_limit ?? (int) config('pos.tabs.default', 3),

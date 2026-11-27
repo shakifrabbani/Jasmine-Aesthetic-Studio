@@ -40,6 +40,7 @@ class User extends Authenticatable
         'phone',
         'password',
         'role',
+        'clinic_role',
         'pos_tab_limit',
         'branch_id',
         'is_active',

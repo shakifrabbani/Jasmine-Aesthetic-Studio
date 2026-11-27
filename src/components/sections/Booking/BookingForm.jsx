@@ -473,7 +473,7 @@ export function BookingForm() {
           {isSubmitting ? 'Submitting…' : 'Submit Request'}
           <ArrowRight size={18} />
         </Button>
-        <p className="text-center text-xs text-neutral-400">
+        <p className="text-center text-xs text-neutral-500">
           We&rsquo;ll review your request and confirm your booking shortly.
         </p>
       </div>

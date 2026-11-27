@@ -22,7 +22,7 @@ export function Rating({ value, size = 16, className }) {
         ))}
       </span>
       <span
-        className="text-primary absolute inset-0 flex gap-0.5 overflow-hidden"
+        className="text-brand-champagne absolute inset-0 flex gap-0.5 overflow-hidden"
         style={{ width: `${percentage}%` }}
       >
         {Array.from({ length: 5 }).map((_, index) => (

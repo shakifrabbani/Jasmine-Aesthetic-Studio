@@ -1,17 +1,25 @@
 import { Link } from 'react-router-dom'
 import { cn } from '@/utils/cn'
 
+const LINK = 'min-w-0 text-sm wrap-anywhere text-white/70 transition-colors hover:text-white'
+
+function FooterHeading({ children }) {
+  return (
+    <h2 className="text-gold text-xs font-semibold tracking-[0.26em] uppercase">
+      {children}
+      <span aria-hidden="true" className="bg-brand-champagne mt-3 block h-px w-8" />
+    </h2>
+  )
+}
+
 function FooterLinkColumn({ title, links }) {
   return (
     <div>
-      <h2 className="text-sm font-semibold tracking-wide text-black dark:text-white uppercase">{title}</h2>
+      <FooterHeading>{title}</FooterHeading>
       <ul className="mt-5 flex flex-col gap-3">
         {links.map((link) => (
           <li key={link.label}>
-            <Link
-              to={link.to}
-              className="hover:text-primary text-sm text-neutral-600 dark:text-white/60 transition-colors"
-            >
+            <Link to={link.to} className={LINK}>
               {link.label}
             </Link>
           </li>
@@ -22,9 +30,12 @@ function FooterLinkColumn({ title, links }) {
 }
 
 /**
- * Generic, brand-agnostic luxury footer. All content is passed in as props
- * so it carries no app-specific data — see components/common/Footer.jsx
- * for the salon-specific wiring.
+ * Generic luxury footer. All content is passed in as props so it carries no
+ * app-specific data — see components/common/Footer.jsx for the salon-specific
+ * wiring.
+ *
+ * Always a deep-maroon band (in both site themes), so the brand closes every
+ * page the way it opens it; pass a logo built for a dark surface.
  *
  * @param {import('react').ReactNode} logo
  * @param {string} description
@@ -47,12 +58,12 @@ export function FooterShell({
   className,
 }) {
   return (
-    <footer className={cn('bg-background-alt border-t border-border text-black dark:border-transparent dark:bg-black dark:text-white', className)}>
+    <footer data-on-dark className={cn('border-gold bg-surface-dark border-t-2 text-white', className)}>
       <div className="mx-auto max-w-7xl px-6 py-16 xl:px-20">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <div className="text-lg font-semibold tracking-wide">{logo}</div>
-            {description && <p className="mt-4 max-w-xs text-sm text-neutral-600 dark:text-white/60">{description}</p>}
+            <div>{logo}</div>
+            {description && <p className="mt-5 max-w-xs text-sm leading-relaxed text-white/70">{description}</p>}
             {socialLinks.length > 0 && (
               <div className="mt-6 flex gap-3">
                 {socialLinks.map(({ label, href, icon: Icon }) => (
@@ -62,7 +73,7 @@ export function FooterShell({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={label}
-                    className="hover:border-primary hover:text-primary inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 dark:border-white/15 text-neutral-600 dark:text-white/70 transition-colors"
+                    className="hover:text-primary inline-flex h-9 w-9 items-center justify-center border-gold/40 rounded-full border text-white/80 transition-colors hover:border-white hover:bg-white"
                   >
                     <Icon size={16} />
                   </a>
@@ -76,22 +87,17 @@ export function FooterShell({
 
           {contactInfo.length > 0 && (
             <div>
-              <h2 className="text-sm font-semibold tracking-wide text-black dark:text-white uppercase">
-                Contact Info
-              </h2>
+              <FooterHeading>Contact Info</FooterHeading>
               <ul className="mt-5 flex flex-col gap-4">
                 {contactInfo.map(({ icon: Icon, label, value, href }) => (
                   <li key={label} className="flex items-start gap-3">
-                    <Icon size={16} className="text-primary mt-0.5 shrink-0" />
+                    <Icon size={16} className="text-primary-light mt-0.5 shrink-0" />
                     {href ? (
-                      <a
-                        href={href}
-                        className="hover:text-primary text-sm text-neutral-600 dark:text-white/60 transition-colors"
-                      >
+                      <a href={href} className={LINK}>
                         {value}
                       </a>
                     ) : (
-                      <span className="text-sm text-neutral-600 dark:text-white/60">{value}</span>
+                      <span className="text-sm text-white/70">{value}</span>
                     )}
                   </li>
                 ))}
@@ -100,16 +106,12 @@ export function FooterShell({
           )}
         </div>
 
-        <div className="mt-14 flex flex-col items-center gap-4 border-t border-black/10 dark:border-white/10 pt-6 sm:flex-row sm:justify-between">
-          {copyright && <p className="text-xs text-neutral-600 dark:text-white/60">{copyright}</p>}
+        <div className="mt-14 flex flex-col items-center gap-4 border-gold/30 border-t pt-6 sm:flex-row sm:justify-between">
+          {copyright && <p className="text-xs text-white/60">{copyright}</p>}
           {legalLinks.length > 0 && (
             <div className="flex gap-5">
               {legalLinks.map((link) => (
-                <Link
-                  key={link.label}
-                  to={link.to}
-                  className="hover:text-primary text-xs text-neutral-600 dark:text-white/60 transition-colors"
-                >
+                <Link key={link.label} to={link.to} className="text-xs text-white/60 transition-colors hover:text-white">
                   {link.label}
                 </Link>
               ))}

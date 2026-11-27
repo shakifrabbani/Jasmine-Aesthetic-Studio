@@ -25,7 +25,7 @@ export const ServiceCard = memo(function ServiceCard({ service, currency }) {
       id={uuid}
       whileHover={{ y: -6 }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="group shadow-soft hover:shadow-soft-lg scroll-mt-24 flex h-full flex-col overflow-hidden rounded-lg bg-white transition-shadow duration-300"
+      className="group shadow-soft hover:shadow-soft-lg scroll-mt-24 flex h-full flex-col overflow-hidden rounded-lg bg-white border border-border transition-shadow duration-300"
     >
       <div className="bg-primary-tint relative aspect-4/5 shrink-0">
         <div className="h-full w-full overflow-hidden">
@@ -51,7 +51,7 @@ export const ServiceCard = memo(function ServiceCard({ service, currency }) {
             one's content, so all cards stay the same size — a longer name
             just leaves more breathing room on the shorter cards rather
             than shrinking/cutting anything. */}
-        <h3 className="font-medium text-black">{name}</h3>
+        <h3 className="font-display text-primary-text font-semibold tracking-[0.04em] text-[17px] leading-snug">{name}</h3>
 
         {durationMinutes && (
           <div className="mt-1 flex items-center gap-1.5 text-sm text-neutral-400">

@@ -28,8 +28,8 @@ export function PromoBanner() {
     return (
       <section className="relative overflow-hidden bg-primary-tint dark:bg-surface-dark text-black dark:text-white">
         <div className="mx-auto flex max-w-[1600px] flex-col items-start px-6 py-16 lg:px-16 xl:px-24">
-          <span className="text-primary-text dark:text-primary text-xs font-semibold tracking-[0.2em] uppercase">Special Offers</span>
-          <h2 className="mt-3 text-3xl leading-tight font-semibold xl:text-4xl">Ask Us About Current Promotions</h2>
+          <span className="text-primary-text dark:text-primary-light text-xs font-semibold tracking-[0.2em] uppercase">Special Offers</span>
+          <h2 className="font-display mt-3 text-3xl leading-tight font-semibold xl:text-4xl">Ask Us About Current Promotions</h2>
           <p className="mt-4 max-w-md text-neutral-600 dark:text-white/60">Get in touch to hear about our latest offers and packages.</p>
           <Button to="/#contact" variant="primary" size="lg" className="mt-6 tracking-wide uppercase">
             Contact Us
@@ -67,8 +67,8 @@ export function PromoBanner() {
             Limited Time
           </motion.span>
 
-          <motion.h2 variants={fadeInUp} className="mt-4 text-3xl leading-tight font-semibold xl:text-4xl">
-            {offer.name} — <span className="text-primary-text dark:text-primary">{discountLabel(offer)}</span>
+          <motion.h2 variants={fadeInUp} className="font-display mt-4 text-3xl leading-tight font-semibold xl:text-4xl">
+            {offer.name} — <span className="text-primary-text dark:text-primary-light">{discountLabel(offer)}</span>
           </motion.h2>
 
           {offer.description && (
@@ -79,7 +79,7 @@ export function PromoBanner() {
 
           {offer.coupon_code && (
             <motion.p variants={fadeInUp} className="mt-2 text-sm text-neutral-500 dark:text-white/50">
-              Use code <span className="text-primary-text dark:text-primary font-semibold">{offer.coupon_code}</span>
+              Use code <span className="text-primary-text dark:text-primary-light font-semibold">{offer.coupon_code}</span>
             </motion.p>
           )}
 

@@ -9,10 +9,10 @@ import { Container } from '@/components/ui'
  */
 export function LegalPageLayout({ title, lastUpdated, sections }) {
   return (
-    <section className="bg-white py-24">
+    <section className="bg-background-alt py-24">
       <Container>
         <div className="mx-auto max-w-3xl">
-          <h1 className="text-4xl font-semibold xl:text-5xl">{title}</h1>
+          <h1 className="font-display text-4xl font-semibold xl:text-5xl">{title}</h1>
           <p className="mt-3 text-sm text-neutral-500">Last updated: {lastUpdated}</p>
 
           <div className="mt-12 flex flex-col gap-10">

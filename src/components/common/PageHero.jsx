@@ -1,5 +1,5 @@
 /**
- * Image-banner header (light blush in light mode, dark in dark mode) used at the top of guide-style pages (Services &
+ * Crimson image banner (both themes) used at the top of guide-style pages (Services &
  * Price Guide, Deals & Packages) — eyebrow, title, and a short description
  * over a darkened photo.
  * @param {string} [eyebrow]
@@ -10,22 +10,23 @@
  */
 export function PageHero({ eyebrow = 'The Menu', title, description, image, imageAlt }) {
   return (
-    <section className="relative flex min-h-[360px] items-center overflow-hidden bg-primary-tint dark:bg-black text-black dark:text-white">
+    <section data-on-dark className="relative flex min-h-[360px] items-center overflow-hidden bg-linear-to-br from-[#7e0f1b] to-[#45080f] text-[#faf5ec]">
       <img
         src={image}
         alt={imageAlt}
         loading="eager"
         fetchPriority="high"
-        className="absolute inset-0 h-full w-full object-cover opacity-35 dark:opacity-50"
+        className="absolute inset-0 h-full w-full object-cover opacity-30"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-white/95 dark:from-black via-white/60 dark:via-black/40 to-white/85 dark:to-black/70" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#45080f] via-[#7e0f1b]/70 to-[#7e0f1b]/85" />
+      <span aria-hidden="true" className="bg-gold absolute inset-x-0 bottom-0 h-0.5" />
 
       <div className="relative mx-auto w-full max-w-3xl px-6 py-24 text-center">
-        <span className="text-primary-text text-xs font-semibold tracking-[0.2em] uppercase dark:text-[#ff6db6]">
+        <span className="text-gold text-xs font-semibold tracking-[0.3em] uppercase">
           {eyebrow}
         </span>
-        <h1 className="mt-3 text-4xl font-semibold xl:text-5xl">{title}</h1>
-        <p className="mt-4 text-neutral-600 dark:text-white/70">{description}</p>
+        <h1 className="font-display mt-3 text-4xl font-semibold tracking-[0.04em] xl:text-5xl">{title}</h1>
+        <p className="font-script text-gold mt-4 text-2xl leading-snug italic">{description}</p>
       </div>
     </section>
   )

@@ -4,9 +4,9 @@ import { cn } from '@/utils/cn'
 
 const VARIANTS = {
   primary: 'bg-primary text-white hover:bg-primary-hover focus-visible:outline-primary',
-  secondary: 'bg-gray-900 text-white hover:bg-gray-800 focus-visible:outline-gray-900',
+  secondary: 'bg-sidebar text-white hover:bg-sidebar-hover focus-visible:outline-sidebar',
   outline:
-    'border border-gray-300 text-gray-700 hover:bg-gray-50 focus-visible:outline-gray-400',
+    'border border-gray-300 text-gray-700 hover:border-primary/40 hover:bg-primary-tint/60 hover:text-primary focus-visible:outline-primary',
   ghost: 'text-gray-600 hover:bg-gray-100 focus-visible:outline-gray-400',
   danger: 'bg-red-600 text-white hover:bg-red-700 focus-visible:outline-red-600',
 }

@@ -8,6 +8,7 @@ import { Button, Card, Input } from '@/components/ui'
 import { useAuth, useUpdateProfile } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { applyApiErrors } from '@/utils/applyApiErrors'
+import { useAccountBase } from '@/hooks/useAccountBase'
 import { ROUTES } from '@/constants/routes'
 
 const profileSchema = z.object({
@@ -16,6 +17,7 @@ const profileSchema = z.object({
 })
 
 export function ProfilePage() {
+  const accountBase = useAccountBase()
   const { user } = useAuth()
   const updateProfile = useUpdateProfile()
   const toast = useToast()
@@ -85,7 +87,7 @@ export function ProfilePage() {
             </p>
           </div>
           <Link
-            to={ROUTES.CHANGE_PASSWORD}
+            to={accountBase + ROUTES.CHANGE_PASSWORD}
             className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
           >
             <KeyRound size={16} />

@@ -9,7 +9,7 @@ import { cn } from '@/utils/cn'
 
 const ACTIONS = [
   { label: 'New Branch', icon: Store, tone: 'bg-primary-tint text-primary-text', href: ROUTES.BRANCHES },
-  { label: 'Branch Admins', icon: ShieldCheck, tone: 'bg-blue-50 text-blue-600', href: ROUTES.BRANCH_ADMINS },
+  { label: 'Branch Admins', icon: ShieldCheck, tone: 'bg-primary-soft/60 text-primary', href: ROUTES.BRANCH_ADMINS },
   { label: 'Appointments', icon: CalendarPlus, tone: 'bg-amber-50 text-amber-600', href: ROUTES.APPOINTMENTS },
   { label: 'Service Menu', icon: Hand, tone: 'bg-green-50 text-green-600', href: ROUTES.SERVICES },
 ]

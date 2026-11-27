@@ -19,6 +19,7 @@ import { cn } from '@/utils/cn'
  * @param {import('react').ReactNode} brand
  * @param {{to?:string, label:string, megaMenu?:object}[]} links plain `{to,label}` or `{label, megaMenu:{columns,promo}}`
  * @param {import('react').ReactNode} [actions] e.g. the "Book Appointment" button
+ * @param {boolean} [onBrand] a brand-coloured band (the parent gives the colour) in both themes; its contents take their dark-surface styles
  * @param {boolean} [transparentOnTop] start transparent over the home hero, solidify on scroll — only use on pages with a full-bleed hero (white in light mode, berry in dark)
  * @param {{data:{id:string,label:string,to:string}[], placeholder?:string}} [search]
  * @param {{user:object|null, items:object[]}} [profile]
@@ -27,6 +28,7 @@ export function Navbar({
   brand,
   links = [],
   actions,
+  onBrand = false,
   transparentOnTop = false,
   search,
   profile,
@@ -35,24 +37,34 @@ export function Navbar({
   const isScrolled = useScrollTrigger(24)
   const { isOpen: isMenuOpen, toggle: toggleMenu, close: closeMenu } = useDisclosure()
 
-  const isTransparent = transparentOnTop && !isScrolled && !isMenuOpen
+  const isTransparent = !onBrand && transparentOnTop && !isScrolled && !isMenuOpen
 
   return (
     <header
+      // On a brand band everything inside takes its dark-surface styles.
+      data-theme={onBrand ? 'dark' : undefined}
+      data-on-dark={onBrand ? '' : undefined}
       className={cn(
-        'sticky top-0 z-[100] text-black transition-colors duration-300 dark:text-white',
-        isTransparent
-          ? 'bg-transparent'
-          : 'border-b border-neutral-100 bg-white/90 backdrop-blur dark:border-white/10 dark:bg-neutral-950/90',
+        'sticky top-0 z-[100] transition-colors duration-300',
+        onBrand
+          ? 'text-white'
+          : isTransparent
+            ? 'bg-transparent text-black dark:text-white'
+            : 'border-b border-neutral-100 bg-white/90 text-black backdrop-blur dark:border-white/10 dark:bg-neutral-950/90 dark:text-white',
         className,
       )}
     >
-      <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-6 px-6 py-2 xl:px-20">
-        <div className={cn('text-lg font-semibold tracking-wide', isTransparent && 'text-black dark:text-white')}>
+      <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-6 py-2 xl:gap-6 xl:px-20">
+        <div
+          className={cn(
+            'text-lg font-semibold tracking-wide',
+            isTransparent && 'text-black dark:text-white',
+          )}
+        >
           {brand}
         </div>
 
-        <nav className="hidden items-center gap-8 lg:flex">
+        <nav className="hidden items-center gap-4 lg:flex xl:gap-8">
           {links.map((link) =>
             link.megaMenu ? (
               <NavMegaMenu
@@ -70,9 +82,12 @@ export function Navbar({
                   cn(
                     'text-sm font-medium transition-colors',
                     isTransparent
-                      ? 'hover:text-primary text-neutral-700 dark:text-white/90'
-                      : 'hover:text-primary-text dark:hover:text-primary text-neutral-600 dark:text-white/70',
+                      ? 'hover:text-primary dark:hover:text-primary-light text-neutral-700 dark:text-white/90'
+                      : 'hover:text-primary-text dark:hover:text-primary-light text-neutral-600 dark:text-white/70',
                     isActive && !isTransparent && 'text-black dark:text-white',
+                    isActive &&
+                      onBrand &&
+                      'dark:text-primary-light underline decoration-1 underline-offset-8',
                   )
                 }
               >
@@ -82,7 +97,7 @@ export function Navbar({
           )}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden shrink-0 items-center gap-3 whitespace-nowrap md:flex">
           {search && <NavSearch {...search} isTransparent={isTransparent} />}
           <ThemeToggle isTransparent={isTransparent} />
           {profile && <NavProfileMenu {...profile} isTransparent={isTransparent} />}

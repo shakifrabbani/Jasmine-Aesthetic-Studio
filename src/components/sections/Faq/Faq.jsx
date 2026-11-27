@@ -16,7 +16,7 @@ export function Faq() {
   if (!isLoading && faqs.length === 0) return null
 
   return (
-    <section className="bg-white py-24">
+    <section className="bg-background-alt py-24">
       <Container>
         <SectionHeader
           eyebrow="FAQ"

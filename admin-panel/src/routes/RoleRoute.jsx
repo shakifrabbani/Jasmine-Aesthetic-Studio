@@ -1,6 +1,8 @@
 import { Navigate, Outlet } from 'react-router-dom'
 import { useRole } from '@/hooks/useRole'
 import { ROUTES } from '@/constants/routes'
+import { ROLES } from '@/constants/roles'
+import { CLINIC_HOME } from '@/constants/clinic'
 
 /**
  * Renders its nested routes only for the given roles; anyone else lands on
@@ -10,5 +12,5 @@ import { ROUTES } from '@/constants/routes'
 export function RoleRoute({ allow }) {
   const { role } = useRole()
 
-  return allow.includes(role) ? <Outlet /> : <Navigate to={ROUTES.DASHBOARD} replace />
+  return allow.includes(role) ? <Outlet /> : <Navigate to={role === ROLES.CLINIC_STAFF ? CLINIC_HOME : ROUTES.DASHBOARD} replace />
 }

@@ -48,7 +48,7 @@ export function CartPanel({ payment, onPaymentChange, onCharge, isCharging, erro
     posApi.checkCoupon({ code, phone: couponBill.phone || undefined, service_uuids: couponBill.service_uuids, service_prices: couponBill.service_prices }, config)
 
   return (
-    <aside className="flex h-full w-[440px] shrink-0 flex-col border-l border-neutral-200 bg-white">
+    <aside className="flex h-full w-[440px] shrink-0 flex-col border-l max-[1199px]:w-[420px] border-neutral-200 bg-white">
       <BillTabs />
       {!isEmpty && (
         <div className="flex justify-end px-6 pt-2">

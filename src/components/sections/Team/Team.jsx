@@ -18,7 +18,7 @@ export function Team() {
   const items = rawItems ?? []
 
   return (
-    <section id="team" className="scroll-mt-24 bg-white py-24">
+    <section id="team" className="scroll-mt-24 bg-background-alt py-24">
       <Container>
         <SectionHeader
           eyebrow="Our Team"

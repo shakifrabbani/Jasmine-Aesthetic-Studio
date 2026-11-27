@@ -36,9 +36,9 @@ export function BlogDashboardPage({ onNavigateToTab }) {
     { label: 'Drafts', value: draft.data?.meta?.total ?? 0, icon: PenLine, tone: 'gray' },
     { label: 'Scheduled', value: scheduled.data?.meta?.total ?? 0, icon: Clock, tone: 'amber' },
     { label: 'Featured', value: featured.data?.meta?.total ?? 0, icon: Star, tone: 'primary' },
-    { label: 'Categories', value: categories.data?.meta?.total ?? 0, icon: FolderTree, tone: 'blue' },
+    { label: 'Categories', value: categories.data?.meta?.total ?? 0, icon: FolderTree, tone: 'rose' },
     { label: 'Tags', value: tags.data?.length ?? 0, icon: Tag, tone: 'gray' },
-    { label: 'FAQs', value: faqs.data?.meta?.total ?? 0, icon: HelpCircle, tone: 'blue' },
+    { label: 'FAQs', value: faqs.data?.meta?.total ?? 0, icon: HelpCircle, tone: 'rose' },
   ]
 
   return (

@@ -27,7 +27,7 @@ export function NavMobileMenu({ links, actions, search, profile, onNavigate }) {
       animate={{ height: 'auto', opacity: 1 }}
       exit={{ height: 0, opacity: 0 }}
       transition={{ duration: 0.2 }}
-      className="overflow-hidden border-t border-neutral-100 bg-white text-black lg:hidden dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+      className="overflow-hidden border-t border-neutral-100 bg-white text-black lg:hidden dark:border-white/10 dark:bg-surface-dark dark:text-white"
     >
       <div className="flex flex-col gap-4 px-6 py-4">
         {search && (
@@ -42,7 +42,7 @@ export function NavMobileMenu({ links, actions, search, profile, onNavigate }) {
               />
             </div>
             {results.length > 0 && (
-              <ul className="mt-2 rounded-lg border border-neutral-100 bg-white p-2 dark:border-white/10 dark:bg-neutral-900">
+              <ul className="mt-2 rounded-lg border border-neutral-100 bg-white p-2 dark:border-white/10 dark:bg-surface-dark">
                 {results.map((item) => (
                   <li key={item.id}>
                     <Link

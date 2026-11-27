@@ -99,7 +99,8 @@ The project name is updated everywhere. These still belong to the previous salon
 
 - **Domain**: `trendingnailbarbylaybs.com` in `src/config/site.js`, `index.html`, `public/sitemap.xml`, `public/robots.txt`, `.env.example` and `DEPLOYMENT.md`. Set `VITE_SITE_URL` and change all of them together.
 - **Contact and social**: email, Mall One (Lahore) address, Instagram/Facebook/TikTok links in `src/config/site.js`, `index.html` (structured data) and `backend/database/seeders/WebsiteCmsSeeder.php`; `MAIL_FROM_ADDRESS` in `backend/.env*.example`.
-- **Logos and icons**: `src/assets/brand/`, `admin-panel/src/assets/brand/`, `desktop-app/src/assets/brand/`, `public/` and `admin-panel/public/` favicons (`favicon-tnb-v2.svg`), `public/og-image.jpg`, `desktop-app/build/icon.*`, `backend/resources/brand/logo*.jpg`.
+- **Logo and theme**: done. The official mark (`public/assets/jasmine-logo.png` is the supplied original; transparent versions are in each app's `src/assets/brand/`) and the burgundy palette (each app's `src/styles/globals.css`). The supplied logo is 448x258 px: swap in a vector or larger file when available. The previous salon's `logo*.svg` and `favicon*.svg` files are unused and can be removed.
+- **Photography**: hero artwork, page banners, service and gallery images are still the previous salon's (magenta, nails).
 - **Website copy and menu**: nail-salon wording (hero, about, timeline, academy, services, deals, SEO descriptions) in `src/` and `index.html`, and the seeded service menu/CMS content in `backend/database/seeders/`.
 - **Dev seed logins**: default `@trendingnailbar.com` addresses (`AdminUserSeeder`, `BranchSeeder`, `DemoDataSeeder`, `SEED_BRANCH_ADMIN_DOMAIN`).
 - **Old deploy bundles**: `deploy-ready/` holds the previous salon's release bundles and server paths; keep them for reference or remove them.

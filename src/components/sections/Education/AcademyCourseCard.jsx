@@ -16,7 +16,7 @@ export const AcademyCourseCard = memo(function AcademyCourseCard({ course }) {
     <motion.div
       whileHover={{ y: -6 }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="shadow-soft hover:shadow-soft-lg grid h-full overflow-hidden rounded-lg bg-white transition-shadow duration-300 sm:grid-cols-[1fr_1.3fr]"
+      className="shadow-soft hover:shadow-soft-lg grid h-full overflow-hidden rounded-lg bg-white border border-border transition-shadow duration-300 sm:grid-cols-[1fr_1.3fr]"
     >
       <div className="relative aspect-4/5 sm:aspect-auto">
         <img
@@ -38,7 +38,7 @@ export const AcademyCourseCard = memo(function AcademyCourseCard({ course }) {
         </div>
 
         <div>
-          <h3 className="text-2xl font-bold tracking-tight uppercase">{title}</h3>
+          <h3 className="font-display text-primary-text font-semibold tracking-[0.04em] text-2xl">{title}</h3>
           <p className="text-primary-text mt-1 text-lg font-semibold">{price}</p>
         </div>
 
