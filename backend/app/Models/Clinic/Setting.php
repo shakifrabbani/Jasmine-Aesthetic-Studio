@@ -14,7 +14,7 @@ class Setting extends \Illuminate\Database\Eloquent\Model
 
     protected function casts(): array
     {
-        return ['business_hours' => 'array', 'online_booking' => 'boolean', 'show_prices' => 'boolean'];
+        return ['business_hours' => 'array', 'social_links' => 'array', 'online_booking' => 'boolean', 'show_prices' => 'boolean'];
     }
 
     private const string CACHE_KEY = 'clinic.settings';

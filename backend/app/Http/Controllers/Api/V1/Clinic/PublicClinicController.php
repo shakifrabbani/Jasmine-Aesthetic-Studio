@@ -30,7 +30,7 @@ class PublicClinicController extends Controller
         $image = fn (Treatment|Staff $m): ?string => $m->toApi(null)['image_url'];
 
         return $this->success([
-            'clinic' => $settings->only(['name', 'tagline', 'about', 'phone', 'whatsapp', 'email', 'address', 'city', 'business_hours', 'online_booking']),
+            'clinic' => $settings->only(['name', 'tagline', 'about', 'phone', 'whatsapp', 'email', 'address', 'city', 'business_hours', 'social_links', 'online_booking']),
             'categories' => Category::query()->where('status', 'active')->orderBy('display_order')->orderBy('name')->get(['uuid', 'name', 'description']),
             'treatments' => Treatment::query()->with('menuCategory:id,uuid')->where('status', 'active')->where('show_on_website', true)->orderBy('display_order')->orderBy('name')->get()
                 ->map(fn (Treatment $t) => [

@@ -138,6 +138,8 @@ class ClinicController extends Controller
             'online_booking' => ['boolean'],
             'show_prices' => ['boolean'],
             'business_hours' => ['nullable', 'array'],
+            'social_links' => ['nullable', 'array:facebook,instagram,tiktok,youtube'],
+            'social_links.*' => ['nullable', 'url:https', 'max:255'],
         ];
         foreach ($days as $day) {
             $rules["business_hours.{$day}.closed"] = ['boolean'];

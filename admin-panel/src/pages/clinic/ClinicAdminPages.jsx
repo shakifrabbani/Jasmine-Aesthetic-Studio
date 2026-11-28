@@ -169,6 +169,8 @@ export function ClinicSettingsPage() {
   const submit = (e) => {
     e.preventDefault()
     const payload = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v === '' ? null : v]))
+    // An emptied link is cleared, not sent as "".
+    payload.social_links = Object.fromEntries(Object.entries(values.social_links ?? {}).map(([k, v]) => [k, v?.trim() || null]))
     save.mutate(payload, { onSuccess: () => { toast.success('Settings saved'); setErrors({}) }, onError: (err) => { setErrors(fieldErrors(err)); toast.error('Not saved', firstError(err)) } })
   }
 
@@ -183,6 +185,10 @@ export function ClinicSettingsPage() {
           <div className="sm:col-span-2"><Input label="Address" {...bind('address')} /></div>
           <div className="sm:col-span-2"><Textarea label="About the clinic" {...bind('about')} /></div>
           <div className="sm:col-span-2"><Input label="Invoice footer" {...bind('invoice_footer')} /></div>
+          {['facebook', 'instagram', 'tiktok', 'youtube'].map((network) => (
+            <Input key={network} label={`${network[0].toUpperCase()}${network.slice(1)} page`} type="url" placeholder="https://…" value={values.social_links?.[network] ?? ''} error={errors[`social_links.${network}`]}
+              onChange={(e) => setValues({ ...values, social_links: { ...values.social_links, [network]: e.target.value } })} />
+          ))}
           <Checkbox label="Take bookings on the website" checked={values.online_booking} onChange={(e) => setValues({ ...values, online_booking: e.target.checked })} />
           <Checkbox label="Show prices on the website" checked={values.show_prices} onChange={(e) => setValues({ ...values, show_prices: e.target.checked })} />
         </Card.Body></Card>

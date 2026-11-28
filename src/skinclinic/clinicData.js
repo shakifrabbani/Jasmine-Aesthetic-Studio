@@ -56,6 +56,21 @@ export const money = (value) => (value === null || value === undefined ? null : 
 const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
 const time = (value) => new Date(`2000-01-01T${value}`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 
+/** The clinic's social profiles as [network, url] pairs, in a fixed order. */
+export const socialLinks = (clinic) => ['facebook', 'instagram', 'tiktok', 'youtube'].map((n) => [n, clinic.social_links?.[n]]).filter(([, url]) => url)
+
+/** A wa.me link for a Pakistani mobile number ("0311 2222506" -> https://wa.me/923112222506), or null. */
+export const whatsappLink = (number) => {
+  const digits = number?.replace(/\D/g, '').replace(/^0/, '92')
+  return digits ? `https://wa.me/${digits}` : null
+}
+
+/** Directions to the clinic on Google Maps, from its address. */
+export const mapsLink = (clinic) => {
+  const place = [clinic.address, clinic.city].filter(Boolean).join(', ')
+  return place ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${clinic.name}, ${place}`)}` : null
+}
+
 /** [['Monday', '10:00 AM – 8:00 PM'], …], or [] when the clinic has not set its hours. */
 export function openingHours(hours) {
   if (!hours) return []

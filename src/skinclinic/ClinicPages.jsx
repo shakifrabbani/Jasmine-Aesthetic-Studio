@@ -7,7 +7,8 @@ import { cn } from '@/utils/cn'
 import { ClinicLogo, CRIMSON_GROUND, Eyebrow, GoldenLine, IconCircle, LotusPattern } from './brand'
 import { ClinicHero } from './ClinicHero'
 import { ClinicSeo, PrimaryLink } from './ClinicLayout'
-import { BRAND_STORY, CLINIC_NAME, money, openingHours, useClinicData } from './clinicData'
+import { BRAND_STORY, CLINIC_NAME, mapsLink, money, openingHours, socialLinks, useClinicData, whatsappLink } from './clinicData'
+import { SocialIcons } from './SocialIcons'
 import { Reveal } from './Reveal'
 import { priceLabel, priceNote, priceOptions } from '@/utils/priceLabel'
 import { pictureOf, TREATMENT_TYPES, typeOf } from './treatmentTypes'
@@ -387,12 +388,11 @@ export function AboutPage() {
 export function ContactPage() {
   const { clinic } = useClinicData()
   const hours = openingHours(clinic.business_hours)
-  const whatsapp = clinic.whatsapp?.replace(/\D/g, '').replace(/^0/, '92')
   const rows = [
     [Phone, 'Phone', clinic.phone, clinic.phone && `tel:${clinic.phone.replace(/[^\d+]/g, '')}`],
-    [MessageCircle, 'WhatsApp', clinic.whatsapp, whatsapp && `https://wa.me/${whatsapp}`],
+    [MessageCircle, 'WhatsApp', clinic.whatsapp, whatsappLink(clinic.whatsapp)],
     [Mail, 'Email', clinic.email, clinic.email && `mailto:${clinic.email}`],
-    [MapPin, 'Address', [clinic.address, clinic.city].filter(Boolean).join(', ')],
+    [MapPin, 'Address', [clinic.address, clinic.city].filter(Boolean).join(', '), mapsLink(clinic)],
   ].filter(([, , value]) => value)
   return (
     <>
@@ -406,10 +406,11 @@ export function ContactPage() {
             {rows.map(([icon, label, value, href]) => (
               <li key={label} className="flex items-center gap-4">
                 <IconCircle icon={icon} />
-                <span className="min-w-0"><span className="text-clinic-muted block text-[11px] font-medium tracking-[0.2em] uppercase">{label}</span>{href ? <a href={href} className="hover:text-clinic-brand font-medium break-words">{value}</a> : <span className="font-medium">{value}</span>}</span>
+                <span className="min-w-0"><span className="text-clinic-muted block text-[11px] font-medium tracking-[0.2em] uppercase">{label}</span>{href ? <a href={href} className="hover:text-clinic-brand font-medium [overflow-wrap:anywhere]">{value}</a> : <span className="font-medium">{value}</span>}</span>
               </li>
             ))}
           </ul>
+          {socialLinks(clinic).length > 0 && <SocialIcons links={socialLinks(clinic)} onLight className="mt-7" />}
           <PrimaryLink to="/book" className="mt-8">Book a consultation</PrimaryLink>
         </Reveal>
         {hours.length > 0 && (

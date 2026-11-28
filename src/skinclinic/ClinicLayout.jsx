@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Clock, Mail, MapPin, Menu, Phone, X } from 'lucide-react'
+import { Clock, Mail, MapPin, Menu, MessageCircle, Phone, X } from 'lucide-react'
 import { STUDIO_BASE } from '@/constants/routes'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
 import { cn } from '@/utils/cn'
 import { ClinicLogo, GoldenLine } from './brand'
-import { CLINIC_NAME, openingHours, useClinicData } from './clinicData'
+import { CLINIC_NAME, mapsLink, openingHours, socialLinks, useClinicData, whatsappLink } from './clinicData'
+import { SocialIcons } from './SocialIcons'
 
 const NAV = [['/', 'Home'], ['/treatments', 'Treatments'], ['/packages', 'Packages'], ['/doctors', 'Doctors'], ['/about', 'About'], ['/contact', 'Contact']]
 
@@ -73,12 +74,14 @@ export function ClinicLayout() {
             <ClinicLogo layout="stacked" onDark className="h-auto w-44" />
             <p className="font-script mt-5 text-xl font-medium italic">{clinic.tagline}</p>
             <p className="text-clinic-gold mt-3 text-[10px] font-medium tracking-[0.24em] uppercase">Skin · Aesthetics · Wellness</p>
+            {socialLinks(clinic).length > 0 && <SocialIcons links={socialLinks(clinic)} className="mt-6" />}
           </div>
           <FooterColumn title="Clinic">{NAV.slice(1).map(([to, label]) => <Link key={to} to={to} className="hover:text-white">{label}</Link>)}</FooterColumn>
           <FooterColumn title="Contact">
             {clinic.phone && <a href={`tel:${clinic.phone.replace(/[^\d+]/g, '')}`} className="flex gap-2.5 hover:text-white"><Phone size={16} className="mt-0.5 shrink-0" />{clinic.phone}</a>}
             {clinic.email && <a href={`mailto:${clinic.email}`} className="flex gap-2.5 break-all hover:text-white"><Mail size={16} className="mt-0.5 shrink-0" />{clinic.email}</a>}
-            {(clinic.address || clinic.city) && <span className="flex gap-2.5"><MapPin size={16} className="mt-0.5 shrink-0" />{[clinic.address, clinic.city].filter(Boolean).join(', ')}</span>}
+            {clinic.whatsapp && <a href={whatsappLink(clinic.whatsapp)} target="_blank" rel="noopener noreferrer" className="flex gap-2.5 hover:text-white"><MessageCircle size={16} className="mt-0.5 shrink-0" />WhatsApp {clinic.whatsapp}</a>}
+            {(clinic.address || clinic.city) && <a href={mapsLink(clinic)} target="_blank" rel="noopener noreferrer" className="flex gap-2.5 hover:text-white"><MapPin size={16} className="mt-0.5 shrink-0" />{[clinic.address, clinic.city].filter(Boolean).join(', ')}</a>}
             <Link to="/book" className="hover:text-white">Book a consultation</Link>
           </FooterColumn>
           <FooterColumn title={hours.length > 0 ? 'Opening hours' : 'Also by Jasmine'}>
