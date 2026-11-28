@@ -135,7 +135,7 @@ export function Hero() {
     <HeroCarousel
       slides={slides}
       defaultArt={DEFAULT_ART}
-      title={`${SITE_CONFIG.fullName} — nail salon in Lahore`}
+      title={`${SITE_CONFIG.fullName} — beauty studio in Depalpur`}
       label="Featured offers"
       chips={chips}
       layout={LAYOUT}

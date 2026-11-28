@@ -20,7 +20,7 @@ export default function Home() {
   return (
     <HomeContentProvider>
       <Seo
-        description="Jasmine Aesthetic Studio — manicures, pedicures, gel polish, acrylic and gel extensions and hand-painted nail art at our branches in Lahore. Book online in a minute."
+        description="Jasmine Aesthetic Studio in Depalpur — hair treatments, nails and extensions, waxing, massage, and party and bridal makeup. Book online in a minute."
         path="/"
       />
       <Hero />

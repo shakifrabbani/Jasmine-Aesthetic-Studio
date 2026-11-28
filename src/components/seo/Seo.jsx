@@ -37,7 +37,7 @@ export function Seo({ title, description, path = '', noindex = false }) {
   }, [])
 
   const siteName = SITE_CONFIG.fullName
-  const homeTitle = seoSettings?.site_title || `${siteName} | Nail Salon in Lahore`
+  const homeTitle = seoSettings?.site_title || `${siteName} | Beauty Studio in Depalpur`
   const fullTitle = title ? `${title} | ${siteName}` : homeTitle
   const desc = description || seoSettings?.meta_description || SITE_CONFIG.description
   const url = `${SITE_CONFIG.url}${STUDIO_BASE}${path}`
