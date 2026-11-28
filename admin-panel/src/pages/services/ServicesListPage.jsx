@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { priceLabel } from '@/utils/pricing'
 import { Plus, Pencil, Trash2, RotateCcw, Star, ImageOff } from 'lucide-react'
 import {
   Button,
@@ -315,8 +316,12 @@ export function ServicesListPage() {
                           <span className="font-medium text-gray-900">{formatCurrencyPrecise(service.discount_price)}</span>
                         </div>
                       ) : (
-                        formatCurrencyPrecise(service.price)
+                        <span className="whitespace-nowrap">{priceLabel(service)}</span>
                       )}
+                      {service.price_type === 'options' && (
+                        <span className="mt-0.5 block text-xs text-gray-500">{service.price_options.map((o) => `${o.name}: ${formatCurrencyPrecise(o.price)}`).join(' · ')}</span>
+                      )}
+                      {service.price_to_confirm && <Badge variant="warning" className="mt-1">Confirm price</Badge>}
                     </Table.Cell>
                     <Table.Cell>{service.duration_minutes ? `${service.duration_minutes} min` : <span className="text-gray-400">—</span>}</Table.Cell>
                     <Table.Cell>

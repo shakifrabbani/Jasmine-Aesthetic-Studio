@@ -160,6 +160,7 @@ final class PublicContentService implements PublicContentServiceInterface
             ->when($category, fn ($query) => $query->where('category', $category))
             ->when($gender, fn ($query) => $query->where('gender', $gender))
             ->when($featuredOnly, fn ($query) => $query->where('is_featured', true))
+            ->orderBy('display_order')
             ->orderBy('name')
             ->get());
     }

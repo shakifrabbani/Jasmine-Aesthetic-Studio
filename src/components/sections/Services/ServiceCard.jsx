@@ -4,7 +4,7 @@ import { Clock, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { ROUTES } from '@/constants/routes'
 import { useShowPrices } from '@/hooks/useShowPrices'
-import { formatCurrency } from '@/utils/currency'
+import { priceLabel } from '@/utils/priceLabel'
 import { serviceArt } from '@/utils/serviceArt'
 
 /**
@@ -61,7 +61,7 @@ export const ServiceCard = memo(function ServiceCard({ service, currency }) {
         )}
 
         <div className="mt-4 flex flex-1 items-end justify-between">
-          {showPrices && <span className="text-primary-text font-semibold">From {formatCurrency(price, currency)}</span>}
+          {showPrices && <span className="text-primary-text font-semibold">{priceLabel(service, currency, price)}</span>}
           <Button to={`${ROUTES.BOOK}?service=${uuid}`} size="sm" variant="primary" className="ml-auto">
             Book
           </Button>

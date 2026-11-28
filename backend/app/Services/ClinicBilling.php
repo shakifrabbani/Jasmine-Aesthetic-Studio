@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\Pricing;
+
 use App\Models\Clinic\Invoice;
 use App\Models\Clinic\InvoiceItem;
 use App\Models\Clinic\Package;
@@ -92,7 +94,13 @@ final class ClinicBilling
         switch ($line['kind']) {
             case 'treatment':
                 $treatment = Treatment::query()->where('uuid', $line['uuid'] ?? '')->where('status', 'active')->first() ?? $fail('This treatment is not available.');
-                $item->fill(['treatment_id' => $treatment->id, 'description' => $treatment->name, 'unit_price' => $treatment->price]);
+                try {
+                    $unit = Pricing::chargeFor([...$treatment->pricing(), 'price' => $treatment->price], $line['option'] ?? null, $line['unit_price'] ?? null);
+                } catch (\InvalidArgumentException $e) {
+                    $fail($treatment->name.': '.$e->getMessage());
+                }
+                $option = ($treatment->price_type === 'options') ? ' ('.$line['option'].')' : '';
+                $item->fill(['treatment_id' => $treatment->id, 'description' => $treatment->name.$option, 'unit_price' => $unit]);
                 break;
 
             case 'product':

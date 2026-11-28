@@ -10,6 +10,7 @@ use App\Models\Clinic\Package;
 use App\Models\Clinic\Patient;
 use App\Models\Clinic\Setting;
 use App\Models\Clinic\Staff;
+use App\Models\Clinic\Category;
 use App\Models\Clinic\Treatment;
 use App\Support\ClinicLog;
 use App\Support\Phone;
@@ -30,8 +31,19 @@ class PublicClinicController extends Controller
 
         return $this->success([
             'clinic' => $settings->only(['name', 'tagline', 'about', 'phone', 'whatsapp', 'email', 'address', 'city', 'business_hours', 'online_booking']),
-            'treatments' => Treatment::query()->where('status', 'active')->where('show_on_website', true)->orderBy('display_order')->orderBy('name')->get()
-                ->map(fn (Treatment $t) => [...$t->only(['uuid', 'name', 'category', 'description', 'duration_minutes']), 'price' => $price($t->price), 'image_url' => $image($t)]),
+            'categories' => Category::query()->where('status', 'active')->orderBy('display_order')->orderBy('name')->get(['uuid', 'name', 'description']),
+            'treatments' => Treatment::query()->with('menuCategory:id,uuid')->where('status', 'active')->where('show_on_website', true)->orderBy('display_order')->orderBy('name')->get()
+                ->map(fn (Treatment $t) => [
+                    ...$t->only(['uuid', 'name', 'category', 'description', 'duration_minutes', 'is_featured']),
+                    'category_uuid' => $t->menuCategory?->uuid,
+                    'price' => $price($t->price),
+                    // Prices only when the clinic shows them (Settings); the kind of price and its note always.
+                    'price_type' => $t->price_type ?? 'fixed',
+                    'max_price' => $t->max_price !== null ? $price($t->max_price) : null,
+                    'price_options' => collect($t->price_options ?? [])->map(fn (array $o) => ['name' => $o['name'], 'price' => $price((string) $o['price'])])->all(),
+                    'price_note' => $t->price_note,
+                    'image_url' => $image($t),
+                ]),
             'team' => Staff::query()->where('status', 'active')->where('show_on_website', true)->orderBy('display_order')->orderBy('name')->get()
                 ->map(fn (Staff $s) => [...$s->only(['uuid', 'name', 'kind', 'title', 'bio']), 'image_url' => $image($s)]),
             'packages' => Package::query()->with('treatment')->where('status', 'active')->where('show_on_website', true)->orderBy('name')->get()

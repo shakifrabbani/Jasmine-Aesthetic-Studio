@@ -32,7 +32,17 @@ const ServiceTile = memo(function ServiceTile({ service, categoryLabel, showPric
         />
       </div>
       <p className="mt-3 line-clamp-2 text-center text-[15px] leading-snug font-medium text-black">{service.name}</p>
-      {showPrices && <p className="text-primary-text mt-1 text-center text-sm font-semibold">{service.price}</p>}
+      {showPrices && service.price && <p className="text-primary-text mt-1 text-center text-sm font-semibold">{service.price}</p>}
+      {showPrices && service.options?.length > 0 && (
+        <ul className="mt-1.5 space-y-0.5 text-center text-xs text-neutral-500">
+          {service.options.map((option) => (
+            <li key={option.name}>
+              {option.name} · <span className="font-medium text-neutral-700">{option.price}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {showPrices && service.note && <p className="mt-0.5 text-center text-xs text-neutral-500">{service.note}</p>}
     </Link>
   )
 })
@@ -67,6 +77,7 @@ export function ServiceGrid({ categories, query = '' }) {
             {filteredCategories.map((category) => (
               <div key={category.id}>
                 <h2 className="border-b border-neutral-200 pb-3 text-xl font-semibold tracking-wide uppercase">{category.label}</h2>
+                {category.description && <p className="mt-3 max-w-2xl text-sm text-neutral-500">{category.description}</p>}
 
                 {category.services.length === 0 && <p className="mt-8 text-sm text-neutral-500">New services are coming soon.</p>}
 

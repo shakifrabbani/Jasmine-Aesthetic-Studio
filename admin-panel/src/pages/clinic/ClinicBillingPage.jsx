@@ -9,6 +9,7 @@ import { clinicApi } from '@/services/api/clinic'
 import { PAYMENT_METHODS } from '@/constants/clinic'
 import { printInvoice } from '@/components/clinic/printInvoice'
 import { formatCurrencyPrecise } from '@/utils/format'
+import { priceLabel } from '@/utils/pricing'
 
 const TABS = [
   { value: 'treatments', label: 'Treatments' },
@@ -20,6 +21,23 @@ const TABS = [
 const KIND = { treatments: 'treatment', packages: 'package', products: 'product', pharmacy: 'product' }
 const paisa = (value) => Math.round(Number(value || 0) * 100)
 const newKey = () => crypto.randomUUID()
+
+/** The price of a treatment that has no single one: its option, or a figure within its range. The API checks it again. */
+function LinePrice({ line, onChange }) {
+  const { price_type: type, price_options: options = [], price, max_price: max, price_note: note } = line.pricing
+  if (type === 'options') {
+    return (
+      <Select aria-label={`${line.name} option`} className="mt-1.5" value={line.option} options={options.map((o) => ({ value: o.name, label: `${o.name} · ${formatCurrencyPrecise(o.price)}` }))}
+        onChange={(e) => onChange({ option: e.target.value, unit_price: options.find((o) => o.name === e.target.value)?.price ?? '' })} />
+    )
+  }
+  return (
+    <Input aria-label={`${line.name} price`} className="mt-1.5" type="number" min={type === 'range' ? price : 0} max={type === 'range' ? max : undefined} step="0.01"
+      placeholder={type === 'range' ? `${formatCurrencyPrecise(price)} – ${formatCurrencyPrecise(max)}` : 'Agreed price'}
+      helperText={type === 'range' ? `From ${formatCurrencyPrecise(price)} to ${formatCurrencyPrecise(max)}` : note || 'Price on request'}
+      value={line.unit_price} onChange={(e) => onChange({ unit_price: e.target.value })} />
+  )
+}
 
 /** The clinic's counter: choose, take payment, print. The API works out every total again. */
 export function ClinicBillingPage() {
@@ -48,6 +66,17 @@ export function ClinicBillingPage() {
 
   const add = (item) => {
     const kind = KIND[tab]
+    // A treatment priced as a range, by option or on request is its own line: the cashier sets its price there.
+    if (kind === 'treatment' && item.price_type && item.price_type !== 'fixed') {
+      const first = item.price_options?.[0]
+      setLines((list) => [...list, {
+        kind, uuid: item.uuid, name: item.name, quantity: 1, id: newKey(), pricing: item,
+        option: item.price_type === 'options' ? first?.name ?? '' : undefined,
+        unit_price: item.price_type === 'options' ? first?.price ?? '' : item.price_type === 'range' ? item.price : '',
+      }])
+      setErrors({})
+      return
+    }
     setLines((list) => {
       const at = list.findIndex((l) => l.uuid === item.uuid && l.kind === kind)
       if (at >= 0) return list.map((l, i) => (i === at ? { ...l, quantity: l.quantity + 1 } : l))
@@ -84,7 +113,7 @@ export function ClinicBillingPage() {
       {
         idempotency_key: key,
         patient_uuid: patient?.uuid ?? null,
-        items: lines.map(({ kind, uuid, description, unit_price, quantity: q }) => ({ kind, uuid, description, unit_price, quantity: q })),
+        items: lines.map(({ kind, uuid, description, unit_price, quantity: q, option }) => ({ kind, uuid, description, unit_price, quantity: q, option })),
         discount: discount || 0,
         paid_amount: paying / 100,
         method,
@@ -143,7 +172,7 @@ export function ClinicBillingPage() {
                           {KIND[tab] === 'product' ? (item.is_expired ? 'Expired' : item.stock_quantity < 1 ? 'Out of stock' : `${item.stock_quantity} in stock`) : item.sessions_count ? `${item.sessions_count} sessions` : `${item.duration_minutes} min`}
                           {item.requires_prescription && ' · Rx'}
                         </span>
-                        <span className="text-sm font-bold text-primary">{formatCurrencyPrecise(item.price)}</span>
+                        <span className="text-right text-sm font-bold text-primary">{KIND[tab] === 'treatment' ? priceLabel(item) : formatCurrencyPrecise(item.price)}</span>
                       </span>
                     </button>
                   )
@@ -171,6 +200,7 @@ export function ClinicBillingPage() {
                     </span>
                     <span className="w-24 text-right text-sm tabular-nums">{formatCurrencyPrecise((paisa(l.unit_price) * l.quantity) / 100)}</span>
                   </div>
+                  {l.pricing && <LinePrice line={l} onChange={(patch) => setLines((list) => list.map((x, j) => (j === i ? { ...x, ...patch } : x)))} />}
                   {errors[`items.${i}`] && <p className="mt-1 text-xs text-red-600">{errors[`items.${i}`]}</p>}
                 </li>
               ))}
@@ -193,7 +223,7 @@ export function ClinicBillingPage() {
             <div className="flex items-end justify-between"><dt className="font-semibold">Total</dt><dd className="text-2xl font-semibold text-gray-900 tabular-nums">{formatCurrencyPrecise(total / 100)}</dd></div>
             {paying < total && <div className="flex justify-between text-amber-700"><dt>Still due</dt><dd className="tabular-nums">{formatCurrencyPrecise((total - paying) / 100)}</dd></div>}
           </dl>
-          <Button size="lg" className="w-full" disabled={lines.length === 0} isLoading={create.isPending} onClick={charge}>
+          <Button size="lg" className="w-full" disabled={lines.length === 0 || lines.some((l) => l.pricing && l.unit_price === '')} isLoading={create.isPending} onClick={charge}>
             {paying > 0 ? `Charge ${formatCurrencyPrecise(paying / 100)}` : 'Save unpaid'}
           </Button>
         </aside>

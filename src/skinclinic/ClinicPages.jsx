@@ -9,6 +9,7 @@ import { ClinicHero } from './ClinicHero'
 import { ClinicSeo, PrimaryLink } from './ClinicLayout'
 import { BRAND_STORY, CLINIC_NAME, money, openingHours, useClinicData } from './clinicData'
 import { Reveal } from './Reveal'
+import { priceLabel, priceNote, priceOptions } from '@/utils/priceLabel'
 import { pictureOf, TREATMENT_TYPES, typeOf } from './treatmentTypes'
 
 const CARD = 'rounded-md border border-clinic-line bg-clinic-card shadow-[0_2px_14px_rgba(69,8,15,0.06)]'
@@ -76,7 +77,10 @@ function ArchPicture({ src, alt, className, children }) {
 
 function TreatmentCard({ treatment, index }) {
   const { isLive, hasTreatments } = useClinicData()
-  const price = money(treatment.price)
+  // "Rs 3,000", "Rs 6,000 – 9,000", "From Rs 3,000" or "Price varies by size"; nothing when the clinic hides prices.
+  const price = priceLabel(treatment)
+  const options = treatment.price === null ? [] : priceOptions(treatment)
+  const note = treatment.price === null && treatment.price_type !== 'on_request' ? null : priceNote(treatment)
   const bookTo = isLive && hasTreatments ? `/book?treatment=${treatment.uuid}` : '/book'
   return (
     <Reveal as="article" index={index} hoverLift className={cn(CARD, CARD_HOVER, 'group flex flex-col p-4')}>
@@ -86,10 +90,18 @@ function TreatmentCard({ treatment, index }) {
         {treatment.category && <p className="text-clinic-muted mt-1.5 text-[11px] font-medium tracking-[0.2em] uppercase">{treatment.category}</p>}
         {treatment.description && <p className="text-clinic-muted mt-3 line-clamp-3 text-sm leading-relaxed">{treatment.description}</p>}
         <div className="mt-auto pt-5">
-          <div className="text-clinic-muted flex min-h-8 items-center justify-center gap-4 text-sm">
-            {treatment.duration_minutes && <span className="flex items-center gap-1.5"><Clock size={14} strokeWidth={1.3} />{treatment.duration_minutes} min</span>}
-            {price && <span className={NUMERAL}>{price}</span>}
+          <div className="text-clinic-muted flex min-h-8 flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm">
+            {treatment.duration_minutes && <span className="flex items-center gap-1.5 whitespace-nowrap"><Clock size={14} strokeWidth={1.3} />{treatment.duration_minutes} min</span>}
+            {price && <span className={cn('whitespace-nowrap', treatment.price_type === 'on_request' ? 'text-clinic-brand text-sm font-medium italic' : NUMERAL)}>{price}</span>}
           </div>
+          {options.length > 0 && (
+            <ul className="text-clinic-muted mt-1 space-y-0.5 text-xs">
+              {options.map((o) => (
+                <li key={o.name}>{o.name} · <span className="text-clinic-ink font-medium">{o.price}</span></li>
+              ))}
+            </ul>
+          )}
+          {note && <p className="text-clinic-muted mt-1 text-xs">{note}</p>}
           <Link to={bookTo} className="text-clinic-brand border-clinic-line mt-3 flex items-center justify-center gap-1.5 border-t pt-3 text-sm font-semibold hover:underline" aria-label={`Book ${treatment.name}`}>Book <ArrowRight size={15} strokeWidth={1.6} /></Link>
         </div>
       </div>
@@ -216,7 +228,8 @@ function ValuesBand() {
 }
 
 export function HomePage() {
-  const { clinic, team, packages } = useClinicData()
+  const { clinic, team, packages, treatments, hasTreatments } = useClinicData()
+  const featured = hasTreatments ? treatments.filter((t) => t.is_featured).slice(0, 8) : []
   return (
     <>
       <ClinicSeo description={`${clinic.name}: ${clinic.tagline}. Skin consultations and aesthetic treatments. Book your appointment online.`} />
@@ -231,6 +244,13 @@ export function HomePage() {
           <p className="mt-9 text-center"><Link to="/treatments" className="text-clinic-brand font-semibold hover:underline">See all treatments →</Link></p>
         </div>
       </section>
+
+      {featured.length > 0 && (
+        <section className={cn(WRAP, 'py-16 sm:py-20')}>
+          <Heading eyebrow="Featured" title="Our signature treatments" />
+          <div className="mt-11 flex flex-wrap justify-center gap-6 *:w-full sm:*:w-[calc(50%-0.75rem)] lg:*:w-[calc(25%-1.125rem)]">{featured.map((t, i) => <TreatmentCard key={t.uuid} treatment={t} index={i} />)}</div>
+        </section>
+      )}
 
       <section className={cn(WRAP, 'py-16 sm:py-20')}>
         <Heading eyebrow="How it works" title="From first visit to glow" />
@@ -272,10 +292,18 @@ export function HomePage() {
 const PILL = 'rounded-full border px-5 py-2 text-sm font-medium transition-colors'
 
 export function TreatmentsPage() {
-  const { treatments, hasTreatments } = useClinicData()
+  const { treatments, hasTreatments, categories } = useClinicData()
   const [params] = useSearchParams()
-  const active = TREATMENT_TYPES.find((type) => type.slug === params.get('type'))
-  const shown = active ? treatments.filter((t) => typeOf(t) === active) : treatments
+  // ?category=<uuid>: one of the clinic's categories; ?type=laser: a kind from the home page, which may span several.
+  const category = categories.find((c) => c.uuid === params.get('category'))
+  const active = category ? null : TREATMENT_TYPES.find((type) => type.slug === params.get('type'))
+  // Category by category, in the clinic's own order, then each category's own order.
+  const rank = new Map(categories.map((c, i) => [c.uuid, i]))
+  const ordered = [...treatments].sort((x, y) => (rank.get(x.category_uuid) ?? 999) - (rank.get(y.category_uuid) ?? 999))
+  const shown = category ? ordered.filter((t) => t.category_uuid === category.uuid) : active ? ordered.filter((t) => typeOf(t) === active) : ordered
+  const pills = categories.length > 0
+    ? [{ key: 'all', title: 'All', to: '/treatments', current: !category && !active }, ...categories.map((c) => ({ key: c.uuid, title: c.name, to: `/treatments?category=${c.uuid}`, current: c.uuid === category?.uuid }))]
+    : [{ key: 'all', title: 'All', to: '/treatments', current: !active }, ...TREATMENT_TYPES.map((t) => ({ key: t.slug, title: t.title, to: `/treatments?type=${t.slug}`, current: t.slug === active?.slug }))]
   return (
     <>
       <ClinicSeo title="Treatments" description={`Skin and aesthetic treatments at ${CLINIC_NAME}.`} />
@@ -283,20 +311,18 @@ export function TreatmentsPage() {
       <section className={cn(WRAP, 'py-14')}>
         {hasTreatments && (
           <nav aria-label="Kinds of treatment" className="mb-10 flex flex-wrap justify-center gap-2.5">
-            {[{ slug: null, title: 'All' }, ...TREATMENT_TYPES].map(({ slug, title }) => {
-              const current = slug === (active?.slug ?? null)
-              return (
-                <Link key={title} to={slug ? `/treatments?type=${slug}` : '/treatments'} aria-current={current ? 'true' : undefined} className={cn(PILL, current ? 'border-primary bg-primary text-white dark:border-clinic-gold' : 'border-clinic-line bg-clinic-card text-clinic-brand hover:border-clinic-brand')}>
-                  {title}
-                </Link>
-              )
-            })}
+            {pills.map(({ key, title, to, current }) => (
+              <Link key={key} to={to} aria-current={current ? 'true' : undefined} className={cn(PILL, current ? 'border-primary bg-primary text-white dark:border-clinic-gold' : 'border-clinic-line bg-clinic-card text-clinic-brand hover:border-clinic-brand')}>
+                {title}
+              </Link>
+            ))}
           </nav>
         )}
+        {category?.description && <p className="text-clinic-muted mx-auto -mt-4 mb-10 max-w-2xl text-center">{category.description}</p>}
         {shown.length > 0 ? (
           <div className="flex flex-wrap justify-center gap-6 *:w-full sm:*:w-[calc(50%-0.75rem)] lg:*:w-[calc(25%-1.125rem)]">{shown.map((t, i) => <TreatmentCard key={t.uuid} treatment={t} index={i} />)}</div>
         ) : (
-          <ComingSoon>Ask us about {active.title} when you book a consultation.</ComingSoon>
+          <ComingSoon>Ask us about {category?.name ?? active?.title ?? 'this treatment'} when you book a consultation.</ComingSoon>
         )}
       </section>
       <BookBand />

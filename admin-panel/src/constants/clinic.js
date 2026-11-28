@@ -1,5 +1,5 @@
 import {
-  BarChart3, Bell, Boxes, CalendarClock, ClipboardList, FileText, Gift, Home, Images, Package, Pill, Receipt, RotateCcw,
+  BarChart3, Bell, Boxes, FolderTree, CalendarClock, ClipboardList, FileText, Gift, Home, Images, Package, Pill, Receipt, RotateCcw,
   ScanFace, ScrollText, Settings, ShieldCheck, ShoppingCart, Sparkles, Stethoscope, Syringe, UserCog, Users, Wallet,
 } from 'lucide-react'
 
@@ -25,6 +25,7 @@ export const CLINIC_NAV = [
     title: 'Commerce',
     items: [
       { label: 'Treatments', href: clinicPath('treatments'), icon: Sparkles, module: 'treatments' },
+      { label: 'Treatment Categories', href: clinicPath('categories'), icon: FolderTree, module: 'treatments' },
       { label: 'Packages', href: clinicPath('packages'), icon: Gift, module: 'packages' },
       { label: 'Patient Packages', href: clinicPath('patient-packages'), icon: ClipboardList, module: 'packages' },
       { label: 'Products', href: clinicPath('products'), icon: Package, module: 'products' },
@@ -77,9 +78,6 @@ const today = () => now().slice(0, 10)
 
 const patientField = { name: 'patient_uuid', label: 'Patient', type: 'patient', required: true, from: 'patient' }
 const staffField = { name: 'staff_uuid', label: 'Doctor / staff', type: 'lookup', resource: 'staff', from: 'staff' }
-/** The kinds the clinic website groups treatments by (src/skinclinic/treatmentTypes.js). */
-const TREATMENT_TYPES = ['PRP Treatments', 'Skin Treatments', 'Laser Treatments', 'Facial Treatments']
-
 const treatmentField = (required = false) => ({ name: 'treatment_uuid', label: 'Treatment', type: 'lookup', resource: 'treatments', from: 'treatment', required })
 
 /**
@@ -176,15 +174,27 @@ export const CLINIC_RESOURCES = {
   treatments: {
     title: 'Treatments', singular: 'treatment', resource: 'treatments', module: 'treatments', search: 'Search treatment or category…',
     columns: [
-      { key: 'name', label: 'Treatment', image: 'image_url', sub: 'category' }, { key: 'price', label: 'Price', as: 'money' }, { key: 'duration_minutes', label: 'Minutes' },
+      { key: 'name', label: 'Treatment', image: 'image_url', sub: 'category' }, { key: 'price', label: 'Price', as: 'pricing' }, { key: 'duration_minutes', label: 'Minutes' },
       { key: 'show_on_website', label: 'Website', as: 'bool' }, { key: 'status', label: 'Status', as: 'status' },
     ],
-    filters: [{ key: 'status', label: 'All statuses', options: ACTIVE }],
+    filters: [{ key: 'status', label: 'All statuses', options: ACTIVE }, { key: 'category', label: 'All categories', lookup: 'categories' }],
     fields: [
-      { name: 'name', label: 'Name', required: true }, { name: 'category', label: 'Category', suggestions: TREATMENT_TYPES }, { name: 'price', label: 'Price (PKR)', type: 'money', required: true, initial: 0 },
+      { name: 'name', label: 'Name', required: true }, { name: 'category_uuid', label: 'Category', type: 'lookup', resource: 'categories', from: 'menu_category' },
+      { name: 'pricing', label: 'Price', type: 'pricing', wide: true },
       { name: 'duration_minutes', label: 'Minutes', type: 'number', required: true, initial: 30 }, { name: 'status', label: 'Status', type: 'select', options: ACTIVE, initial: 'active', required: true },
       { name: 'display_order', label: 'Order on website', type: 'number', initial: 0 }, { name: 'show_on_website', label: 'Show on the website', type: 'checkbox', initial: true },
+      { name: 'is_featured', label: 'Featured on the website', type: 'checkbox', initial: false },
       { name: 'description', label: 'Description', type: 'textarea', wide: true }, { name: 'image', label: 'Photo', type: 'image', wide: true, from: 'image_url' },
+    ],
+  },
+  categories: {
+    title: 'Treatment Categories', singular: 'category', resource: 'categories', module: 'treatments', search: 'Search category…',
+    columns: [{ key: 'name', label: 'Category', sub: 'description' }, { key: 'display_order', label: 'Order' }, { key: 'status', label: 'Status', as: 'status' }],
+    filters: [{ key: 'status', label: 'All statuses', options: ACTIVE }],
+    fields: [
+      { name: 'name', label: 'Name', required: true }, { name: 'status', label: 'Status', type: 'select', options: ACTIVE, initial: 'active', required: true },
+      { name: 'display_order', label: 'Order on website', type: 'number', initial: 0 },
+      { name: 'description', label: 'Description', type: 'textarea', wide: true },
     ],
   },
   packages: {

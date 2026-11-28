@@ -5,6 +5,8 @@ import { useClinicLookup, useClinicMutation, useDebounced } from '@/hooks/useCli
 import { clinicApi } from '@/services/api/clinic'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/utils/cn'
+import { PricingFields } from '@/components/pricing/PricingFields'
+import { pricingErrors, pricingPayload, pricingValues } from '@/utils/pricing'
 
 /** An API timestamp as the value of a datetime-local input, in local time. */
 function toLocalInput(value) {
@@ -17,12 +19,14 @@ function initialValue(field, record, preset) {
   if (preset && field.name in preset) return preset[field.name]
   if (record) {
     if (field.type === 'image') return null
+    if (field.type === 'pricing') return pricingValues(record)
     if (field.type === 'patient' || field.type === 'lookup') return record[field.from]?.uuid ?? ''
     if (field.type === 'datetime') return toLocalInput(record[field.name])
     if (field.type === 'checkbox') return Boolean(record[field.name])
     return record[field.name] ?? ''
   }
   const initial = typeof field.initial === 'function' ? field.initial() : field.initial
+  if (field.type === 'pricing') return pricingValues(null)
   return initial ?? (field.type === 'checkbox' ? false : field.type === 'image' ? null : '')
 }
 
@@ -144,8 +148,10 @@ function FormBody({ config, record, preset, presetPatient, onClose, hidden }) {
   const submit = (event) => {
     event.preventDefault()
     const missing = fields.filter((f) => (f.required && (values[f.name] === '' || values[f.name] === null)) || (f.requiredOnCreate && !record && !values[f.name]))
-    if (missing.length > 0) {
-      setErrors(Object.fromEntries(missing.map((f) => [f.name, 'Required'])))
+    const priced = fields.find((f) => f.type === 'pricing')
+    const pricingProblems = priced ? pricingErrors(values[priced.name]) : {}
+    if (missing.length > 0 || Object.keys(pricingProblems).length > 0) {
+      setErrors({ ...Object.fromEntries(missing.map((f) => [f.name, 'Required'])), ...pricingProblems })
       return
     }
     const payload = { ...config.fixed }
@@ -153,6 +159,8 @@ function FormBody({ config, record, preset, presetPatient, onClose, hidden }) {
       const v = values[f.name]
       if (f.type === 'image') {
         if (v) payload[f.name] = v
+      } else if (f.type === 'pricing') {
+        Object.assign(payload, Object.fromEntries(Object.entries(pricingPayload(v)).map(([k, x]) => [k, x === '' ? null : x])))
       } else payload[f.name] = v === '' ? null : v
     }
     // Multipart drops nulls, so an emptied field is sent as an empty string (the API reads it as null).
@@ -166,9 +174,10 @@ function FormBody({ config, record, preset, presetPatient, onClose, hidden }) {
       onError: (error) => {
         const fieldErrors = error.response?.data?.errors
         if (fieldErrors) {
-          const flat = Object.fromEntries(Object.entries(fieldErrors).map(([k, m]) => [k, m[0]]))
+          const flat = Object.fromEntries(Object.entries(fieldErrors).map(([k, m]) => [k.startsWith('price_options') ? 'price_options' : k, m[0]]))
           setErrors(flat)
-          const unseen = Object.entries(flat).filter(([k]) => !fields.some((f) => f.name === k))
+          const pricingKeys = ['price', 'max_price', 'price_options', 'price_note']
+          const unseen = Object.entries(flat).filter(([k]) => !fields.some((f) => f.name === k) && !(pricingKeys.includes(k) && fields.some((f) => f.type === 'pricing')))
           if (unseen.length > 0) toast.error('Not saved', unseen[0][1])
         } else toast.error('Not saved', error.response?.data?.message ?? 'Please check your connection and try again.')
       },
@@ -208,6 +217,8 @@ function FormBody({ config, record, preset, presetPatient, onClose, hidden }) {
                   <Checkbox label={f.label} checked={values[f.name]} onChange={(e) => set(f.name, e.target.checked)} />
                   {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
                 </div>
+              ) : f.type === 'pricing' ? (
+                <PricingFields value={values[f.name]} onChange={(next) => set(f.name, next)} errors={errors} presets={false} />
               ) : f.type === 'image' ? (
                 <ImageField field={f} value={values[f.name]} currentUrl={f.from ? record?.[f.from] : null} error={error} onChange={(file) => set(f.name, file)} />
               ) : (

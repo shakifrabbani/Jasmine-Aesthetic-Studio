@@ -67,6 +67,8 @@ class ClinicController extends Controller
             'items.*.uuid' => ['nullable', 'uuid'],
             'items.*.description' => ['required_if:items.*.kind,consultation,other', 'nullable', 'string', 'max:255'],
             'items.*.unit_price' => ['required_if:items.*.kind,consultation,other', 'nullable', 'numeric', 'min:0', 'max:9999999'],
+            // A treatment priced by option (e.g. a body area), the option chosen.
+            'items.*.option' => ['nullable', 'string', 'max:60'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:500'],
             'discount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'paid_amount' => ['nullable', 'numeric', 'min:0', 'max:99999999'],

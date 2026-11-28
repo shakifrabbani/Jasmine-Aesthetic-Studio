@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui'
 import { STATUS_VARIANT } from '@/constants/clinic'
 import { words } from '@/utils/words'
 import { formatCurrencyPrecise, formatDate, formatDateTime } from '@/utils/format'
+import { priceLabel } from '@/utils/pricing'
 
 export function StatusBadge({ status }) {
   return <Badge variant={STATUS_VARIANT[status] ?? 'default'}>{words(status)}</Badge>
@@ -11,6 +12,15 @@ export function StatusBadge({ status }) {
 export function Cell({ column, record }) {
   const value = record[column.key]
   switch (column.as) {
+    case 'pricing':
+      return (
+        <span className="block">
+          <span className="tabular-nums whitespace-nowrap">{priceLabel(record)}</span>
+          {record.price_type === 'options' && <span className="block text-xs text-gray-500">{record.price_options.map((o) => `${o.name}: ${formatCurrencyPrecise(o.price)}`).join(' · ')}</span>}
+          {record.price_note && record.price_type !== 'on_request' && <span className="block text-xs text-gray-500">{record.price_note}</span>}
+          {record.price_to_confirm && <Badge variant="warning" className="mt-1">Confirm price</Badge>}
+        </span>
+      )
     case 'money':
       return <span className="tabular-nums">{formatCurrencyPrecise(value)}</span>
     case 'date':

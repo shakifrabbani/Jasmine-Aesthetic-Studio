@@ -11,6 +11,8 @@ import { useToast } from '@/hooks/useToast'
 import { applyApiErrors } from '@/utils/applyApiErrors'
 import { slugify } from '@/utils/slugify'
 import { valuesFromService } from '@/utils/serviceForm'
+import { PricingFields } from '@/components/pricing/PricingFields'
+import { pricingErrors, pricingPayload, pricingValues } from '@/utils/pricing'
 
 const STATUS_OPTIONS = [
   { value: 'draft', label: 'Draft' },
@@ -44,7 +46,8 @@ const serviceSchema = z
     category: z.string().trim().min(1, 'Category is required').max(255),
     gender: z.enum(['male', 'female', '']),
     description: z.string().max(5000).or(z.literal('')),
-    price: z.string().min(1, 'Price is required').refine((v) => !isNaN(Number(v)) && Number(v) >= 0, 'Enter a valid price'),
+    // The price itself is checked with the rest of the pricing (PricingFields).
+    price: z.string(),
     discount_price: z.string().refine((v) => v === '' || (!isNaN(Number(v)) && Number(v) >= 0), 'Enter a valid amount'),
     // Optional — not every deal/package has a fixed length. Left blank, the
     // booking engine falls back to a default rather than requiring one here.
@@ -52,11 +55,12 @@ const serviceSchema = z
       .string()
       .refine((v) => v === '' || (Number.isInteger(Number(v)) && Number(v) >= 1), 'Enter a whole number of minutes'),
     is_featured: z.boolean(),
+    display_order: z.string().refine((v) => v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0), 'Enter a whole number'),
     status: z.enum(['draft', 'published', 'archived']),
     meta_title: z.string().max(255).or(z.literal('')),
     meta_description: z.string().max(500).or(z.literal('')),
   })
-  .refine((data) => data.discount_price === '' || Number(data.discount_price) < Number(data.price), {
+  .refine((data) => data.discount_price === '' || data.price === '' || Number(data.discount_price) < Number(data.price), {
     message: 'Discount price must be less than the regular price',
     path: ['discount_price'],
   })
@@ -71,6 +75,7 @@ const emptyValues = {
   discount_price: '',
   duration_minutes: '',
   is_featured: false,
+  display_order: '',
   status: 'draft',
   meta_title: '',
   meta_description: '',
@@ -98,6 +103,8 @@ export function ServiceFormDrawer({ isOpen, onClose, service, defaultCategory, e
   const [imageFile, setImageFile] = useState(null)
   const [imagePreview, setImagePreview] = useState(null)
   const [slugTouched, setSlugTouched] = useState(false)
+  const [pricing, setPricing] = useState(() => pricingValues(null))
+  const [pricingProblems, setPricingProblems] = useState({})
   const fileInputRef = useRef(null)
 
   const {
@@ -133,6 +140,8 @@ export function ServiceFormDrawer({ isOpen, onClose, service, defaultCategory, e
     reset(service ? valuesFromService(service) : { ...emptyValues, category: defaultCategory ?? '', ...(branchMode ? { gender: 'female', status: 'published' } : {}) })
     setImageFile(null)
     setImagePreview(service?.image_url ?? null)
+    setPricing(pricingValues(service))
+    setPricingProblems({})
     setSlugTouched(isEditing)
   }, [isOpen, service, isEditing, defaultCategory, branchMode, reset])
 
@@ -159,11 +168,22 @@ export function ServiceFormDrawer({ isOpen, onClose, service, defaultCategory, e
 
   const isPending = createService.isPending || updateService.isPending
 
-  const onSubmit = (values) => {
+  const onSubmit = (formValues) => {
+    const problems = pricingErrors(pricing)
+    setPricingProblems(problems)
+    if (Object.keys(problems).length > 0) {
+      toast.error('Check the price', Object.values(problems)[0])
+      return
+    }
+    // A sale price belongs to a fixed price only.
+    const values = { ...formValues, ...pricingPayload(pricing), discount_price: pricing.price_type === 'fixed' ? formValues.discount_price : '' }
     const withBranch = branchMode && branchUuid && !isEditing ? { ...values, branch_uuid: branchUuid } : values
     const payload = imageFile ? { ...withBranch, image: imageFile } : withBranch
 
     const onError = (error) => {
+      const fieldErrors = error.response?.data?.errors ?? {}
+      const priced = Object.fromEntries(Object.entries(fieldErrors).filter(([k]) => /^(price|max_price|price_options|price_note)/.test(k)).map(([k, m]) => [k.startsWith('price_options') ? 'price_options' : k, m[0]]))
+      setPricingProblems(priced)
       const message = applyApiErrors(error, setError)
       if (message) toast.error(isEditing ? 'Update failed' : 'Create failed', message)
     }
@@ -277,15 +297,15 @@ export function ServiceFormDrawer({ isOpen, onClose, service, defaultCategory, e
 
         <Textarea label="Description" rows={3} {...register('description')} />
 
-        <div className="grid grid-cols-2 gap-4">
-          <Input
-            label="Price (PKR)"
-            type="number"
-            step="0.01"
-            min="0"
-            error={errors.price?.message}
-            {...register('price')}
-          />
+        <PricingFields
+          value={pricing}
+          onChange={(next) => {
+            setPricing(next)
+            setValue('price', next.price ?? '')
+          }}
+          errors={pricingProblems}
+        />
+        {pricing.price_type === 'fixed' && (
           <Input
             label="Discount Price"
             type="number"
@@ -295,7 +315,7 @@ export function ServiceFormDrawer({ isOpen, onClose, service, defaultCategory, e
             error={errors.discount_price?.message}
             {...register('discount_price')}
           />
-        </div>
+        )}
 
         <div className="grid grid-cols-2 gap-4">
           <Input
@@ -309,7 +329,19 @@ export function ServiceFormDrawer({ isOpen, onClose, service, defaultCategory, e
           <Select label="Status" options={STATUS_OPTIONS} {...register('status')} />
         </div>
 
-        {!branchMode && <Checkbox label="Featured service" {...register('is_featured')} />}
+        {!branchMode && (
+          <div className="grid grid-cols-2 items-end gap-4">
+            <Input
+              label="Order on the menu"
+              type="number"
+              min="0"
+              helperText="Lower numbers come first"
+              error={errors.display_order?.message}
+              {...register('display_order')}
+            />
+            <Checkbox label="Featured on the website" {...register('is_featured')} />
+          </div>
+        )}
 
         <div className={branchMode ? 'hidden' : 'border-t border-gray-100 pt-4'}>
           <p className="mb-3 text-sm font-medium text-gray-700">SEO</p>

@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/utils/currency'
+import { priceLabel, priceNote, priceOptions } from '@/utils/priceLabel'
 
 /**
  * Groups a flat, backend service list into `{id, label, services}` category
@@ -22,7 +22,10 @@ export function groupServicesByCategory(services, currency, categoryOrder = []) 
       uuid: service.uuid,
       name: service.name,
       description: service.description || '',
-      price: formatCurrency(service.effective_price, currency),
+      // "Rs 2,500", "Rs 6,000 – 9,000", "From Rs 13,000" or the note of a price on request.
+      price: priceLabel(service, currency, service.effective_price),
+      options: priceOptions(service, currency),
+      note: priceNote(service),
       priceValue: service.effective_price,
       durationMinutes: service.duration_minutes,
       // The picture uploaded for it in the admin panel, if any.
@@ -54,9 +57,13 @@ export function withEmptyCategories(groups, menuCategories = [], skip = []) {
   const empties = menuCategories
     .filter((category) => !have.has(norm(category.name)) && !skipped.has(norm(category.name)))
     .map((category) => ({ id: category.name, label: category.name, services: [] }))
+  // Each category's description, written in the admin panel.
+  const described = new Map(menuCategories.map((category) => [norm(category.name), category.description || '']))
 
   const position = new Map(menuCategories.map((category, index) => [norm(category.name), index]))
   const rank = (label) => position.get(norm(label)) ?? Number.MAX_SAFE_INTEGER
 
-  return [...groups, ...empties].sort((a, b) => rank(a.label) - rank(b.label) || a.label.localeCompare(b.label))
+  return [...groups, ...empties]
+    .map((group) => ({ ...group, description: described.get(norm(group.label)) ?? '' }))
+    .sort((a, b) => rank(a.label) - rank(b.label) || a.label.localeCompare(b.label))
 }

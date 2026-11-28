@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { ImagePlus, X } from 'lucide-react'
 import { Drawer } from '@/components/ui/Drawer'
-import { Button, Checkbox, Input, Select } from '@/components/ui'
+import { Button, Checkbox, Input, Select, Textarea } from '@/components/ui'
 import { useCreateCategory, useUpdateCategory } from '@/hooks/useCategories'
 import { useToast } from '@/hooks/useToast'
 import { applyApiErrors } from '@/utils/applyApiErrors'
@@ -27,9 +27,10 @@ const categorySchema = z.object({
   status: z.enum(['draft', 'published', 'archived']),
   display_order: z.string().refine((v) => v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0), 'Whole number, 0 or more'),
   pos_price_editable: z.boolean(),
+  description: z.string().max(1000).or(z.literal('')),
 })
 
-const emptyValues = { name: '', slug: '', status: 'published', display_order: '', pos_price_editable: false }
+const emptyValues = { name: '', slug: '', status: 'published', display_order: '', pos_price_editable: false, description: '' }
 
 function valuesFromCategory(category) {
   return {
@@ -38,6 +39,7 @@ function valuesFromCategory(category) {
     status: category.status,
     display_order: String(category.display_order ?? ''),
     pos_price_editable: Boolean(category.pos_price_editable),
+    description: category.description ?? '',
   }
 }
 
@@ -178,6 +180,8 @@ export function CategoryFormDrawer({ isOpen, onClose, category }) {
           helperText="Leave blank to auto-generate from the name."
           {...register('slug', { onChange: () => setSlugTouched(true) })}
         />
+
+        <Textarea label="Description" rows={2} helperText="Optional. Shown under the category on the website." error={errors.description?.message} {...register('description')} />
 
         <Input
           label="Menu position"

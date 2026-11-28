@@ -48,6 +48,7 @@ class ResourceController extends Controller
         'photos' => Photo::class,
         'follow-ups' => FollowUp::class,
         'treatments' => Treatment::class,
+        'categories' => \App\Models\Clinic\Category::class,
         'packages' => Package::class,
         'patient-packages' => PatientPackage::class,
         'products' => Product::class,
@@ -192,7 +193,7 @@ class ResourceController extends Controller
     /** Short lists for the forms' pickers; patients are searched, never all sent. */
     public function lookup(Request $request, string $resource): JsonResponse
     {
-        abort_unless(in_array($resource, ['patients', 'staff', 'treatments', 'packages', 'products', 'patient-packages'], true), Response::HTTP_NOT_FOUND);
+        abort_unless(in_array($resource, ['patients', 'staff', 'treatments', 'categories', 'packages', 'products', 'patient-packages'], true), Response::HTTP_NOT_FOUND);
         $class = $this->authorized($request, $resource, 'view');
         $query = $class::query();
         if ($term = trim((string) $request->query('search', ''))) {
@@ -225,7 +226,7 @@ class ResourceController extends Controller
             $rules = array_diff_key($rules, array_flip($class::CLINICAL_FIELDS));
         }
 
-        $data = Validator::make($request->all(), $rules)->validate();
+        $data = Validator::make($class::input($request->all()), $rules)->validate();
 
         foreach ($class::REFS as $field => [$column, $related]) {
             if (! array_key_exists($field, $data)) {

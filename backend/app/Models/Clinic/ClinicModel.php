@@ -59,6 +59,12 @@ abstract class ClinicModel extends Model
     /** @return array<string, mixed> */
     abstract public static function rules(?self $existing): array;
 
+    /** The request's input, reshaped before validation (e.g. a JSON field from a multipart form). */
+    public static function input(array $input): array
+    {
+        return $input;
+    }
+
     /** Last word before saving, inside the transaction: defaults, business rules. */
     public static function prepare(array $data, ?self $existing): array
     {

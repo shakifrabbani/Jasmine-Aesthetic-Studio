@@ -7,6 +7,7 @@ namespace App\Http\Requests\Service;
 use App\Enums\ServiceGender;
 use App\Enums\ServiceStatus;
 use App\Rules\MenuCategory;
+use App\Support\Pricing;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -25,6 +26,7 @@ class StoreServiceRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        $this->replace(Pricing::prepareInput($this->all()));
         $this->merge([
             'slug' => $this->slug === '' ? null : $this->slug,
             'gender' => $this->gender === '' ? null : $this->gender,
@@ -48,14 +50,17 @@ class StoreServiceRequest extends FormRequest
             'category' => ['required', 'string', 'max:255', new MenuCategory],
             'gender' => ['nullable', Rule::in(ServiceGender::values())],
             'description' => ['nullable', 'string'],
-            'price' => ['required', 'numeric', 'min:0', 'max:99999.99'],
-            'discount_price' => ['nullable', 'numeric', 'min:0', 'lt:price'],
+            // Required, except for options (the lowest is taken) and on-request pricing (none).
+            'price' => ['required_unless:price_type,options,on_request', 'nullable', 'numeric', 'min:0', 'max:99999.99'],
+            'discount_price' => ['nullable', 'numeric', 'min:0', 'lt:price', 'prohibited_unless:price_type,fixed,null'],
             // Not every deal/package has a fixed length — left blank, the
             // booking engine falls back to Service::DEFAULT_DURATION_MINUTES
             // (see Service::durationForScheduling()) rather than requiring
             // one here.
             'duration_minutes' => ['nullable', 'integer', 'min:1', 'max:1440'],
             'is_featured' => ['sometimes', 'boolean'],
+            'display_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
+            ...Pricing::rules(99999.99),
             'status' => ['required', Rule::in(ServiceStatus::values())],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],

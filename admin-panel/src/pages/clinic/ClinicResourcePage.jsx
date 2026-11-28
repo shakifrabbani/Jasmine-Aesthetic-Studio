@@ -5,11 +5,18 @@ import { Alert, Button, Card, Checkbox, Drawer, EmptyState, Input, Modal, Pagina
 import { Cell } from '@/components/clinic/ClinicCells'
 import { words } from '@/utils/words'
 import { ClinicFormDrawer } from '@/components/clinic/ClinicForm'
-import { useClinicAccess, useClinicList, useClinicMutation, useClinicQuery, useDebounced } from '@/hooks/useClinic'
+import { useClinicAccess, useClinicList, useClinicLookup, useClinicMutation, useClinicQuery, useDebounced } from '@/hooks/useClinic'
 import { useToast } from '@/hooks/useToast'
 import { clinicApi } from '@/services/api/clinic'
 import { CLINIC_RESOURCES } from '@/constants/clinic'
 import { formatDateTime } from '@/utils/format'
+
+/** A list filter: fixed options, or (`lookup`) the names of another clinic list, e.g. the categories. */
+function FilterSelect({ filter, value, onChange }) {
+  const { data = [] } = useClinicLookup(filter.lookup ?? 'categories', {}, Boolean(filter.lookup))
+  const options = filter.lookup ? data.map((r) => ({ value: r.name, label: r.name })) : filter.options
+  return <Select aria-label={filter.label} className="sm:w-48" value={value} options={[{ value: '', label: filter.label }, ...options]} onChange={(e) => onChange(e.target.value)} />
+}
 
 const PER_PAGE = 15
 
@@ -79,7 +86,7 @@ function ResourceList({ config }) {
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <SearchBar value={term} onChange={reset(setTerm)} placeholder={config.search} className="sm:w-72" />
             {config.filters?.map((f) => (
-              <Select key={f.key} aria-label={f.label} className="sm:w-44" value={filters[f.key] ?? ''} options={[{ value: '', label: f.label }, ...f.options]} onChange={(e) => reset(setFilters)({ ...filters, [f.key]: e.target.value })} />
+              <FilterSelect key={f.key} filter={f} value={filters[f.key] ?? ''} onChange={(value) => reset(setFilters)({ ...filters, [f.key]: value })} />
             ))}
             {config.dates && (
               <div className="flex items-center gap-2">

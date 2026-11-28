@@ -20,7 +20,7 @@ class Category extends Model
 {
     use HasUuid, SoftDeletes;
 
-    protected $fillable = ['name', 'slug', 'image_path', 'status', 'pos_price_editable', 'display_order'];
+    protected $fillable = ['name', 'slug', 'description', 'image_path', 'status', 'pos_price_editable', 'display_order'];
 
     protected $hidden = ['id'];
 

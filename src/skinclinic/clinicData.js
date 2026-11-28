@@ -32,6 +32,7 @@ export const BRAND_STORY = {
 const FALLBACK_TREATMENTS = TREATMENT_TYPES.map(({ slug, title, text }) => ({ uuid: slug, name: title, description: text }))
 
 export const FALLBACK = {
+  categories: [],
   clinic: { name: CLINIC_NAME, tagline: 'Where Science Meets Radiance', phone: '0311 2222505', online_booking: true },
   treatments: FALLBACK_TREATMENTS,
   team: [],
@@ -45,7 +46,7 @@ export const clinicSiteApi = {
   load: async () => {
     const { data } = await apiClient.get('/public/clinic')
     const live = data.data
-    return { ...live, clinic: { ...FALLBACK.clinic, ...Object.fromEntries(Object.entries(live.clinic).filter(([, v]) => v !== null)) }, treatments: live.treatments.length > 0 ? live.treatments : FALLBACK_TREATMENTS, hasTreatments: live.treatments.length > 0 }
+    return { ...live, categories: live.categories ?? [], clinic: { ...FALLBACK.clinic, ...Object.fromEntries(Object.entries(live.clinic).filter(([, v]) => v !== null)) }, treatments: live.treatments.length > 0 ? live.treatments : FALLBACK_TREATMENTS, hasTreatments: live.treatments.length > 0 }
   },
   book: async (values) => (await apiClient.post('/public/clinic/appointments', values)).data,
 }

@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\CategoryStatus;
 use App\Enums\ServiceGender;
 use App\Enums\ServiceStatus;
+use App\Support\Pricing;
 use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -34,7 +35,8 @@ class Service extends Model
 
     protected $fillable = [
         'branch_id', 'name', 'slug', 'category', 'gender', 'description', 'price', 'discount_price',
-        'duration_minutes', 'image_path', 'is_featured', 'meta_title', 'meta_description', 'status',
+        'price_type', 'max_price', 'price_options', 'price_note', 'price_to_confirm',
+        'duration_minutes', 'image_path', 'is_featured', 'display_order', 'meta_title', 'meta_description', 'status',
     ];
 
     protected $hidden = ['id'];
@@ -44,6 +46,10 @@ class Service extends Model
         return [
             'price' => 'decimal:2',
             'discount_price' => 'decimal:2',
+            'max_price' => 'decimal:2',
+            'price_options' => 'array',
+            'price_to_confirm' => 'boolean',
+            'display_order' => 'integer',
             'duration_minutes' => 'integer',
             'is_featured' => 'boolean',
             'status' => ServiceStatus::class,
@@ -59,6 +65,18 @@ class Service extends Model
      */
     protected static function booted(): void
     {
+        // Pricing fields always agree with the price type (App\Support\Pricing).
+        static::saving(function (Service $service): void {
+            $priced = Pricing::normalize($service->only(['price_type', 'price', 'max_price', 'price_options']));
+            foreach ($priced as $key => $value) {
+                $service->setAttribute($key, $value);
+            }
+            if ($service->price_type !== 'fixed') {
+                // A sale price is a fixed price's discount; it means nothing for a range or options.
+                $service->discount_price = null;
+            }
+        });
+
         static::saving(function (Service $service): void {
             if (! $service->isDirty('category') && ($service->category_id !== null || $service->isDeal())) {
                 return;

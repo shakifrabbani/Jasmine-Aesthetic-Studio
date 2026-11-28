@@ -23,6 +23,7 @@ export function valuesFromService(service) {
     discount_price: text(hasBase ? service.base_discount_price : service.discount_price),
     duration_minutes: text(service.duration_minutes),
     is_featured: Boolean(service.is_featured),
+    display_order: text(service.display_order),
     status: service.status,
     meta_title: text(service.meta_title),
     meta_description: text(service.meta_description),
