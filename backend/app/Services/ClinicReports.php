@@ -37,46 +37,65 @@ final class ClinicReports
             $previousEnd = $previousEnd->min($previousStart->copy()->endOfMonth());
         }
 
-        $revenue = $may('billing') ? $this->received($start, $end) : null;
+        // Every count and sum below arrives in one query: each is a scalar
+        // subquery of the same SELECT. A dashboard of separate queries waits
+        // on the database once per figure, which a remote database makes slow.
+        $sum = "coalesce(sum(case when kind = 'refund' then -amount else amount end), 0)";
+        $paid = fn (Carbon $from, Carbon $to) => Payment::query()->whereBetween('paid_at', [$from, $to])->selectRaw($sum);
+        $count = fn ($query) => $query->selectRaw('count(*)');
+        $figures = array_filter([
+            'patients' => $may('patients') ? $count(Patient::query()) : null,
+            'patients_now' => $may('patients') ? $count(Patient::query()->whereBetween('created_at', [$start, $end])) : null,
+            'patients_before' => $may('patients') ? $count(Patient::query()->whereBetween('created_at', [$previousStart, $previousEnd])) : null,
+            'appointments_today' => $may('appointments') ? $count(Appointment::query()->whereDate('scheduled_at', $today)->whereNot('status', 'cancelled')) : null,
+            'appointments_week_ago' => $may('appointments') ? $count(Appointment::query()->whereDate('scheduled_at', $today->copy()->subWeek())->whereNot('status', 'cancelled')) : null,
+            'consultations_now' => $may('consultations') ? $count(Consultation::query()->where('status', 'completed')->whereBetween('consulted_at', [$start, $end])) : null,
+            'consultations_before' => $may('consultations') ? $count(Consultation::query()->where('status', 'completed')->whereBetween('consulted_at', [$previousStart, $previousEnd])) : null,
+            'revenue_today' => $may('billing') ? $paid($today->copy(), $today->copy()->endOfDay()) : null,
+            'revenue_week_ago' => $may('billing') ? $paid($today->copy()->subWeek(), $today->copy()->subWeek()->endOfDay()) : null,
+            'revenue_now' => $may('billing') ? $paid($start, $end) : null,
+            'revenue_before' => $may('billing') ? $paid($previousStart, $previousEnd) : null,
+            'packages' => $may('packages') ? $count($this->activePackagesQuery()) : null,
+            'low_stock' => $may('products') ? $count(Product::query()->where('status', 'active')->whereColumn('stock_quantity', '<=', 'low_stock_threshold')) : null,
+            'follow_ups' => $may('follow-ups') ? $count(FollowUp::query()->where('status', 'pending')->whereDate('due_on', '<=', $today)) : null,
+        ]);
+        if ($may('appointments')) {
+            foreach (Appointment::STATUSES as $status) {
+                $figures["status_{$status}"] = $count(Appointment::query()->whereBetween('scheduled_at', [$start, $end])->where('status', $status));
+            }
+        }
+        $row = [];
+        if ($figures !== []) {
+            $query = DB::query();
+            foreach ($figures as $alias => $subquery) {
+                $query->selectSub($subquery, $alias);
+            }
+            $row = (array) $query->first();
+        }
+        $n = fn (string $key): int => (int) ($row[$key] ?? 0);
+        $money = fn (string $key): float => round((float) ($row[$key] ?? 0), 2);
+        $byStatus = collect(Appointment::STATUSES)->mapWithKeys(fn (string $s) => [$s => $n("status_{$s}")]);
 
         return [
             'cards' => [
-                'patients' => $may('patients') ? [
-                    'value' => Patient::query()->count(),
-                    'trend' => $this->trend(Patient::query()->whereBetween('created_at', [$start, $end])->count(), Patient::query()->whereBetween('created_at', [$previousStart, $previousEnd])->count()),
-                ] : null,
-                'appointments' => $may('appointments') ? [
-                    'value' => Appointment::query()->whereDate('scheduled_at', $today)->whereNot('status', 'cancelled')->count(),
-                    'trend' => $this->trend(
-                        Appointment::query()->whereDate('scheduled_at', $today)->whereNot('status', 'cancelled')->count(),
-                        Appointment::query()->whereDate('scheduled_at', $today->copy()->subWeek())->whereNot('status', 'cancelled')->count(),
-                    ),
-                ] : null,
-                'consultations' => $may('consultations') ? [
-                    'value' => Consultation::query()->where('status', 'completed')->whereBetween('consulted_at', [$start, $end])->count(),
-                    'trend' => $this->trend(
-                        Consultation::query()->where('status', 'completed')->whereBetween('consulted_at', [$start, $end])->count(),
-                        Consultation::query()->where('status', 'completed')->whereBetween('consulted_at', [$previousStart, $previousEnd])->count(),
-                    ),
-                ] : null,
-                'revenue_today' => $may('billing') ? [
-                    'value' => $this->received($today->copy(), $today->copy()->endOfDay()),
-                    'trend' => $this->trend($this->received($today->copy(), $today->copy()->endOfDay()), $this->received($today->copy()->subWeek(), $today->copy()->subWeek()->endOfDay())),
-                ] : null,
-                'packages' => $may('packages') ? ['value' => $this->activePackages(), 'trend' => null] : null,
-                'low_stock' => $may('products') ? ['value' => Product::query()->where('status', 'active')->whereColumn('stock_quantity', '<=', 'low_stock_threshold')->count(), 'trend' => null] : null,
+                'patients' => $may('patients') ? ['value' => $n('patients'), 'trend' => $this->trend($n('patients_now'), $n('patients_before'))] : null,
+                'appointments' => $may('appointments') ? ['value' => $n('appointments_today'), 'trend' => $this->trend($n('appointments_today'), $n('appointments_week_ago'))] : null,
+                'consultations' => $may('consultations') ? ['value' => $n('consultations_now'), 'trend' => $this->trend($n('consultations_now'), $n('consultations_before'))] : null,
+                'revenue_today' => $may('billing') ? ['value' => $money('revenue_today'), 'trend' => $this->trend($money('revenue_today'), $money('revenue_week_ago'))] : null,
+                'packages' => $may('packages') ? ['value' => $n('packages'), 'trend' => null] : null,
+                'low_stock' => $may('products') ? ['value' => $n('low_stock'), 'trend' => null] : null,
             ],
             'revenue' => $may('billing') ? [
-                'total' => $revenue,
-                'trend' => $this->trend($revenue, $this->received($previousStart, $previousEnd)),
+                'total' => $money('revenue_now'),
+                'trend' => $this->trend($money('revenue_now'), $money('revenue_before')),
                 'series' => $this->daily($start, $end->copy()->min($today->copy()->endOfDay())),
             ] : null,
-            'appointment_stats' => $may('appointments') ? $this->appointmentStats($start, $end) : null,
+            'appointment_stats' => $may('appointments') ? ['total' => (int) $byStatus->sum(), 'by_status' => $byStatus] : null,
             'upcoming' => $may('appointments') ? Appointment::query()->with(['patient', 'treatment', 'staff'])
                 ->where('scheduled_at', '>=', now())->whereIn('status', ['pending', 'confirmed'])
                 ->orderBy('scheduled_at')->limit(5)->get()->map(fn (Appointment $a) => $a->toApi($user)) : null,
             'popular' => $may('treatments') ? $this->popularTreatments($start, $end) : null,
-            'follow_ups_due' => $may('follow-ups') ? FollowUp::query()->where('status', 'pending')->whereDate('due_on', '<=', $today)->count() : null,
+            'follow_ups_due' => $may('follow-ups') ? $n('follow_ups') : null,
             'activity' => $this->activity($user),
             'range' => ['from' => $start->toDateString(), 'to' => $end->toDateString()],
         ];
@@ -138,10 +157,10 @@ final class ClinicReports
         return ['total' => (int) $counts->sum(), 'by_status' => collect(Appointment::STATUSES)->mapWithKeys(fn (string $s) => [$s => (int) ($counts[$s] ?? 0)])];
     }
 
-    private function activePackages(): int
+    private function activePackagesQuery()
     {
         return PatientPackage::query()->where('status', 'active')
-            ->where(fn ($q) => $q->whereNull('expires_on')->orWhereDate('expires_on', '>=', today()))->count();
+            ->where(fn ($q) => $q->whereNull('expires_on')->orWhereDate('expires_on', '>=', today()));
     }
 
     /** By what was billed and what was done, whichever the clinic records. */
@@ -160,6 +179,9 @@ final class ClinicReports
                     $totals[$id] = ($totals[$id] ?? 0) + (int) $count;
                 }
             }
+        }
+        if ($totals === []) {
+            return [];
         }
         arsort($totals);
         $sum = array_sum($totals);

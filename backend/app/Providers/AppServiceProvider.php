@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 use App\Models\User;
 use App\Services\AboutContentService;
 use App\Services\ActivityLogService;
@@ -186,6 +188,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
         $this->configurePasswordResetUrl();
         $this->configureDateSerialization();
+        Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
     }
 
     /**

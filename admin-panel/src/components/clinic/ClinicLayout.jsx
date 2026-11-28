@@ -140,8 +140,6 @@ export function ClinicLayout() {
     return () => delete document.documentElement.dataset.brand
   }, [])
 
-  if (isLoading) return <LoadingState fullPage message="Opening the skin clinic…" />
-
   return (
     <div className="flex h-screen bg-clinic-canvas">
       <aside className="hidden w-64 shrink-0 lg:block">
@@ -179,7 +177,9 @@ export function ClinicLayout() {
           </div>
         </header>
         <main className="flex-1 overflow-y-auto px-4 pb-8 sm:px-6">
-          {isError ? (
+          {isLoading ? (
+            <LoadingState message="Opening the skin clinic…" />
+          ) : isError ? (
             <Alert variant="danger" title="The skin clinic could not be opened">
               {error.response?.data?.message ?? 'Please check your connection and try again.'}
             </Alert>

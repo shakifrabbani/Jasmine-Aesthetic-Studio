@@ -376,6 +376,35 @@ class ClinicTest extends TestCase
         $this->getJson(self::API.'/dashboard')->assertOk()->assertJsonPath('data.cards.revenue_today', null)->assertJsonPath('data.revenue', null);
     }
 
+    public function test_the_dashboard_counts_each_figure_in_one_query(): void
+    {
+        $this->actAs('admin');
+        $this->patient();
+        $this->patient('Ayesha Ali', '03007654321');
+        $patient = $this->patient('Hina Raza', '03111234567');
+        Patient::query()->whereKey($patient->id)->update(['created_at' => now()->subMonthsNoOverflow(2)]);
+        foreach (['pending', 'confirmed', 'cancelled'] as $status) {
+            Appointment::query()->create(['patient_id' => $patient->id, 'scheduled_at' => now()->setTime(12, 0), 'status' => $status, 'source' => 'walk_in']);
+        }
+        $product = $this->product(['stock_quantity' => 2]);
+        $this->bill(['items' => [['kind' => 'product', 'uuid' => $product->uuid, 'quantity' => 1]], 'paid_amount' => 1500, 'method' => 'cash'])->assertStatus(201);
+
+        DB::enableQueryLog();
+        $data = $this->getJson(self::API.'/dashboard')->assertOk()->json('data');
+        $queries = count(DB::getQueryLog());
+
+        $this->assertSame(3, $data['cards']['patients']['value']);
+        $this->assertSame(2, $data['cards']['appointments']['value']);
+        $this->assertEquals(1500, $data['cards']['revenue_today']['value']);
+        $this->assertEquals(1500, $data['revenue']['total']);
+        $this->assertSame(1, $data['cards']['low_stock']['value']);
+        $this->assertSame(3, $data['appointment_stats']['total']);
+        $this->assertSame(1, $data['appointment_stats']['by_status']['cancelled']);
+        // Figures, revenue by day, upcoming (with its people), popular, activity
+        // and the request's own authentication: a fixed handful, not one per figure.
+        $this->assertLessThanOrEqual(14, $queries);
+    }
+
     public function test_reports_add_up(): void
     {
         $this->actAs('admin');
