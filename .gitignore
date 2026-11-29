@@ -39,3 +39,6 @@ dist-ssr
 # Unrelated personal projects that happen to live under this same drive
 # folder — not part of the Salon platform, never meant to enter this repo.
 /Projects/
+
+# Hostinger upload packages: hold the server .env (database password, app key)
+/deploy-out/
