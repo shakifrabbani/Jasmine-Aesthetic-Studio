@@ -6,6 +6,7 @@ namespace App\Repositories\Eloquent;
 
 use App\Models\Booking;
 use App\Repositories\Interfaces\BookingRepositoryInterface;
+use App\Support\Like;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -71,17 +72,17 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
 
     protected function applySearch(Builder $query): Builder
     {
-        $term = request()->query('search');
+        $term = Like::term(request()->query('search'));
 
-        if (! $term) {
+        if ($term === '') {
             return $query;
         }
 
         return $query->where(function (Builder $inner) use ($term): void {
-            $inner->where('reference', 'like', "%{$term}%")
-                ->orWhereHas('customer', fn (Builder $q) => $q->where('name', 'like', "%{$term}%")
-                    ->orWhere('phone', 'like', "%{$term}%"))
-                ->orWhereHas('service', fn (Builder $q) => $q->where('name', 'like', "%{$term}%"));
+            $inner->where('reference', 'like', Like::contains($term))
+                ->orWhereHas('customer', fn (Builder $q) => $q->where('name', 'like', Like::contains($term))
+                    ->orWhere('phone', 'like', Like::contains($term)))
+                ->orWhereHas('service', fn (Builder $q) => $q->where('name', 'like', Like::contains($term)));
         });
     }
 

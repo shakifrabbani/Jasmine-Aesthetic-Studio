@@ -11,6 +11,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\App;
 use Illuminate\Validation\ValidationException;
+use Intervention\Image\Exceptions\DecoderException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -33,6 +34,12 @@ final class ApiExceptionHandler
     {
         return match (true) {
             $e instanceof ValidationException => self::validation($e),
+            // A file that looks like a picture but can't be read as one.
+            $e instanceof DecoderException => self::json(
+                'This picture could not be read. Please use a JPG, PNG or WebP photo.',
+                422,
+                ['image' => ['This picture could not be read. Please use a JPG, PNG or WebP photo.']],
+            ),
             $e instanceof AuthenticationException => self::json(
                 'Unauthenticated. Please log in to continue.',
                 401,

@@ -16,6 +16,7 @@ use App\Models\Staff;
 use App\Models\User;
 use App\Services\Interfaces\ActivityLogServiceInterface;
 use App\Support\DatabaseConflicts;
+use App\Support\Like;
 use App\Support\Money;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -52,7 +53,7 @@ final class PayrollService
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($filters['payment_status'] ?? null, fn ($q, $status) => $q->where('payment_status', $status))
             ->when($filters['staff_uuid'] ?? null, fn ($q, $uuid) => $q->whereHas('staff', fn ($s) => $s->where('uuid', $uuid)))
-            ->when($filters['search'] ?? null, fn ($q, $term) => $q->whereHas('staff', fn ($s) => $s->where('name', 'like', "%{$term}%")))
+            ->when($filters['search'] ?? null, fn ($q, $term) => $q->whereHas('staff', fn ($s) => $s->where('name', 'like', Like::contains($term))))
             ->orderByDesc('period')->orderByDesc('id')
             ->paginate($perPage);
     }

@@ -67,7 +67,9 @@ final class FileUploadService implements FileUploadServiceInterface
 
     public function uploadFile(UploadedFile $file, string $directory, string $disk = 'public'): string
     {
-        $filename = Str::uuid()->toString().'.'.$file->getClientOriginalExtension();
+        // Named for what the file is, never for what it was called: a PDF
+        // uploaded as "receipt.html" must not be served back as a web page.
+        $filename = Str::uuid()->toString().'.'.($file->guessExtension() ?: 'bin');
 
         $path = $file->storeAs(trim($directory, '/'), $filename, $disk);
 

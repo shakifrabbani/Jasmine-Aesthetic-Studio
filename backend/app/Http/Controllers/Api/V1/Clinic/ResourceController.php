@@ -24,6 +24,7 @@ use App\Models\Clinic\TreatmentSession;
 use App\Services\FileUploadService;
 use App\Support\ClinicAccess;
 use App\Support\ClinicLog;
+use App\Support\Like;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -71,7 +72,7 @@ class ResourceController extends Controller
         $class = $this->authorized($request, $resource, 'view');
         $query = $class::query()->with($class::LOADS);
 
-        if ($term = trim((string) $request->query('search', ''))) {
+        if ($term = Like::term($request->query('search'))) {
             $query->matching($term);
         }
         foreach ((array) $request->query('filter', []) as $column => $value) {
@@ -196,7 +197,7 @@ class ResourceController extends Controller
         abort_unless(in_array($resource, ['patients', 'staff', 'treatments', 'categories', 'packages', 'products', 'patient-packages'], true), Response::HTTP_NOT_FOUND);
         $class = $this->authorized($request, $resource, 'view');
         $query = $class::query();
-        if ($term = trim((string) $request->query('search', ''))) {
+        if ($term = Like::term($request->query('search'))) {
             $query->matching($term);
         }
         if ($resource === 'patient-packages') {

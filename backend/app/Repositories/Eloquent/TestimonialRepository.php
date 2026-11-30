@@ -6,6 +6,7 @@ namespace App\Repositories\Eloquent;
 
 use App\Models\Testimonial;
 use App\Repositories\Interfaces\TestimonialRepositoryInterface;
+use App\Support\Like;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -95,16 +96,16 @@ class TestimonialRepository extends BaseRepository implements TestimonialReposit
 
     protected function applySearch(Builder $query): Builder
     {
-        $term = request()->query('search');
+        $term = Like::term(request()->query('search'));
 
-        if (! $term) {
+        if ($term === '') {
             return $query;
         }
 
         return $query->where(function (Builder $inner) use ($term): void {
-            $inner->where('content', 'like', "%{$term}%")
-                ->orWhereHas('customer', fn (Builder $q) => $q->where('name', 'like', "%{$term}%")
-                    ->orWhere('phone', 'like', "%{$term}%"));
+            $inner->where('content', 'like', Like::contains($term))
+                ->orWhereHas('customer', fn (Builder $q) => $q->where('name', 'like', Like::contains($term))
+                    ->orWhere('phone', 'like', Like::contains($term)));
         });
     }
 }

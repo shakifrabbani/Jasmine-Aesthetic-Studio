@@ -8,6 +8,7 @@ use App\Enums\InvoicePaymentStatus;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Repositories\Interfaces\InvoiceRepositoryInterface;
+use App\Support\Like;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -94,17 +95,17 @@ class InvoiceRepository extends BaseRepository implements InvoiceRepositoryInter
      */
     protected function applySearch(Builder $query): Builder
     {
-        $term = trim((string) request()->query('search'));
+        $term = Like::term(request()->query('search'));
 
         if ($term === '') {
             return $query;
         }
 
         return $query->where(fn (Builder $inner) => $inner
-            ->where('invoice_number', 'like', "%{$term}%")
+            ->where('invoice_number', 'like', Like::contains($term))
             ->orWhereHas('customer', fn (Builder $c) => $c
-                ->where('name', 'like', "%{$term}%")
-                ->orWhere('phone', 'like', "%{$term}%")));
+                ->where('name', 'like', Like::contains($term))
+                ->orWhere('phone', 'like', Like::contains($term))));
     }
 
     /**

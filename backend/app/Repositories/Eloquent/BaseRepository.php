@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories\Eloquent;
 
 use App\Repositories\Interfaces\BaseRepositoryInterface;
+use App\Support\Like;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -112,15 +113,15 @@ abstract class BaseRepository implements BaseRepositoryInterface
 
     protected function applySearch(Builder $query): Builder
     {
-        $term = request()->query('search');
+        $term = Like::term(request()->query('search'));
 
-        if (! $term || $this->searchable === []) {
+        if ($term === '' || $this->searchable === []) {
             return $query;
         }
 
         return $query->where(function (Builder $inner) use ($term): void {
             foreach ($this->searchable as $column) {
-                $inner->orWhere($column, 'like', "%{$term}%");
+                $inner->orWhere($column, 'like', Like::contains($term));
             }
         });
     }

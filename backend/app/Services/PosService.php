@@ -38,6 +38,7 @@ use App\Services\Interfaces\PosServiceInterface;
 use App\Services\Interfaces\ProductStockServiceInterface;
 use App\Support\BranchContext;
 use App\Support\DatabaseConflicts;
+use App\Support\Like;
 use App\Support\Money;
 use App\Support\RecordedAt;
 use App\Support\SalonTime;
@@ -241,11 +242,11 @@ final class PosService implements PosServiceInterface
             ->whereRaw('total > paid_amount')
             ->with('customer:id,uuid,name,phone')
             ->when($term !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w
-                ->where('invoice_number', 'like', "%{$term}%")
-                ->orWhereHas('customer', fn (Builder $c) => $c->where('name', 'like', "%{$term}%")
-                    ->orWhere('phone', 'like', "%{$term}%")
+                ->where('invoice_number', 'like', Like::contains($term))
+                ->orWhereHas('customer', fn (Builder $c) => $c->where('name', 'like', Like::contains($term))
+                    ->orWhere('phone', 'like', Like::contains($term))
                     // Only with digits typed — an empty pattern would match every client.
-                    ->when($digits !== '', fn (Builder $p) => $p->orWhere('phone_normalized', 'like', "%{$digits}%")))))
+                    ->when($digits !== '', fn (Builder $p) => $p->orWhere('phone_normalized', 'like', Like::contains($digits))))))
             ->latest('issue_date')
             ->latest('id')
             ->limit(25)

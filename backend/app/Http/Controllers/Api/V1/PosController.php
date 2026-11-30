@@ -23,6 +23,7 @@ use App\Services\ClinicBilling;
 use App\Services\Interfaces\PosServiceInterface;
 use App\Support\BranchContext;
 use App\Support\ClinicAccess;
+use App\Support\Like;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -115,7 +116,7 @@ class PosController extends Controller
         $request->validate(['search' => ['nullable', 'string', 'max:100']]);
 
         return $this->success(
-            $this->pos->outstandingInvoices($request->query('search'))->map(fn (Invoice $invoice) => [
+            $this->pos->outstandingInvoices(Like::term($request->query('search')))->map(fn (Invoice $invoice) => [
                 'uuid' => $invoice->uuid,
                 'invoice_number' => $invoice->invoice_number,
                 'issue_date' => $invoice->issue_date?->toDateString(),
