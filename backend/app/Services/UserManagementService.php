@@ -70,6 +70,7 @@ final class UserManagementService implements UserManagementServiceInterface
             'branch_id' => $this->branchIdFor($actor, $role, $data['branch_uuid'] ?? null),
             'is_active' => $data['is_active'] ?? true,
             'pos_tab_limit' => $role === UserRole::PosUser ? ($data['pos_tab_limit'] ?? null) : null,
+            'pos_clinic' => $role === UserRole::PosUser && $actor->isSuperAdmin() && (bool) ($data['pos_clinic'] ?? false),
             'email_verified_at' => now(),
         ]);
 
@@ -87,6 +88,10 @@ final class UserManagementService implements UserManagementServiceInterface
         $isActive = array_key_exists('is_active', $data) ? (bool) $data['is_active'] : $user->is_active;
 
         $this->guardSelfAndLastSuperAdmin($user, $actor, $role, $isActive);
+        if (isset($data['email']) && strcasecmp($data['email'], $user->email) !== 0) {
+            // A reset link goes to the email, so changing it is taking the login over.
+            $this->guardClinicLogin($user, $actor, 'email');
+        }
 
         $branchId = match (true) {
             ! $role->isBranchBound() => null,
@@ -112,6 +117,10 @@ final class UserManagementService implements UserManagementServiceInterface
             'pos_tab_limit' => $role === UserRole::PosUser
                 ? (array_key_exists('pos_tab_limit', $data) ? $data['pos_tab_limit'] : $user->pos_tab_limit)
                 : null,
+            // The skin clinic is not a Branch Admin's to hand out: only the
+            // Super Admin changes it, and only a POS login can have it.
+            'pos_clinic' => $role === UserRole::PosUser
+                && ($actor->isSuperAdmin() && array_key_exists('pos_clinic', $data) ? (bool) $data['pos_clinic'] : (bool) $user->pos_clinic),
         ]);
 
         // Whatever the account could do a moment ago, it may not be allowed
@@ -130,6 +139,7 @@ final class UserManagementService implements UserManagementServiceInterface
     public function resetPassword(string $uuid, string $password, User $actor): User
     {
         $user = $this->find($uuid, $actor);
+        $this->guardClinicLogin($user, $actor, 'password');
 
         $this->repository->update($user->id, ['password' => $password]);
         $user->tokens()->delete();
@@ -137,6 +147,14 @@ final class UserManagementService implements UserManagementServiceInterface
         $this->activityLog->log($actor, 'user.password_reset', "Password reset for \"{$user->name}\"", $user);
 
         return $this->find($uuid, $actor);
+    }
+
+    /** A login that also bills the skin clinic is the Super Admin's to hand over: a Branch Admin must not be able to sign in as it. */
+    private function guardClinicLogin(User $user, User $actor, string $field): void
+    {
+        if ($user->pos_clinic && ! $actor->isSuperAdmin()) {
+            throw ValidationException::withMessages([$field => ['This login also bills the skin clinic, so only the Super Admin can change its sign-in details.']]);
+        }
     }
 
     public function delete(string $uuid, User $actor): void

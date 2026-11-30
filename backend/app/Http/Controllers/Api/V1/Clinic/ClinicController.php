@@ -32,7 +32,7 @@ class ClinicController extends Controller
     public function me(Request $request): JsonResponse
     {
         return $this->success([
-            'role' => $request->user()->isSuperAdmin() ? 'super_admin' : $request->user()->clinic_role,
+            'role' => $request->user()->isSuperAdmin() ? 'super_admin' : ClinicAccess::roleOf($request->user()),
             'is_admin' => ClinicAccess::isAdmin($request->user()),
             'permissions' => ClinicAccess::permissions($request->user()),
             'clinic' => Setting::current()->only(['name', 'phone', 'email', 'address', 'city', 'invoice_footer']),

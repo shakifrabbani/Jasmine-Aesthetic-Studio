@@ -99,6 +99,6 @@ class Treatment extends ClinicModel
 
     public function summary(): array
     {
-        return ['price' => $this->price, 'duration_minutes' => $this->duration_minutes, ...$this->pricing()];
+        return ['category' => $this->category, 'price' => $this->price, 'duration_minutes' => $this->duration_minutes, ...$this->pricing()];
     }
 }

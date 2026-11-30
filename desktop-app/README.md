@@ -1,4 +1,4 @@
-# Jasmine Aesthetic Studio — Branch POS (desktop app)
+# Jasmine POS — Aesthetic Studio and Skin Clinic (desktop app)
 
 Electron + React point-of-sale for each branch's counter. **One installer for every branch** — which branch a till belongs to is decided by its **POS login**:
 

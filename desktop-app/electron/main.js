@@ -176,7 +176,7 @@ function createWindow() {
     minHeight: 720,
     show: false,
     autoHideMenuBar: true,
-    title: "Jasmine Aesthetic Studio — Branch POS",
+    title: "Jasmine POS — Aesthetic Studio & Skin Clinic",
     backgroundColor: '#f8f5f3',
     icon: path.join(__dirname, '../build/icon.png'),
     webPreferences: {

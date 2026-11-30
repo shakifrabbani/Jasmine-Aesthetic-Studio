@@ -13,7 +13,7 @@ import { Receipt } from './Receipt'
  * uses only fonts installed in Windows: thermal printer drivers can't draw
  * downloaded web fonts.
  */
-export function PrintableReceipt({ paperWidth, ...props }) {
+export function PrintableReceipt({ paperWidth, children, ...props }) {
   const layout = usePrintLayout(paperWidth)
 
   return createPortal(
@@ -25,7 +25,8 @@ export function PrintableReceipt({ paperWidth, ...props }) {
       style={{ width: `${layout.widthMm}mm`, marginLeft: `${layout.offsetMm}mm` }}
       aria-hidden="true"
     >
-      <Receipt {...props} />
+      {/* The clinic passes its own receipt; the studio's is the default. */}
+      {children ?? <Receipt {...props} />}
     </div>,
     document.body,
   )

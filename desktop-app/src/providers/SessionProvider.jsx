@@ -158,6 +158,8 @@ export function SessionProvider({ children }) {
       branch: session?.branch ?? null,
       settings: session?.settings ?? null,
       paymentMethods: session?.payment_methods ?? [],
+      // The skin clinic's details when this POS login may bill it too, else null.
+      clinic: session?.clinic ?? null,
       tabLimit: Math.max(1, Number(session?.tabs?.limit) || 3),
       authHours: session?.offline?.auth_hours ?? DEFAULT_AUTH_HOURS,
       verifiedAt,

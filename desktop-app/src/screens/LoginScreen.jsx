@@ -59,7 +59,7 @@ export function LoginScreen() {
 
         <div className="relative flex items-center gap-5">
           <BrandLogo surface="dark" className="h-24 drop-shadow-[0_12px_30px_rgba(0,0,0,0.25)]" />
-          <BrandName surface="dark" size="md" />
+          <BrandName surface="dark" size="md" business="STUDIO & SKIN CLINIC" />
         </div>
 
         <div className="relative">
@@ -75,11 +75,11 @@ export function LoginScreen() {
           </h1>
           <span aria-hidden className="mt-6 block h-px w-16 bg-brand-champagne" />
           <p className="mt-6 max-w-sm text-white/80">
-            Ring up services and deals, and check clients in and out of their appointments — for your branch.
+            One till for the Aesthetic Studio and the Skin Clinic: bills, appointments and receipts.
           </p>
         </div>
 
-        <p className="relative text-xs text-white/60">© {new Date().getFullYear()} Jasmine Aesthetic Studio</p>
+        <p className="relative text-xs text-white/60">© {new Date().getFullYear()} Jasmine</p>
       </div>
 
       {/* Form */}

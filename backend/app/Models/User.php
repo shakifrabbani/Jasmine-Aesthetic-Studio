@@ -42,6 +42,7 @@ class User extends Authenticatable
         'role',
         'clinic_role',
         'pos_tab_limit',
+        'pos_clinic',
         'branch_id',
         'is_active',
         'last_login_at',
@@ -72,6 +73,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => UserRole::class,
             'pos_tab_limit' => 'integer',
+            'pos_clinic' => 'boolean',
             'is_active' => 'boolean',
         ];
     }

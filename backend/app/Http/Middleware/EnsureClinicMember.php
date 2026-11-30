@@ -9,7 +9,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** The skin clinic is for the Super Admin and clinic accounts: never a Branch Admin or a till. */
+/** The skin clinic is for the Super Admin, clinic accounts and tills the Super Admin allowed it: never a Branch Admin. */
 final class EnsureClinicMember
 {
     public function handle(Request $request, Closure $next): Response

@@ -1,0 +1,74 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { addCustom, addItem, billProblem, changeQuantity, emptyBill, groupByCategory, invoicePayload, linePriceProblem, totals } from '../src/lib/clinicBill.js'
+
+const facial = { uuid: 't1', name: 'HydraFacial', price: '6000.00', price_type: 'fixed' }
+const range = { uuid: 't2', name: 'Laser', price: '6000.00', max_price: '9000.00', price_type: 'range' }
+const options = { uuid: 't3', name: 'PRP', price: '5000.00', price_type: 'options', price_options: [{ name: 'Face', price: 5000 }, { name: 'Scalp', price: 8000 }] }
+const onRequest = { uuid: 't4', name: 'Filler', price: '0.00', price_type: 'on_request' }
+const cream = { uuid: 'p1', name: 'Cream', price: '1500.00', stock_quantity: 2, requires_prescription: true }
+const bill = (patch) => ({ ...emptyBill(), ...patch })
+
+test('a fixed-price item is counted up; one with a price to choose is its own line', () => {
+  let lines = addItem(addItem([], facial, 'treatment'), facial, 'treatment')
+  assert.deepEqual(lines.map((l) => l.quantity), [2])
+  lines = addItem(addItem(lines, options, 'treatment'), options, 'treatment')
+  assert.equal(lines.length, 3)
+  assert.deepEqual([lines[1].option, lines[1].unit_price], ['Face', 5000])
+})
+
+test('stock is the most a product can be billed, and the last one taken off removes the line', () => {
+  let lines = [cream, cream, cream].reduce((list, item) => addItem(list, item, 'product'), [])
+  assert.equal(lines[0].quantity, 2)
+  lines = changeQuantity(lines, lines[0].id, 1)
+  assert.equal(lines[0].quantity, 2)
+  lines = changeQuantity(changeQuantity(lines, lines[0].id, -1), lines[0].id, -1)
+  assert.deepEqual(lines, [])
+})
+
+test('cash over the total is change, not payment; a card can never overpay', () => {
+  const lines = addItem([], facial, 'treatment')
+  assert.deepEqual([totals(bill({ lines, paid: '7000' })).paying, totals(bill({ lines, paid: '7000' })).change], [600000, 100000])
+  assert.equal(invoicePayload(bill({ lines, paid: '7000' })).paid_amount, 6000)
+  assert.equal(billProblem(bill({ lines, paid: '7000' })), null)
+  assert.match(billProblem(bill({ lines, paid: '7000', method: 'card' })), /More than the total/)
+})
+
+test('a part payment leaves the rest due, and nothing paid sends no method', () => {
+  const lines = addItem([], facial, 'treatment')
+  assert.equal(totals(bill({ lines, paid: '2500', discount: '500' })).due, 300000)
+  const unpaid = invoicePayload(bill({ lines, paid: '0' }))
+  assert.deepEqual([unpaid.paid_amount, unpaid.method], [0, null])
+})
+
+test('charge waits for prices, the patient of a package and the prescription', () => {
+  assert.match(billProblem(bill({})), /Add something/)
+  assert.match(billProblem(bill({ lines: addItem([], onRequest, 'treatment') })), /price on every line/)
+  const [line] = addItem([], range, 'treatment')
+  assert.equal(linePriceProblem(line), null)
+  assert.match(linePriceProblem({ ...line, unit_price: '9500' }), /Outside/)
+  const pack = addItem([], { uuid: 'k1', name: 'Laser x6', price: '30000' }, 'package')
+  assert.match(billProblem(bill({ lines: pack })), /patient/)
+  assert.equal(billProblem(bill({ lines: pack, patient: { uuid: 'u' } })), null)
+  const rx = addItem([], cream, 'product')
+  assert.match(billProblem(bill({ lines: rx })), /prescription/)
+  assert.equal(billProblem(bill({ lines: rx, prescription: true })), null)
+})
+
+test('only prices the counter chooses are sent; the server prices the rest', () => {
+  const lines = addCustom(addItem(addItem([], facial, 'treatment'), options, 'treatment'), { kind: 'consultation', description: ' Consultation ', unit_price: '2000' })
+  const { items } = invoicePayload(bill({ lines }))
+  assert.equal('unit_price' in items[0], false)
+  assert.deepEqual([items[1].option, items[1].unit_price], ['Face', 5000])
+  assert.deepEqual([items[2].description, items[2].unit_price, items[2].uuid], ['Consultation', 2000, null])
+})
+
+test('every bill has its own key', () => {
+  assert.notEqual(emptyBill().key, emptyBill().key)
+})
+
+test("treatments stand under their categories in the clinic's order", () => {
+  const items = [{ name: 'Full Face', category: 'Laser Hair Removal' }, { name: 'PRP', category: 'PRP' }, { name: 'Loose' }, { name: 'Arms', category: 'Laser Hair Removal' }]
+  const groups = groupByCategory(items, [{ name: 'PRP' }, { name: 'Laser Hair Removal' }])
+  assert.deepEqual(groups.map((g) => [g.name, g.items.length]), [['PRP', 1], ['Laser Hair Removal', 2], ['', 1]])
+})

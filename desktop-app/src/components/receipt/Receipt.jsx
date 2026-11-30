@@ -106,7 +106,7 @@ export function Receipt({ invoice, branch, salonName, currency, tendered }) {
  * never split across pages: a small "Powered by" in the left corner, the
  * ROBONEX name centred under it.
  */
-function PoweredBy() {
+export function PoweredBy() {
   return (
     <div className="receipt-line mt-4 border-t border-black pt-2 font-sans leading-snug">
       <p className="text-left text-[11px]">Powered by</p>

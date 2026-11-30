@@ -1,4 +1,4 @@
-import { CalendarClock, HandCoins, LogOut, MonitorPlay, Settings, ShoppingBag, Sparkles, Store } from 'lucide-react'
+import { CalendarClock, FileText, HandCoins, LogOut, MonitorPlay, Receipt, Settings, ShoppingBag, Sparkles, Store } from 'lucide-react'
 import { useSession } from '../../providers/SessionContext'
 import { useTabs } from '../../providers/TabsContext'
 import { useSync } from '../../providers/SyncContext'
@@ -20,6 +20,36 @@ export const NAV = [
   { key: 'counter', label: 'Counter', icon: Store },
 ]
 
+// The skin clinic's side, for a POS login the Super Admin allowed the clinic.
+const CLINIC_NAV = [
+  { key: 'bill', label: 'Billing', icon: Receipt },
+  { key: 'appointments', label: 'Appointments', icon: CalendarClock },
+  { key: 'invoices', label: 'Invoices', icon: FileText },
+]
+
+/** Studio | Skin Clinic, like the tabs in the admin panel. */
+function WorkspaceSwitch({ workspace, onSwitch }) {
+  return (
+    <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl bg-black/25 p-1" role="tablist" aria-label="Business">
+      {[
+        ['studio', 'Studio'],
+        ['clinic', 'Skin Clinic'],
+      ].map(([value, label]) => (
+        <button
+          key={value}
+          type="button"
+          role="tab"
+          aria-selected={workspace === value}
+          onClick={() => onSwitch(value)}
+          className={`rounded-lg px-2 py-2 text-[13px] font-semibold transition-colors ${workspace === value ? 'bg-white text-primary shadow' : 'text-white/70 hover:text-white'}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /**
  * The till's left rail: brand + which branch this till is, the three
  * screens, and the account card (till settings, sign out). The number of
@@ -28,8 +58,10 @@ export const NAV = [
  * (the screensaver) — e.g. to show deals while they wait — without waiting
  * for the idle timer; the bill underneath is kept.
  */
-export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScreen }) {
-  const { branch, user, logout } = useSession()
+export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScreen, workspace = 'studio', onSwitchWorkspace }) {
+  const { branch, user, logout, clinic } = useSession()
+  const isClinic = workspace === 'clinic'
+  const nav = isClinic ? CLINIC_NAV : NAV
   const { tabs } = useTabs()
   const { status } = useSync()
   const register = useRegister()
@@ -59,15 +91,27 @@ export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScr
             </span>
           </button>
           <div className="min-w-0">
-            <BrandName surface="dark" size="sm" />
-            <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary-light">Branch POS</p>
+            <BrandName surface="dark" size="sm" business={isClinic ? 'SKIN CLINIC' : undefined} />
+            <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary-light">{isClinic ? 'Counter POS' : 'Branch POS'}</p>
           </div>
         </div>
 
-        <div className="mt-5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45">Branch</p>
-          <p className="mt-0.5 truncate font-semibold">{branch?.name}</p>
-          <p className="truncate text-xs text-white/55">{[branch?.code, branch?.city].filter(Boolean).join(' · ')}</p>
+        {clinic && onSwitchWorkspace && <WorkspaceSwitch workspace={workspace} onSwitch={onSwitchWorkspace} />}
+
+        <div className="mt-3 rounded-xl border border-white/10 bg-white/5 px-3.5 py-3">
+          {isClinic ? (
+            <>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45">Clinic</p>
+              <p className="mt-0.5 truncate font-semibold">{clinic?.name || 'Jasmine Skin Clinic'}</p>
+              <p className="truncate text-xs text-white/55">{clinic?.city || 'Online only'}</p>
+            </>
+          ) : (
+            <>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45">Branch</p>
+              <p className="mt-0.5 truncate font-semibold">{branch?.name}</p>
+              <p className="truncate text-xs text-white/55">{[branch?.code, branch?.city].filter(Boolean).join(' · ')}</p>
+            </>
+          )}
         </div>
 
         {!isDesktop && (
@@ -78,7 +122,7 @@ export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScr
       </div>
 
       <div className="scrollbar-hide flex-1 space-y-1 overflow-y-auto px-3">
-        {NAV.map(({ key, label, icon: Icon }) => {
+        {nav.map(({ key, label, icon: Icon }) => {
           const isActive = active === key
           return (
             <button
@@ -92,10 +136,10 @@ export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScr
             >
               <Icon size={19} className="shrink-0" />
               <span className="flex-1 truncate">{label}</span>
-              {key === 'sale' && openBills > 0 && (
+              {!isClinic && key === 'sale' && openBills > 0 && (
                 <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${isActive ? 'bg-primary text-white' : 'bg-primary-light text-sidebar'}`}>{openBills}</span>
               )}
-              {key === 'counter' && register.available && (
+              {!isClinic && key === 'counter' && register.available && (
                 <span className={`h-2 w-2 rounded-full ${register.session ? 'bg-success' : 'bg-warning'}`} title={register.session ? 'Open' : 'Not open'} />
               )}
             </button>

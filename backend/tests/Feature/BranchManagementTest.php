@@ -159,6 +159,8 @@ class BranchManagementTest extends TestCase
 
     public function test_overview_reports_each_branch_separately(): void
     {
+        // Mid-month: on its last day SQLite, which keeps a date as text with a time, reads it as past the month's end (MySQL does not).
+        $this->travelTo(now()->startOfMonth()->addDays(9)->setTime(12, 0));
         $this->actingAsSuperAdmin();
         $other = Branch::factory()->create();
         Expense::factory()->create(['branch_id' => $other->id, 'amount' => 700, 'date' => now()->toDateString()]);

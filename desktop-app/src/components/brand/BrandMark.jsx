@@ -23,14 +23,14 @@ export function BrandLogo({ surface = 'light', className = 'h-12' }) {
   )
 }
 
-/** The name in the logo's lettering: JASMINE over AESTHETIC STUDIO. */
-export function BrandName({ surface = 'light', size = 'md', align = 'left', className = '' }) {
+/** The name in the logo's lettering: JASMINE over the business (AESTHETIC STUDIO or SKIN CLINIC). */
+export function BrandName({ surface = 'light', size = 'md', align = 'left', className = '', business = 'AESTHETIC STUDIO' }) {
   const onDark = surface === 'dark'
   const sizes = { sm: ['text-base', 'text-[8px]'], md: ['text-xl', 'text-[10px]'], lg: ['text-5xl', 'text-base'] }[size]
   return (
     <span className={`flex flex-col leading-none ${align === 'center' ? 'items-center text-center' : ''} ${className}`}>
       <span className={`font-brand font-semibold tracking-[0.12em] ${sizes[0]} ${onDark ? 'text-white' : 'text-primary'}`}>JASMINE</span>
-      <span className={`font-brand mt-1 tracking-[0.24em] ${sizes[1]} ${onDark ? 'text-white/75' : 'text-neutral-600'}`}>AESTHETIC STUDIO</span>
+      <span className={`font-brand mt-1 tracking-[0.24em] ${sizes[1]} ${onDark ? 'text-white/75' : 'text-neutral-600'}`}>{business}</span>
     </span>
   )
 }

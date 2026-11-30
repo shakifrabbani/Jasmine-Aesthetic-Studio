@@ -12,6 +12,10 @@ use App\Models\User;
  * clinic admin may do everything; the other clinic roles get the modules
  * their job needs. Enforced by the API on every request — the admin panel
  * reads the same list to decide what to show.
+ *
+ * A studio POS login the Super Admin has allowed the clinic (users.pos_clinic)
+ * is the shared counter: it bills, finds and adds patients and runs the day's
+ * appointments in the desktop app, and sees nothing medical.
  */
 final class ClinicAccess
 {
@@ -43,6 +47,11 @@ final class ClinicAccess
             'treatments' => 'view', 'packages' => 'manage', 'products' => 'view', 'billing' => 'manage', 'staff' => 'view',
             'notifications' => 'manage',
         ],
+        // The shared counter (a POS login with pos_clinic), in the desktop app.
+        'counter' => [
+            'patients' => 'manage', 'appointments' => 'manage', 'billing' => 'manage',
+            'treatments' => 'view', 'packages' => 'view', 'products' => 'view', 'staff' => 'view',
+        ],
         'pharmacist' => [
             'dashboard' => 'view', 'patients' => 'view', 'products' => 'manage', 'billing' => 'manage',
             'treatments' => 'view', 'packages' => 'view', 'notifications' => 'manage',
@@ -51,7 +60,19 @@ final class ClinicAccess
 
     public static function isMember(?User $user): bool
     {
-        return $user !== null && ($user->isSuperAdmin() || $user->role === UserRole::ClinicStaff);
+        return $user !== null && ($user->isSuperAdmin() || $user->role === UserRole::ClinicStaff || self::isCounter($user));
+    }
+
+    /** A studio POS login that may also bill the clinic. */
+    public static function isCounter(?User $user): bool
+    {
+        return $user !== null && $user->role === UserRole::PosUser && $user->pos_clinic && $user->is_active;
+    }
+
+    /** The key into the permission matrix: a clinic role, or 'counter' for a POS login. */
+    public static function roleOf(User $user): ?string
+    {
+        return self::isCounter($user) ? 'counter' : $user->clinic_role;
     }
 
     public static function isAdmin(?User $user): bool
@@ -69,7 +90,7 @@ final class ClinicAccess
             return true;
         }
 
-        $granted = self::MATRIX[$user->clinic_role][$module] ?? null;
+        $granted = self::MATRIX[self::roleOf($user)][$module] ?? null;
 
         return $granted === 'manage' || ($granted === 'view' && $ability === 'view');
     }

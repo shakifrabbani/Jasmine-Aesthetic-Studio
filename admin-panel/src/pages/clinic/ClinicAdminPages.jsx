@@ -5,6 +5,8 @@ import { words } from '@/utils/words'
 import { ClinicPageHeader, IconButton } from '@/pages/clinic/ClinicResourcePage'
 import { useClinicMutation, useClinicQuery, useClinicReport } from '@/hooks/useClinic'
 import { useToast } from '@/hooks/useToast'
+import { useRole } from '@/hooks/useRole'
+import { PosAppCard } from '@/components/pos/PosAppCard'
 import { clinicApi } from '@/services/api/clinic'
 import { formatCurrency, formatDateTime, formatNumber, formatRelative } from '@/utils/format'
 import { cn } from '@/utils/cn'
@@ -100,11 +102,13 @@ const ROLES = [
 export function ClinicUsersPage() {
   const { data, isLoading, isError } = useClinicQuery('users', clinicApi.users)
   const [form, setForm] = useState(null)
+  const { isSuperAdmin } = useRole()
 
   return (
     <div className="space-y-4">
       <ClinicPageHeader title="Users & Permissions" hint="Clinic accounts see the skin clinic only, never the Aesthetic Studio."><Button leadingIcon={Plus} onClick={() => setForm({})}>New account</Button></ClinicPageHeader>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{ROLES.map((r) => <div key={r.value} className="rounded-2xl border border-clinic-line bg-white p-4"><p className="font-semibold text-primary">{r.label}</p><p className="mt-1 text-xs text-gray-600">{r.does}</p></div>)}</div>
+      {isSuperAdmin && <PosAppCard isSuperAdmin fromClinic />}
       <Card><Card.Body>
         {isError ? <Alert variant="danger">The accounts could not be loaded.</Alert> : isLoading ? <SkeletonTable rows={4} columns={4} /> : data.length === 0 ? <EmptyState title="No clinic accounts yet" description="Add one for each doctor and member of staff who uses the panel." /> : (
           <div className="overflow-x-auto"><Table>

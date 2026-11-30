@@ -26,6 +26,10 @@ import { PendingBillsScreen } from './screens/PendingBillsScreen'
 import { CounterScreen } from './screens/CounterScreen'
 import { TillSettingsModal } from './components/layout/TillSettingsModal'
 import { Screensaver } from './components/screensaver/Screensaver'
+import { ClinicProvider } from './providers/ClinicProvider'
+import { ClinicBillScreen } from './screens/clinic/ClinicBillScreen'
+import { ClinicAppointmentsScreen } from './screens/clinic/ClinicAppointmentsScreen'
+import { ClinicInvoicesScreen } from './screens/clinic/ClinicInvoicesScreen'
 import { DEFAULT_SCREENSAVER_MINUTES } from './lib/screensaver'
 
 const SCREENS = {
@@ -34,6 +38,12 @@ const SCREENS = {
   appointments: AppointmentsScreen,
   pending: PendingBillsScreen,
   counter: CounterScreen,
+}
+// The skin clinic's screens, for a POS login that may bill the clinic too.
+const CLINIC_SCREENS = {
+  bill: ClinicBillScreen,
+  appointments: ClinicAppointmentsScreen,
+  invoices: ClinicInvoicesScreen,
 }
 // Selling needs an open counter: these screens show Day Open until it is.
 const NEEDS_OPEN_COUNTER = new Set(['sale', 'deals'])
@@ -52,22 +62,23 @@ function DayOpenScreen({ onNavigate }) {
 }
 
 /**
- * The signed-in till. Screen state is local (no router — a POS has a fixed
+ * The signed-in till: the Aesthetic Studio and, when its POS login may bill
+ * it too, the Skin Clinic, switched from the sidebar like the admin panel's
+ * tabs. Screen state is local (no router — a POS has a fixed
  * handful of screens); the bills, counter and catalogue live in providers so
  * they survive switching screens. A fresh provider tree per branch session
  * means signing a different POS login in can never carry a bill across
  * branches.
  */
 function Till() {
-  const { branch, user } = useSession()
+  const { branch, user, clinic } = useSession()
+  const screens = <TillScreens />
   return (
     <SyncProvider key={`${user?.uuid}:${branch?.uuid}`}>
       <RegisterProvider>
         <CatalogProvider>
           <TabsProvider>
-            <CartProvider>
-              <TillScreens />
-            </CartProvider>
+            <CartProvider>{clinic ? <ClinicProvider>{screens}</ClinicProvider> : screens}</CartProvider>
           </TabsProvider>
         </CatalogProvider>
       </RegisterProvider>
@@ -77,7 +88,9 @@ function Till() {
 
 function TillScreens() {
   const register = useRegister()
+  const { clinic } = useSession()
   const [screen, setScreen] = useState('sale')
+  const [clinicScreen, setClinicScreen] = useState('bill')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [screensaver, setScreensaver] = useState(false)
   const [prefs, setPrefs] = useState({})
@@ -85,6 +98,10 @@ function TillScreens() {
   useEffect(() => {
     platform.prefs.get().then((stored) => setPrefs(stored ?? {}))
   }, [])
+
+  // Which business this till last showed; the clinic only while the login may bill it.
+  const workspace = clinic && prefs.workspace === 'clinic' ? 'clinic' : 'studio'
+  const switchWorkspace = useCallback(async (next) => setPrefs(await platform.prefs.set({ workspace: next })), [])
 
   // How wide this till's printer really prints (its driver), so every
   // receipt is laid out to fit — asked again when the printer is changed.
@@ -105,19 +122,27 @@ function TillScreens() {
   useIdle(minutes * 60 * 1000, () => setScreensaver(true), !screensaver)
   const wake = useCallback(() => setScreensaver(false), [])
 
-  const Screen = register.needsDayOpen && NEEDS_OPEN_COUNTER.has(screen) ? DayOpenScreen : (SCREENS[screen] ?? SaleScreen)
+  const Screen =
+    workspace === 'clinic'
+      ? (CLINIC_SCREENS[clinicScreen] ?? ClinicBillScreen)
+      : register.needsDayOpen && NEEDS_OPEN_COUNTER.has(screen)
+        ? DayOpenScreen
+        : (SCREENS[screen] ?? SaleScreen)
+  const navigate = workspace === 'clinic' ? setClinicScreen : setScreen
 
   return (
     <PrinterContext.Provider value={printer}>
       <div className="flex h-full">
         <PosSidebar
-          active={screen}
-          onNavigate={setScreen}
+          workspace={workspace}
+          onSwitchWorkspace={switchWorkspace}
+          active={workspace === 'clinic' ? clinicScreen : screen}
+          onNavigate={navigate}
           onOpenSettings={() => setSettingsOpen(true)}
           onShowClientScreen={() => setScreensaver(true)}
         />
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
-          <Screen onNavigate={setScreen} prefs={prefs} />
+          <Screen key={workspace} onNavigate={navigate} prefs={prefs} />
         </main>
       </div>
       <TillSettingsModal

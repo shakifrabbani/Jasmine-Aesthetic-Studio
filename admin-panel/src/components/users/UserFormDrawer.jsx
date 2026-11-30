@@ -27,6 +27,8 @@ const baseShape = {
   role: z.enum(['branch_admin', 'super_admin', 'pos_user']),
   branch_uuid: z.string(),
   is_active: z.boolean(),
+  // A POS login that may also bill the skin clinic (the Super Admin decides).
+  pos_clinic: z.boolean().optional(),
   // Billing tabs a POS login may hold at once; '' = the system default.
   pos_tab_limit: z
     .string()
@@ -70,6 +72,7 @@ function emptyValues(defaultBranchUuid, mode) {
     role: mode === 'pos' ? 'pos_user' : 'branch_admin',
     branch_uuid: defaultBranchUuid ?? '',
     is_active: true,
+    pos_clinic: false,
     pos_tab_limit: '',
     password: '',
     password_confirmation: '',
@@ -84,6 +87,7 @@ function valuesFromUser(user) {
     role: user.role,
     branch_uuid: user.branch?.uuid ?? '',
     is_active: Boolean(user.is_active),
+    pos_clinic: Boolean(user.pos_clinic),
     pos_tab_limit: user.pos_tab_limit != null ? String(user.pos_tab_limit) : '',
   }
 }
@@ -149,6 +153,7 @@ export function UserFormDrawer({ isOpen, onClose, user, defaultBranchUuid, mode 
       role,
       is_active: values.is_active ?? user?.is_active ?? true,
       branch_uuid: BRANCH_ROLES.includes(role) && isSuperAdmin ? values.branch_uuid : null,
+      pos_clinic: role === 'pos_user' && isSuperAdmin ? Boolean(values.pos_clinic) : undefined,
       pos_tab_limit: role === 'pos_user' ? (values.pos_tab_limit === '' ? null : Number(values.pos_tab_limit)) : undefined,
     }
     const onError = (error) => {
@@ -231,6 +236,13 @@ export function UserFormDrawer({ isOpen, onClose, user, defaultBranchUuid, mode 
             error={errors.branch_uuid?.message}
             {...register('branch_uuid')}
           />
+        )}
+
+        {role === 'pos_user' && isSuperAdmin && (
+          <div className="rounded-xl border border-gray-200 p-4">
+            <Checkbox label="Skin Clinic: this till may also bill the clinic" {...register('pos_clinic')} />
+            <p className="mt-1.5 text-xs text-gray-500">The app then shows Studio and Skin Clinic side by side. It can bill, add patients and run the day&apos;s appointments; medical records stay closed to it.</p>
+          </div>
         )}
 
         {role === 'pos_user' && (

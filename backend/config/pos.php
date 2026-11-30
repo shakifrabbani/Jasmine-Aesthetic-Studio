@@ -6,6 +6,8 @@
 |--------------------------------------------------------------------------
 |
 | Where admins download the current installer (admin panel -> POS Logins).
+| The link may be a path on this site (/downloads/Jasmine-POS-Setup-2.0.0.exe),
+| so it keeps working when the domain changes.
 | Publishing a new build = upload the .exe and update these two values;
 | nothing else changes.
 |

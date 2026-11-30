@@ -16,10 +16,13 @@ use App\Http\Resources\BranchSummaryResource;
 use App\Http\Resources\InvoiceResource;
 use App\Http\Resources\PaymentResource;
 use App\Http\Resources\UserResource;
+use App\Models\Clinic\Setting as ClinicSetting;
 use App\Models\Invoice;
 use App\Models\WebsiteSetting;
+use App\Services\ClinicBilling;
 use App\Services\Interfaces\PosServiceInterface;
 use App\Support\BranchContext;
+use App\Support\ClinicAccess;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -64,6 +67,12 @@ class PosController extends Controller
             'payment_methods' => collect(PaymentMethod::cases())
                 ->map(fn (PaymentMethod $method) => ['value' => $method->value, 'label' => $method->label()])
                 ->all(),
+            // The skin clinic's side of the app, when this login may bill it
+            // too (null = the studio only). Its receipt header and footer.
+            'clinic' => ClinicAccess::isCounter($request->user()) ? [
+                ...ClinicSetting::current()->only(['name', 'phone', 'whatsapp', 'email', 'address', 'city', 'invoice_footer']),
+                'payment_methods' => ClinicBilling::METHODS,
+            ] : null,
         ], 'POS session retrieved successfully.');
     }
 
