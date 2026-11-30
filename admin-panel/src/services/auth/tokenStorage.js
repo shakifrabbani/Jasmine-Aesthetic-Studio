@@ -22,6 +22,11 @@ export const tokenStorage = {
   clear: () => {
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(EXPIRY_KEY)
+    // What the signed-in account may see in the clinic (hooks/useClinic.js)
+    // leaves with the session, so a shared computer keeps nothing of it.
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith('jasmine-clinic-access:'))
+      .forEach((key) => localStorage.removeItem(key))
   },
 
   /** True when a token exists but its expiry has already passed. */
