@@ -56,7 +56,7 @@ export default function Services() {
         title={showPrices ? 'Services & Price Guide' : 'Our Services'}
         description={
           showPrices
-            ? 'Manicures, pedicures, gel, extensions and nail art — every service with its price. Custom art is quoted at your appointment.'
+            ? 'Hair, nails, waxing, massage and makeup: every service with its price.'
             : 'Manicures, pedicures, gel, extensions and nail art — everything we offer. Prices are quoted at your appointment.'
         }
         image={heroImg}
