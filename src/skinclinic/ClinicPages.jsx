@@ -229,8 +229,23 @@ function ValuesBand() {
   )
 }
 
+/** The doctor's registrations and certificates, in the order set in the admin panel; `limit` shows the first few and links to the rest. */
+function CertificatesBand({ certificates, limit = Infinity }) {
+  if (certificates.length === 0) return null
+  return (
+    <section className="bg-clinic-band border-clinic-line border-t py-16 sm:py-20">
+      <div className={WRAP}>
+        <Heading eyebrow="Credentials" title="Qualifications & Certificates" />
+        <p className="text-clinic-muted mx-auto mt-5 max-w-2xl text-center">The registrations and training behind your care. Tap a certificate to see it in full.</p>
+        <div className="mt-11"><CertificateGallery certificates={certificates.slice(0, limit)} /></div>
+        {certificates.length > limit && <p className="mt-9 text-center"><Link to="/doctors" className="text-clinic-brand font-semibold hover:underline">See all certificates →</Link></p>}
+      </div>
+    </section>
+  )
+}
+
 export function HomePage() {
-  const { clinic, team, packages, treatments, hasTreatments } = useClinicData()
+  const { clinic, team, packages, treatments, hasTreatments, certificates = [] } = useClinicData()
   const featured = hasTreatments ? treatments.filter((t) => t.is_featured).slice(0, 8) : []
   return (
     <>
@@ -278,8 +293,10 @@ export function HomePage() {
           <div className="mt-11 flex flex-wrap justify-center gap-6 *:w-full sm:*:w-[calc(50%-0.75rem)] lg:*:w-[calc(25%-1.125rem)]">{team.slice(0, 4).map((p, i) => <DoctorCard key={p.uuid} person={p} index={i} />)}</div>
         </section>
       )}
+      <CertificatesBand certificates={certificates} limit={6} />
       {packages.length > 0 && (
-        <section className="bg-clinic-band py-16 sm:py-20">
+        // Plain after the certificates' tinted band, tinted without it.
+        <section className={cn('py-16 sm:py-20', certificates.length === 0 && 'bg-clinic-band')}>
           <div className={WRAP}>
             <Heading eyebrow="Packages" title="Treatment packages" />
             <div className="mt-11 flex flex-wrap justify-center gap-6 *:w-full md:*:w-[calc(33.333%-1rem)]">{packages.slice(0, 3).map((p, i) => <PackageCard key={p.uuid} item={p} index={i} />)}</div>
@@ -355,15 +372,7 @@ export function DoctorsPage() {
       <ClinicSeo title="Doctors" />
       <PageBanner eyebrow="The team" title="Our Doctors">Meet the people looking after your skin.</PageBanner>
       <section className={cn(WRAP, 'py-14')}>{team.length > 0 ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{team.map((p, i) => <DoctorCard key={p.uuid} person={p} index={i} />)}</div> : <ComingSoon>Our doctors will be introduced here soon.</ComingSoon>}</section>
-      {certificates.length > 0 && (
-        <section className="bg-clinic-band border-clinic-line border-t py-16">
-          <div className={WRAP}>
-            <Heading eyebrow="Credentials" title="Qualifications & Certificates" />
-            <p className="text-clinic-muted mx-auto mt-5 max-w-2xl text-center">The registrations and training behind your care. Tap a certificate to see it in full.</p>
-            <div className="mt-11"><CertificateGallery certificates={certificates} /></div>
-          </div>
-        </section>
-      )}
+      <CertificatesBand certificates={certificates} />
       <BookBand />
     </>
   )
