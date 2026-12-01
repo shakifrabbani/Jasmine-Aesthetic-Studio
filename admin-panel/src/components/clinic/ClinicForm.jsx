@@ -100,8 +100,15 @@ function LookupSelect({ field, value, current, dependsOn, onChange, error }) {
   return <Select label={`${field.label}${field.required ? ' *' : ''}`} value={value} error={error} disabled={waits} onChange={(e) => onChange(e.target.value)} options={[{ value: '', label: waits ? 'Choose the patient first' : '—' }, ...options]} />
 }
 
+/**
+ * A picture for the record. With `field.pdf`, a PDF may be chosen too: its
+ * first page is drawn here in the browser and uploaded as the picture (the
+ * API takes pictures only), e.g. a scanned certificate.
+ */
 function ImageField({ field, value, currentUrl, onChange, error }) {
   const [preview, setPreview] = useState(null)
+  const [converting, setConverting] = useState(false)
+  const [problem, setProblem] = useState(null)
   useEffect(() => {
     if (!value) {
       setPreview(null)
@@ -113,17 +120,37 @@ function ImageField({ field, value, currentUrl, onChange, error }) {
   }, [value])
   const shown = preview ?? currentUrl
 
+  const choose = async (file) => {
+    setProblem(null)
+    if (!file || file.type !== 'application/pdf') {
+      onChange(file ?? null)
+      return
+    }
+    setConverting(true)
+    try {
+      const { pdfFirstPageAsImage } = await import('@/utils/pdfToImage')
+      onChange(await pdfFirstPageAsImage(file))
+    } catch {
+      setProblem('This PDF could not be read. Try another file, or a photo of the certificate.')
+    } finally {
+      setConverting(false)
+    }
+  }
+
   return (
     <div>
       <p className="mb-1 text-sm font-medium text-gray-700">{field.label}</p>
-      <label className={cn('flex cursor-pointer items-center gap-4 rounded-lg border border-dashed p-3 hover:border-primary/50', error ? 'border-red-400' : 'border-gray-300')}>
-        <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary-tint text-primary">
-          {shown ? <img src={shown} alt="" className="h-full w-full object-cover" /> : <ImagePlus size={22} />}
+      <label className={cn('flex cursor-pointer items-center gap-4 rounded-lg border border-dashed p-3 hover:border-primary/50', error || problem ? 'border-red-400' : 'border-gray-300')}>
+        <span className={cn('flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary-tint text-primary', field.pdf ? 'h-28 w-20' : 'h-20 w-20')}>
+          {shown ? <img src={shown} alt="" className={cn('h-full w-full', field.pdf ? 'object-contain' : 'object-cover')} /> : <ImagePlus size={22} />}
         </span>
-        <span className="text-sm text-gray-600">{value?.name ?? 'Choose a photo (JPG, PNG or WebP, up to 8 MB)'}</span>
-        <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
+        <span className="text-sm text-gray-600">
+          {converting ? 'Turning the PDF into a picture…' : (value?.name ?? (field.pdf ? 'Choose a PDF or a photo (JPG, PNG or WebP, up to 8 MB)' : 'Choose a photo (JPG, PNG or WebP, up to 8 MB)'))}
+          {field.hint && <span className="mt-1 block text-xs text-gray-500">{field.hint}</span>}
+        </span>
+        <input type="file" accept={field.pdf ? 'application/pdf,image/jpeg,image/png,image/webp' : 'image/jpeg,image/png,image/webp'} className="sr-only" disabled={converting} onChange={(e) => choose(e.target.files?.[0] ?? null)} />
       </label>
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      {(problem || error) && <p className="mt-1 text-xs text-red-600">{problem ?? error}</p>}
     </div>
   )
 }

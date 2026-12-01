@@ -51,6 +51,7 @@ import { ClinicDashboardPage } from '@/pages/clinic/ClinicDashboardPage'
 import { ClinicResourcePage } from '@/pages/clinic/ClinicResourcePage'
 import { ClinicPatientPage } from '@/pages/clinic/ClinicPatientPage'
 import { ClinicGalleryPage } from '@/pages/clinic/ClinicGalleryPage'
+import { ClinicCertificatesPage } from '@/pages/clinic/ClinicCertificatesPage'
 import { ClinicBillingPage } from '@/pages/clinic/ClinicBillingPage'
 import { ClinicInvoicesPage } from '@/pages/clinic/ClinicInvoicesPage'
 import { ClinicAuditPage, ClinicNotificationsPage, ClinicReportsPage, ClinicSettingsPage, ClinicUsersPage } from '@/pages/clinic/ClinicAdminPages'
@@ -95,6 +96,7 @@ export function AppRouter() {
             ))}
             <Route path="patients/:uuid" element={clinicPage('patients', <ClinicPatientPage />)} />
             <Route path="gallery" element={clinicPage('photos', <ClinicGalleryPage />)} />
+            <Route path="certificates" element={clinicPage('staff', <ClinicCertificatesPage />)} />
             <Route path="billing" element={clinicPage('billing', <ClinicBillingPage />, 'manage')} />
             <Route path="invoices" element={clinicPage('billing', <ClinicInvoicesPage />)} />
             <Route path="reports" element={clinicPage('reports', <ClinicReportsPage />)} />

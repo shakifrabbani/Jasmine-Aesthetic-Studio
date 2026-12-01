@@ -147,6 +147,7 @@ Route::middleware(['auth:sanctum', 'branch.context', 'clinic'])->prefix('clinic'
     Route::get('/lookup/{resource}', [ResourceController::class, 'lookup'])->name('lookup');
 
     $resources = implode('|', array_keys(ResourceController::RESOURCES));
+    Route::post('/{resource}/reorder', [ResourceController::class, 'reorder'])->where('resource', $resources)->name('reorder');
     Route::get('/{resource}', [ResourceController::class, 'index'])->where('resource', $resources)->name('index');
     Route::post('/{resource}', [ResourceController::class, 'store'])->where('resource', $resources)->name('store');
     Route::get('/{resource}/{uuid}', [ResourceController::class, 'show'])->where('resource', $resources)->name('show');

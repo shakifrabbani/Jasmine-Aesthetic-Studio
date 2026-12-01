@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Clinic;
 
 use App\Http\Controllers\Controller;
 use App\Models\Clinic\Appointment;
+use App\Models\Clinic\Certificate;
 use App\Models\Clinic\Package;
 use App\Models\Clinic\Patient;
 use App\Models\Clinic\Setting;
@@ -27,7 +28,7 @@ class PublicClinicController extends Controller
     {
         $settings = Setting::current();
         $price = fn (string $amount): ?string => $settings->show_prices ? $amount : null;
-        $image = fn (Treatment|Staff $m): ?string => $m->toApi(null)['image_url'];
+        $image = fn (Treatment|Staff|Certificate $m): ?string => $m->toApi(null)['image_url'];
 
         return $this->success([
             'clinic' => $settings->only(['name', 'tagline', 'about', 'phone', 'whatsapp', 'email', 'address', 'city', 'business_hours', 'social_links', 'online_booking']),
@@ -46,6 +47,9 @@ class PublicClinicController extends Controller
                 ]),
             'team' => Staff::query()->where('status', 'active')->where('show_on_website', true)->orderBy('display_order')->orderBy('name')->get()
                 ->map(fn (Staff $s) => [...$s->only(['uuid', 'name', 'kind', 'title', 'bio']), 'image_url' => $image($s)]),
+            // Registrations and certificates, in the order the clinic set.
+            'certificates' => Certificate::query()->with('staff:id,name')->where('show_on_website', true)->orderBy('display_order')->orderBy('id')->get()
+                ->map(fn (Certificate $c) => [...$c->only(['uuid', 'title', 'issuer', 'issued_year']), 'doctor' => $c->staff?->name, 'image_url' => $image($c)]),
             'packages' => Package::query()->with('treatment')->where('status', 'active')->where('show_on_website', true)->orderBy('name')->get()
                 ->map(fn (Package $p) => [...$p->only(['uuid', 'name', 'description', 'sessions_count', 'validity_days']), 'price' => $price($p->price), 'treatment' => $p->treatment?->name]),
         ]);

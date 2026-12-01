@@ -53,6 +53,12 @@ abstract class ClinicModel extends Model
     /** request field => [column, disk, directory]. */
     public const array UPLOADS = [];
 
+    /** Upload fields a new record must have (private uploads always must). */
+    public const array REQUIRED_UPLOADS = [];
+
+    /** The list's order is set by hand: POST /clinic/{resource}/reorder. */
+    public const bool REORDERABLE = false;
+
     /** Fields only clinical staff may read or write. */
     public const array CLINICAL_FIELDS = [];
 

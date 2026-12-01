@@ -1,5 +1,5 @@
 import {
-  BarChart3, Bell, Boxes, FolderTree, CalendarClock, ClipboardList, FileText, Gift, Home, Images, Package, Pill, Receipt, RotateCcw,
+  Award, BarChart3, Bell, Boxes, FolderTree, CalendarClock, ClipboardList, FileText, Gift, Home, Images, Package, Pill, Receipt, RotateCcw,
   ScanFace, ScrollText, Settings, ShieldCheck, ShoppingCart, Sparkles, Stethoscope, Syringe, UserCog, Users, Wallet,
 } from 'lucide-react'
 
@@ -40,6 +40,7 @@ export const CLINIC_NAV = [
     title: 'Management',
     items: [
       { label: 'Staff', href: clinicPath('staff'), icon: UserCog, module: 'staff' },
+      { label: 'Certificates', href: clinicPath('certificates'), icon: Award, module: 'staff' },
       { label: 'Expenses', href: clinicPath('expenses'), icon: Receipt, module: 'expenses' },
       { label: 'Reports', href: clinicPath('reports'), icon: BarChart3, module: 'reports' },
       { label: 'Notifications', href: clinicPath('notifications'), icon: Bell, module: 'notifications' },
@@ -250,6 +251,19 @@ export const CLINIC_RESOURCES = {
       { name: 'status', label: 'Status', type: 'select', options: ACTIVE, initial: 'active', required: true }, { name: 'phone', label: 'Phone' }, { name: 'email', label: 'Email', type: 'email' },
       { name: 'display_order', label: 'Order on website', type: 'number', initial: 0 }, { name: 'show_on_website', label: 'Show on the website', type: 'checkbox', initial: false },
       { name: 'bio', label: 'About', type: 'textarea', wide: true }, { name: 'image', label: 'Photo', type: 'image', wide: true, from: 'image_url' },
+    ],
+  },
+  certificates: {
+    title: 'Certificates', singular: 'certificate', resource: 'certificates', module: 'staff',
+    hint: 'Registrations and certificates shown on the Doctors page of the website, in this order.',
+    fields: [
+      { name: 'title', label: 'Caption', required: true, wide: true, placeholder: 'e.g. PMDC Permanent Medical Registration' },
+      { name: 'issuer', label: 'Issued by', placeholder: 'e.g. Pakistan Medical & Dental Council' }, { name: 'issued_year', label: 'Year', placeholder: 'e.g. 2020 or 2022 – 2024' },
+      { name: 'staff_uuid', label: 'Doctor', type: 'lookup', resource: 'staff', from: 'staff' }, { name: 'show_on_website', label: 'Show on the website', type: 'checkbox', initial: true },
+      {
+        name: 'image', label: 'Certificate', type: 'image', wide: true, from: 'image_url', requiredOnCreate: true, pdf: true,
+        hint: 'Cover the CNIC number, home address and private phone numbers before uploading: the website shows the certificate to everyone.',
+      },
     ],
   },
   expenses: {

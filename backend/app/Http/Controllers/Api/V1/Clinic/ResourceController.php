@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Clinic;
 
 use App\Http\Controllers\Controller;
 use App\Models\Clinic\Appointment;
+use App\Models\Clinic\Certificate;
 use App\Models\Clinic\ClinicModel;
 use App\Models\Clinic\Consultation;
 use App\Models\Clinic\Expense;
@@ -54,6 +55,7 @@ class ResourceController extends Controller
         'patient-packages' => PatientPackage::class,
         'products' => Product::class,
         'staff' => Staff::class,
+        'certificates' => Certificate::class,
         'expenses' => Expense::class,
         'invoices' => Invoice::class,
         'payments' => Payment::class,
@@ -127,6 +129,33 @@ class ResourceController extends Controller
         $record = $this->find($request, $resource, $uuid, 'manage');
 
         return $this->success($this->save($request, $record::class, $record)->toApi($request->user()), $record::LABEL.' updated.');
+    }
+
+    /** Sets a hand-ordered list's order: the uuids, first to last. */
+    public function reorder(Request $request, string $resource): JsonResponse
+    {
+        $class = $this->authorized($request, $resource, 'manage');
+        abort_unless($class::REORDERABLE, Response::HTTP_NOT_FOUND);
+        $data = $request->validate([
+            'uuids' => ['required', 'array', 'min:1', 'max:500'],
+            'uuids.*' => ['required', 'uuid', 'distinct'],
+        ]);
+
+        DB::transaction(function () use ($class, $data, $request): void {
+            $ids = $class::query()->whereIn('uuid', $data['uuids'])->lockForUpdate()->pluck('id', 'uuid');
+            if ($ids->count() !== count($data['uuids'])) {
+                throw ValidationException::withMessages(['uuids' => ['Some of these were deleted meanwhile. Reload the page and try again.']]);
+            }
+            foreach ($data['uuids'] as $position => $uuid) {
+                $class::query()->whereKey($ids[$uuid])->update(['display_order' => $position + 1]);
+            }
+            ClinicLog::audit($request->user(), 'updated', $class::MODULE, $class::LABEL.' order changed');
+        });
+
+        [$column, $direction] = $class::SORT;
+
+        return $this->success($class::query()->with($class::LOADS)->orderBy($column, $direction)->orderBy('id')->get()
+            ->map(fn (ClinicModel $m) => $m->toApi($request->user())), 'Order saved.');
     }
 
     public function destroy(Request $request, string $resource, string $uuid): JsonResponse
@@ -221,7 +250,8 @@ class ResourceController extends Controller
             $rules[$field] = [$required ? 'required' : 'nullable', 'uuid'];
         }
         foreach ($class::UPLOADS as $field => [, $disk]) {
-            $rules[$field] = [$disk === 'local' && ! $existing ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'];
+            $required = ($disk === 'local' || in_array($field, $class::REQUIRED_UPLOADS, true)) && ! $existing;
+            $rules[$field] = [$required ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'];
         }
         if (! ClinicAccess::seesClinical($user)) {
             $rules = array_diff_key($rules, array_flip($class::CLINICAL_FIELDS));

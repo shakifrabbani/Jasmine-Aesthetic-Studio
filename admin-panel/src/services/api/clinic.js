@@ -13,6 +13,8 @@ export const clinicApi = {
   show: async (resource, uuid) => (await apiClient.get(`/clinic/${resource}/${uuid}`)).data.data,
   lookup: async (resource, params) => (await apiClient.get(`/clinic/lookup/${resource}`, { params })).data.data,
   destroy: async (resource, uuid) => (await apiClient.delete(`/clinic/${resource}/${uuid}`)).data,
+  // A hand-ordered list (e.g. certificates): its uuids, first to last.
+  reorder: async (resource, uuids) => (await apiClient.post(`/clinic/${resource}/reorder`, { uuids })).data.data,
 
   save: async (resource, uuid, values) => {
     if (!hasFile(values)) {

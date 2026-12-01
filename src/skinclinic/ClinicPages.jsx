@@ -9,6 +9,7 @@ import { ClinicHero } from './ClinicHero'
 import { ClinicSeo, PrimaryLink } from './ClinicLayout'
 import { BRAND_STORY, CLINIC_NAME, mapsLink, money, openingHours, socialLinks, useClinicData, whatsappLink } from './clinicData'
 import { SocialIcons } from './SocialIcons'
+import { CertificateGallery } from './Certificates'
 import { Reveal } from './Reveal'
 import { priceLabel, priceNote, priceOptions } from '@/utils/priceLabel'
 import { pictureOf, TREATMENT_TYPES, typeOf } from './treatmentTypes'
@@ -348,12 +349,21 @@ export function PackagesPage() {
 }
 
 export function DoctorsPage() {
-  const { team } = useClinicData()
+  const { team, certificates = [] } = useClinicData()
   return (
     <>
       <ClinicSeo title="Doctors" />
       <PageBanner eyebrow="The team" title="Our Doctors">Meet the people looking after your skin.</PageBanner>
       <section className={cn(WRAP, 'py-14')}>{team.length > 0 ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{team.map((p, i) => <DoctorCard key={p.uuid} person={p} index={i} />)}</div> : <ComingSoon>Our doctors will be introduced here soon.</ComingSoon>}</section>
+      {certificates.length > 0 && (
+        <section className="bg-clinic-band border-clinic-line border-t py-16">
+          <div className={WRAP}>
+            <Heading eyebrow="Credentials" title="Qualifications & Certificates" />
+            <p className="text-clinic-muted mx-auto mt-5 max-w-2xl text-center">The registrations and training behind your care. Tap a certificate to see it in full.</p>
+            <div className="mt-11"><CertificateGallery certificates={certificates} /></div>
+          </div>
+        </section>
+      )}
       <BookBand />
     </>
   )
