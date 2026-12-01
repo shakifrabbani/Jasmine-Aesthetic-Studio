@@ -24,7 +24,7 @@ export function BranchPicker({ branches, value, onChange, isLoading }) {
   }
 
   return (
-    <div role="radiogroup" aria-label="Choose a branch" className="grid gap-3 sm:grid-cols-2">
+    <div role="radiogroup" aria-label="Choose a branch" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {branches.map((branch) => {
         const selected = branch.uuid === value
         const hours = getTodayHoursLabel(branch.business_hours)
@@ -38,7 +38,7 @@ export function BranchPicker({ branches, value, onChange, isLoading }) {
             aria-checked={selected}
             onClick={() => onChange(branch.uuid)}
             className={cn(
-              'relative flex items-start gap-3 rounded-lg border px-4 py-3 text-left transition-colors',
+              'relative flex w-full min-w-0 items-start gap-3 rounded-lg border px-4 py-3 text-left transition-colors',
               selected
                 ? 'border-primary bg-primary-tint ring-primary/30 ring-2'
                 : 'hover:border-primary/50 border-neutral-200 bg-white',
