@@ -30,6 +30,11 @@
   </FilesMatch>
 </IfModule>
 
+# JavaScript modules (.mjs, e.g. the PDF reader the admin panel loads to
+# turn a certificate into a picture) must be served as JavaScript: with
+# nosniff below, a browser refuses a script sent as text/plain.
+AddType text/javascript .mjs
+
 # Security headers for every page, the admin panel and the API below this
 # folder. The admin panel may not be framed by another site (clickjacking),
 # files are taken for what they are declared to be, other sites get only the
