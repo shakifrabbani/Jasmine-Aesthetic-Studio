@@ -12,7 +12,8 @@ export async function pdfFirstPageAsImage(file, { width = 1800 } = {}) {
   const [pdfjs, worker] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')])
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default
 
-  const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) })
+  const pdf = await task.promise
   try {
     const page = await pdf.getPage(1)
     const viewport = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width })
@@ -28,6 +29,7 @@ export async function pdfFirstPageAsImage(file, { width = 1800 } = {}) {
     const blob = await new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('The PDF could not be turned into a picture.'))), 'image/jpeg', 0.9))
     return new File([blob], `${file.name.replace(/\.pdf$/i, '') || 'certificate'}.jpg`, { type: 'image/jpeg' })
   } finally {
-    pdf.destroy()
+    // The loading task owns the document and its worker (pdf.js 6 has no PDFDocumentProxy.destroy).
+    task.destroy()
   }
 }
