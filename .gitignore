@@ -42,3 +42,11 @@ dist-ssr
 
 # Hostinger upload packages: hold the server .env (database password, app key)
 /deploy-out/
+
+# End-to-end test runs (npx playwright test): builds, the throwaway database,
+# artifacts and reports. test-results/SUMMARY.md and screenshots/ are kept.
+test-results/.e2e/
+test-results/.build/
+test-results/artifacts/
+test-results/html-report/
+test-results/results.json
