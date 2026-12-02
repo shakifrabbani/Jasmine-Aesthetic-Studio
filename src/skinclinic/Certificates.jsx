@@ -18,8 +18,8 @@ export function CertificateGallery({ certificates }) {
 
   return (
     <>
-      {/* Four across when three would leave one card alone on the last row. */}
-      <ul className={cn('grid gap-6 sm:grid-cols-2', certificates.length % 3 === 1 ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
+      {/* Four across when that fills the rows (4, 8, 12…) or when three would leave one card alone. */}
+      <ul className={cn('grid gap-6 sm:grid-cols-2', certificates.length % 4 === 0 || certificates.length % 3 === 1 ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
         {certificates.map((c, index) => (
           <Reveal as="li" key={c.uuid} index={index} hoverLift className="min-w-0">
             <button
