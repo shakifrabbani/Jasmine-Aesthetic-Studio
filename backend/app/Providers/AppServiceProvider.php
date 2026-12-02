@@ -212,8 +212,16 @@ class AppServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
+        // A signed-in account (admin panel, POS) by account; a visitor by IP.
+        // A visitor's limit is the higher one: a page of the public website
+        // asks for several things at once, and a mobile network puts many
+        // visitors behind one IP. At 60 a minute, a few people browsing on the
+        // same network got errors in place of the menu, the footer and the
+        // branches. Logins and bookings keep their own much tighter limits.
         RateLimiter::for('api', function (Request $request): Limit {
-            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+            $user = $request->user();
+
+            return $user !== null ? Limit::perMinute(240)->by('user:'.$user->id) : Limit::perMinute(300)->by('ip:'.$request->ip());
         });
 
         RateLimiter::for('auth', function (Request $request): Limit {

@@ -2,6 +2,28 @@ import { apiClient } from '@/services/api/client'
 import { ENDPOINTS } from '@/services/api/endpoints'
 
 /**
+ * How long an answer of a `/public/*` endpoint is reused. Settings, footer,
+ * SEO and branches are asked for by nearly every page; within this window a
+ * second page gets them from here instead of the network. That keeps a
+ * visitor well inside the API's per-IP rate limit (a mobile network puts many
+ * visitors behind one IP) and makes moving between pages instant.
+ */
+const REUSE_FOR_MS = 60_000
+const answers = new Map()
+
+/** GET a public endpoint and unwrap its `data`, reusing a recent identical request. */
+function get(url, params) {
+  const key = `${url}?${new URLSearchParams(Object.entries(params ?? {}).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString()}`
+  const hit = answers.get(key)
+  if (hit && Date.now() - hit.at < REUSE_FOR_MS) return hit.promise
+  const promise = apiClient.get(url, params ? { params } : undefined).then(({ data }) => data.data)
+  answers.set(key, { at: Date.now(), promise })
+  // A failed request is not kept: the next page asks again.
+  promise.catch(() => answers.delete(key))
+  return promise
+}
+
+/**
  * Thin wrappers around the backend's no-auth `/public/*` endpoints — every
  * function here returns just the `data` payload (the envelope's `success`/
  * `message` fields aren't needed by the UI). Each backend route already
@@ -9,79 +31,34 @@ import { ENDPOINTS } from '@/services/api/endpoints'
  * re-filter — this layer is just fetch + unwrap.
  */
 export const publicApi = {
-  home: async () => {
-    const { data } = await apiClient.get(ENDPOINTS.public.home)
-    return data.data
-  },
+  home: () => get(ENDPOINTS.public.home),
 
-  about: async () => {
-    const { data } = await apiClient.get(ENDPOINTS.public.about)
-    return data.data
-  },
+  about: () => get(ENDPOINTS.public.about),
 
   /** Active branches, each with its effective (own or salon-wide) opening hours. */
-  branches: async () => {
-    const { data } = await apiClient.get(ENDPOINTS.public.branches)
-    return data.data
-  },
+  branches: () => get(ENDPOINTS.public.branches),
 
-  services: async (params = {}) => {
-    const { data } = await apiClient.get(ENDPOINTS.public.services, { params })
-    return data.data
-  },
+  services: (params = {}) => get(ENDPOINTS.public.services, params),
 
-  categories: async () => {
-    const { data } = await apiClient.get(ENDPOINTS.public.categories)
-    return data.data
-  },
+  categories: () => get(ENDPOINTS.public.categories),
 
-  staff: async (params = {}) => {
-    const { data } = await apiClient.get(ENDPOINTS.public.staff, { params })
-    return data.data
-  },
+  staff: (params = {}) => get(ENDPOINTS.public.staff, params),
 
-  gallery: async (params = {}) => {
-    const { data } = await apiClient.get(ENDPOINTS.public.gallery, { params })
-    return data.data
-  },
+  gallery: (params = {}) => get(ENDPOINTS.public.gallery, params),
 
-  testimonials: async (params = {}) => {
-    const { data } = await apiClient.get(ENDPOINTS.public.testimonials, { params })
-    return data.data
-  },
+  testimonials: (params = {}) => get(ENDPOINTS.public.testimonials, params),
 
-  reviews: async () => {
-    const { data } = await apiClient.get(ENDPOINTS.public.reviews)
-    return data.data
-  },
+  reviews: () => get(ENDPOINTS.public.reviews),
 
-  pricing: async () => {
-    const { data } = await apiClient.get(ENDPOINTS.public.pricing)
-    return data.data
-  },
+  pricing: () => get(ENDPOINTS.public.pricing),
 
-  offers: async () => {
-    const { data } = await apiClient.get(ENDPOINTS.public.offers)
-    return data.data
-  },
+  offers: () => get(ENDPOINTS.public.offers),
 
-  faqs: async (params = {}) => {
-    const { data } = await apiClient.get(ENDPOINTS.public.faqs, { params })
-    return data.data
-  },
+  faqs: (params = {}) => get(ENDPOINTS.public.faqs, params),
 
-  settings: async () => {
-    const { data } = await apiClient.get(ENDPOINTS.public.settings)
-    return data.data
-  },
+  settings: () => get(ENDPOINTS.public.settings),
 
-  seo: async () => {
-    const { data } = await apiClient.get(ENDPOINTS.public.seo)
-    return data.data
-  },
+  seo: () => get(ENDPOINTS.public.seo),
 
-  footer: async () => {
-    const { data } = await apiClient.get(ENDPOINTS.public.footer)
-    return data.data
-  },
+  footer: () => get(ENDPOINTS.public.footer),
 }
