@@ -16,7 +16,8 @@ export const clinicApi = {
   // A hand-ordered list (e.g. certificates): its uuids, first to last.
   reorder: async (resource, uuids) => (await apiClient.post(`/clinic/${resource}/reorder`, { uuids })).data.data,
 
-  save: async (resource, uuid, values) => {
+  // `config` may carry onUploadProgress, for a large upload (a gallery video).
+  save: async (resource, uuid, values, config = {}) => {
     if (!hasFile(values)) {
       const { data } = uuid ? await apiClient.put(`/clinic/${resource}/${uuid}`, values) : await apiClient.post(`/clinic/${resource}`, values)
       return data.data
@@ -24,7 +25,7 @@ export const clinicApi = {
     // PHP only reads uploads from a real POST, so an update says what it is with _method.
     const form = toFormData(values)
     if (uuid) form.append('_method', 'PUT')
-    return (await apiClient.post(uuid ? `/clinic/${resource}/${uuid}` : `/clinic/${resource}`, form)).data.data
+    return (await apiClient.post(uuid ? `/clinic/${resource}/${uuid}` : `/clinic/${resource}`, form, { timeout: 0, ...config })).data.data
   },
 
   photo: async (uuid) => (await apiClient.get(`/clinic/photos/${uuid}/file`, { responseType: 'blob' })).data,

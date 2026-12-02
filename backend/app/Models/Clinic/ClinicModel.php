@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Models\Clinic;
 
 use App\Models\User;
+use App\Services\FileUploadService;
 use App\Support\ClinicAccess;
 use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -69,6 +71,18 @@ abstract class ClinicModel extends Model
     public static function input(array $input): array
     {
         return $input;
+    }
+
+    /** What an upload field accepts (besides required or not): a photo, by default. */
+    public static function uploadRules(string $field): array
+    {
+        return ['image', 'mimes:jpg,jpeg,png,webp', 'max:8192'];
+    }
+
+    /** Stores an upload and gives its path: a photo is re-encoded to WebP, which also drops the camera's location data. */
+    public static function storeUpload(FileUploadService $uploads, string $field, UploadedFile $file, string $directory, string $disk): string
+    {
+        return $uploads->uploadImage($file, $directory, 1600, 85, $disk);
     }
 
     /** Last word before saving, inside the transaction: defaults, business rules. */

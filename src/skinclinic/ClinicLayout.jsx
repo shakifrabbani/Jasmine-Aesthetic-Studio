@@ -10,7 +10,7 @@ import { ClinicLogo, GoldenLine } from './brand'
 import { CLINIC_NAME, mapsLink, openingHours, socialLinks, useClinicData, whatsappLink } from './clinicData'
 import { SocialIcons } from './SocialIcons'
 
-const NAV = [['/', 'Home'], ['/treatments', 'Treatments'], ['/packages', 'Packages'], ['/doctors', 'Doctors'], ['/about', 'About'], ['/contact', 'Contact']]
+const NAV = [['/', 'Home'], ['/treatments', 'Treatments'], ['/packages', 'Packages'], ['/doctors', 'Doctors'], ['/gallery', 'Gallery'], ['/about', 'About'], ['/contact', 'Contact']]
 
 /** Page title and description, hoisted into <head> by React. */
 export function ClinicSeo({ title, description }) {

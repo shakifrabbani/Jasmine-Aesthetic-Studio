@@ -6,6 +6,7 @@ import { clinicApi } from '@/services/api/clinic'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/utils/cn'
 import { PricingFields } from '@/components/pricing/PricingFields'
+import { MediaField } from '@/components/clinic/MediaField'
 import { pricingErrors, pricingPayload, pricingValues } from '@/utils/pricing'
 
 /** An API timestamp as the value of a datetime-local input, in local time. */
@@ -18,7 +19,7 @@ function toLocalInput(value) {
 function initialValue(field, record, preset) {
   if (preset && field.name in preset) return preset[field.name]
   if (record) {
-    if (field.type === 'image') return null
+    if (field.type === 'image' || field.type === 'media') return null
     if (field.type === 'pricing') return pricingValues(record)
     if (field.type === 'patient' || field.type === 'lookup') return record[field.from]?.uuid ?? ''
     if (field.type === 'datetime') return toLocalInput(record[field.name])
@@ -27,7 +28,7 @@ function initialValue(field, record, preset) {
   }
   const initial = typeof field.initial === 'function' ? field.initial() : field.initial
   if (field.type === 'pricing') return pricingValues(null)
-  return initial ?? (field.type === 'checkbox' ? false : field.type === 'image' ? null : '')
+  return initial ?? (field.type === 'checkbox' ? false : field.type === 'image' || field.type === 'media' ? null : '')
 }
 
 /** Finds a patient by name, phone or file number. */
@@ -165,7 +166,11 @@ function FormBody({ config, record, preset, presetPatient, onClose, hidden }) {
   const fields = config.fields.filter((f) => !hidden.includes(f.name) && !(record && f.createOnly))
   const [values, setValues] = useState(() => Object.fromEntries(fields.map((f) => [f.name, initialValue(f, record, preset)])))
   const [errors, setErrors] = useState({})
-  const save = useClinicMutation((payload) => clinicApi.save(config.resource, record?.uuid, payload))
+  // How far a large upload (a gallery video) has got, 0–100, while it is sent.
+  const [progress, setProgress] = useState(null)
+  const save = useClinicMutation((payload) =>
+    clinicApi.save(config.resource, record?.uuid, payload, { onUploadProgress: (e) => e.total && setProgress(Math.round((e.loaded / e.total) * 100)) }),
+  )
 
   const set = (name, value) => {
     setValues((v) => ({ ...v, [name]: value, ...(name === 'patient_uuid' && 'patient_package_uuid' in v ? { patient_package_uuid: '' } : {}) }))
@@ -186,6 +191,10 @@ function FormBody({ config, record, preset, presetPatient, onClose, hidden }) {
       const v = values[f.name]
       if (f.type === 'image') {
         if (v) payload[f.name] = v
+      } else if (f.type === 'media') {
+        // The photo or video, and for a video the still taken from it.
+        if (v?.file) payload[f.name] = v.file
+        if (v?.poster) payload.poster = v.poster
       } else if (f.type === 'pricing') {
         Object.assign(payload, Object.fromEntries(Object.entries(pricingPayload(v)).map(([k, x]) => [k, x === '' ? null : x])))
       } else payload[f.name] = v === '' ? null : v
@@ -193,7 +202,9 @@ function FormBody({ config, record, preset, presetPatient, onClose, hidden }) {
     // Multipart drops nulls, so an emptied field is sent as an empty string (the API reads it as null).
     if (Object.values(payload).some((v) => v instanceof File)) for (const k of Object.keys(payload)) if (payload[k] === null) payload[k] = ''
 
+    setProgress(null)
     save.mutate(payload, {
+      onSettled: () => setProgress(null),
       onSuccess: () => {
         toast.success(`${config.singular[0].toUpperCase()}${config.singular.slice(1)} saved`)
         onClose()
@@ -219,6 +230,8 @@ function FormBody({ config, record, preset, presetPatient, onClose, hidden }) {
       title={record ? `Edit ${config.singular}` : `New ${config.singular}`}
       footer={
         <div className="flex justify-end gap-2">
+          {save.isPending && progress !== null && progress < 100 && <span className="mr-auto self-center text-sm text-gray-600">Uploading… {progress}%</span>}
+          {save.isPending && progress === 100 && <span className="mr-auto self-center text-sm text-gray-600">Saving…</span>}
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button type="submit" form="clinic-form" isLoading={save.isPending}>Save</Button>
         </div>
@@ -246,6 +259,8 @@ function FormBody({ config, record, preset, presetPatient, onClose, hidden }) {
                 </div>
               ) : f.type === 'pricing' ? (
                 <PricingFields value={values[f.name]} onChange={(next) => set(f.name, next)} errors={errors} presets={false} />
+              ) : f.type === 'media' ? (
+                <MediaField field={f} value={values[f.name]} current={record} error={error ?? errors.poster} onChange={(v) => set(f.name, v)} />
               ) : f.type === 'image' ? (
                 <ImageField field={f} value={values[f.name]} currentUrl={f.from ? record?.[f.from] : null} error={error} onChange={(file) => set(f.name, file)} />
               ) : (

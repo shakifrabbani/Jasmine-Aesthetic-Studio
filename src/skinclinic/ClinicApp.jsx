@@ -5,7 +5,7 @@ import symbolIcon from '@/assets/clinic/icon.svg'
 import { CLINIC_BASE } from '@/constants/routes'
 import { ThemeProvider } from '@/providers/ThemeProvider'
 import { ClinicLayout } from './ClinicLayout'
-import { AboutPage, ContactPage, DoctorsPage, HomePage, NotFoundPage, PackagesPage, TreatmentsPage } from './ClinicPages'
+import { AboutPage, ContactPage, DoctorsPage, GalleryPage, HomePage, NotFoundPage, PackagesPage, TreatmentsPage } from './ClinicPages'
 import { BookPage } from './BookPage'
 import { clinicSiteApi, ClinicDataContext, FALLBACK } from './clinicData'
 
@@ -19,6 +19,7 @@ const router = createBrowserRouter(
         { path: 'treatments', element: <TreatmentsPage /> },
         { path: 'packages', element: <PackagesPage /> },
         { path: 'doctors', element: <DoctorsPage /> },
+        { path: 'gallery', element: <GalleryPage /> },
         { path: 'about', element: <AboutPage /> },
         { path: 'contact', element: <ContactPage /> },
         { path: 'book', element: <BookPage /> },

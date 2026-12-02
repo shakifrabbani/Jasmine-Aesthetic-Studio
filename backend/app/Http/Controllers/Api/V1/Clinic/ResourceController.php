@@ -11,6 +11,7 @@ use App\Models\Clinic\ClinicModel;
 use App\Models\Clinic\Consultation;
 use App\Models\Clinic\Expense;
 use App\Models\Clinic\FollowUp;
+use App\Models\Clinic\GalleryItem;
 use App\Models\Clinic\Invoice;
 use App\Models\Clinic\Package;
 use App\Models\Clinic\Patient;
@@ -56,6 +57,7 @@ class ResourceController extends Controller
         'products' => Product::class,
         'staff' => Staff::class,
         'certificates' => Certificate::class,
+        'gallery' => GalleryItem::class,
         'expenses' => Expense::class,
         'invoices' => Invoice::class,
         'payments' => Payment::class,
@@ -251,7 +253,7 @@ class ResourceController extends Controller
         }
         foreach ($class::UPLOADS as $field => [, $disk]) {
             $required = ($disk === 'local' || in_array($field, $class::REQUIRED_UPLOADS, true)) && ! $existing;
-            $rules[$field] = [$required ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'];
+            $rules[$field] = [$required ? 'required' : 'nullable', ...$class::uploadRules($field)];
         }
         if (! ClinicAccess::seesClinical($user)) {
             $rules = array_diff_key($rules, array_flip($class::CLINICAL_FIELDS));
@@ -283,8 +285,7 @@ class ResourceController extends Controller
         foreach ($class::UPLOADS as $field => [$column, $disk, $directory]) {
             unset($data[$field]);
             if ($file = $request->file($field)) {
-                // Re-encoded to WebP, which also drops the camera's location data.
-                $data[$column] = $this->uploads->uploadImage($file, $directory, 1600, 85, $disk);
+                $data[$column] = $class::storeUpload($this->uploads, $field, $file, $directory, $disk);
                 $stored[] = [$data[$column], $disk];
                 if ($existing?->{$column}) {
                     $replaced[] = [$existing->{$column}, $disk];

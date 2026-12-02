@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, CalendarCheck, CalendarDays, ClipboardCheck, Clock, Mail, MapPin, MessageCircle, Phone, Sparkles, Stethoscope } from 'lucide-react'
 import { fadeInUp, staggerContainer } from '@/animations/variants'
+import { useState } from 'react'
 import { useTheme } from '@/providers/ThemeContext'
 import { cn } from '@/utils/cn'
 import { ClinicLogo, CRIMSON_GROUND, Eyebrow, GoldenLine, IconCircle, LotusPattern } from './brand'
@@ -10,6 +11,7 @@ import { ClinicSeo, PrimaryLink } from './ClinicLayout'
 import { BRAND_STORY, CLINIC_NAME, mapsLink, money, openingHours, socialLinks, useClinicData, whatsappLink } from './clinicData'
 import { SocialIcons } from './SocialIcons'
 import { CertificateGallery } from './Certificates'
+import { MediaGallery } from './MediaGallery'
 import { Reveal } from './Reveal'
 import { priceLabel, priceNote, priceOptions } from '@/utils/priceLabel'
 import { pictureOf, TREATMENT_TYPES, typeOf } from './treatmentTypes'
@@ -244,8 +246,24 @@ function CertificatesBand({ certificates, limit = Infinity }) {
   )
 }
 
+/** A look inside the clinic: the first few photos and videos of the gallery, with a link to the rest. */
+function GalleryBand({ gallery, tinted }) {
+  if (gallery.length === 0) return null
+  return (
+    <section className={cn('py-16 sm:py-20', tinted && 'bg-clinic-band border-clinic-line border-t')}>
+      <div className={WRAP}>
+        <Heading eyebrow="Gallery" title="Inside Jasmine Skin Clinic" />
+        <div className="mt-11"><MediaGallery items={gallery.slice(0, 8)} /></div>
+        <p className="mt-9 text-center"><Link to="/gallery" className="text-clinic-brand font-semibold hover:underline">{gallery.length > 8 ? 'See the whole gallery →' : 'Open the gallery →'}</Link></p>
+      </div>
+    </section>
+  )
+}
+
 export function HomePage() {
-  const { clinic, team, packages, treatments, hasTreatments, certificates = [] } = useClinicData()
+  const { clinic, team, packages, treatments, hasTreatments, certificates = [], gallery = [] } = useClinicData()
+  // The section before the gallery: the packages (tinted only without certificates), else the certificates (tinted).
+  const beforeGalleryTinted = packages.length > 0 ? certificates.length === 0 : certificates.length > 0
   const featured = hasTreatments ? treatments.filter((t) => t.is_featured).slice(0, 8) : []
   return (
     <>
@@ -303,6 +321,7 @@ export function HomePage() {
           </div>
         </section>
       )}
+      <GalleryBand gallery={gallery} tinted={!beforeGalleryTinted} />
       <BookBand />
     </>
   )
@@ -373,6 +392,34 @@ export function DoctorsPage() {
       <PageBanner eyebrow="The team" title="Our Doctors">Meet the people looking after your skin.</PageBanner>
       <section className={cn(WRAP, 'py-14')}>{team.length > 0 ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{team.map((p, i) => <DoctorCard key={p.uuid} person={p} index={i} />)}</div> : <ComingSoon>Our doctors will be introduced here soon.</ComingSoon>}</section>
       <CertificatesBand certificates={certificates} />
+      <BookBand />
+    </>
+  )
+}
+
+const GALLERY_KINDS = [['all', 'All'], ['photo', 'Photos'], ['video', 'Videos']]
+
+export function GalleryPage() {
+  const { gallery = [] } = useClinicData()
+  const [kind, setKind] = useState('all')
+  const both = gallery.some((g) => g.kind === 'photo') && gallery.some((g) => g.kind === 'video')
+  const shown = kind === 'all' ? gallery : gallery.filter((g) => g.kind === kind)
+  return (
+    <>
+      <ClinicSeo title="Gallery" description={`Photos and videos from ${CLINIC_NAME}: the clinic, the team and our treatments.`} />
+      <PageBanner eyebrow="A look inside" title="Gallery">The clinic, the team and the care, in pictures and video.</PageBanner>
+      <section className={cn(WRAP, 'py-14')}>
+        {both && (
+          <div role="group" aria-label="Show" className="mb-10 flex flex-wrap justify-center gap-2.5">
+            {GALLERY_KINDS.map(([key, title]) => (
+              <button key={key} type="button" aria-pressed={kind === key} onClick={() => setKind(key)} className={cn(PILL, kind === key ? 'border-primary bg-primary text-white dark:border-clinic-gold' : 'border-clinic-line bg-clinic-card text-clinic-brand hover:border-clinic-brand')}>
+                {title}
+              </button>
+            ))}
+          </div>
+        )}
+        {shown.length > 0 ? <MediaGallery key={kind} items={shown} /> : <ComingSoon>Photos and videos of the clinic will be here soon.</ComingSoon>}
+      </section>
       <BookBand />
     </>
   )

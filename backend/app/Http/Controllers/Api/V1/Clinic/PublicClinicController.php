@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Clinic;
 use App\Http\Controllers\Controller;
 use App\Models\Clinic\Appointment;
 use App\Models\Clinic\Certificate;
+use App\Models\Clinic\GalleryItem;
 use App\Models\Clinic\Package;
 use App\Models\Clinic\Patient;
 use App\Models\Clinic\Setting;
@@ -50,6 +51,9 @@ class PublicClinicController extends Controller
             // Registrations and certificates, in the order the clinic set.
             'certificates' => Certificate::query()->with('staff:id,name')->where('show_on_website', true)->orderBy('display_order')->orderBy('id')->get()
                 ->map(fn (Certificate $c) => [...$c->only(['uuid', 'title', 'issuer', 'issued_year']), 'doctor' => $c->staff?->name, 'image_url' => $image($c)]),
+            // The website gallery's photos and videos, in the order the clinic set.
+            'gallery' => GalleryItem::query()->where('show_on_website', true)->orderBy('display_order')->orderBy('id')->get()
+                ->map(fn (GalleryItem $g) => collect($g->toApi(null))->only(['uuid', 'kind', 'title', 'media_url', 'poster_url'])),
             'packages' => Package::query()->with('treatment')->where('status', 'active')->where('show_on_website', true)->orderBy('name')->get()
                 ->map(fn (Package $p) => [...$p->only(['uuid', 'name', 'description', 'sessions_count', 'validity_days']), 'price' => $price($p->price), 'treatment' => $p->treatment?->name]),
         ]);

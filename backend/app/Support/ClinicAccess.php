@@ -29,7 +29,7 @@ final class ClinicAccess
     public const array MODULES = [
         'dashboard', 'patients', 'appointments', 'consultations', 'assessments', 'sessions', 'photos', 'follow-ups',
         'treatments', 'packages', 'products', 'billing', 'staff', 'expenses', 'reports', 'notifications',
-        'users', 'settings', 'audit',
+        'users', 'settings', 'audit', 'website',
     ];
 
     /** Modules holding medical details. */

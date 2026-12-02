@@ -1,5 +1,5 @@
 import {
-  Award, BarChart3, Bell, Boxes, FolderTree, CalendarClock, ClipboardList, FileText, Gift, Home, Images, Package, Pill, Receipt, RotateCcw,
+  Award, BarChart3, Clapperboard, Bell, Boxes, FolderTree, CalendarClock, ClipboardList, FileText, Gift, Home, Images, Package, Pill, Receipt, RotateCcw,
   ScanFace, ScrollText, Settings, ShieldCheck, ShoppingCart, Sparkles, Stethoscope, Syringe, UserCog, Users, Wallet,
 } from 'lucide-react'
 
@@ -41,6 +41,7 @@ export const CLINIC_NAV = [
     items: [
       { label: 'Staff', href: clinicPath('staff'), icon: UserCog, module: 'staff' },
       { label: 'Certificates', href: clinicPath('certificates'), icon: Award, module: 'staff' },
+      { label: 'Website Gallery', href: clinicPath('website-gallery'), icon: Clapperboard, module: 'website' },
       { label: 'Expenses', href: clinicPath('expenses'), icon: Receipt, module: 'expenses' },
       { label: 'Reports', href: clinicPath('reports'), icon: BarChart3, module: 'reports' },
       { label: 'Notifications', href: clinicPath('notifications'), icon: Bell, module: 'notifications' },
@@ -264,6 +265,15 @@ export const CLINIC_RESOURCES = {
         name: 'image', label: 'Certificate', type: 'image', wide: true, from: 'image_url', requiredOnCreate: true, pdf: true,
         hint: 'Cover the CNIC number, home address and private phone numbers before uploading: the website shows the certificate to everyone.',
       },
+    ],
+  },
+  'website-gallery': {
+    title: 'Website Gallery', singular: 'photo or video', resource: 'gallery', module: 'website',
+    hint: "Photos and videos on the website's Gallery page, in this order. Patients' before-and-after photos never go here: they stay private in Before & After Gallery.",
+    fields: [
+      { name: 'media', label: 'Photo or video', type: 'media', wide: true, requiredOnCreate: true },
+      { name: 'title', label: 'Caption', wide: true, placeholder: 'e.g. Our treatment room' },
+      { name: 'show_on_website', label: 'Show on the website', type: 'checkbox', initial: true },
     ],
   },
   expenses: {
