@@ -148,8 +148,9 @@ export function ClinicBillingPage() {
   return (
     <div className="space-y-4">
       <ClinicPageHeader title="POS / Billing" hint="Choose what was provided, take the payment, print the invoice." />
+      {/* min-w-0: the grid items may shrink to the screen; otherwise the row of tabs widens the page on a phone and cuts off the tiles. */}
       <div className="grid gap-4 xl:grid-cols-[1fr_25rem]">
-        <section className="rounded-2xl border border-clinic-line bg-white p-4">
+        <section className="min-w-0 rounded-2xl border border-clinic-line bg-white p-4">
           <div className="overflow-x-auto"><Tabs tabs={TABS} active={tab} onChange={setTab} /></div>
           {tab === 'other' ? (
             <div className="mt-4 grid max-w-lg gap-3 sm:grid-cols-2">
@@ -183,7 +184,7 @@ export function ClinicBillingPage() {
           )}
         </section>
 
-        <aside className="flex flex-col gap-4 rounded-2xl border border-clinic-line bg-white p-4 xl:sticky xl:top-0 xl:self-start">
+        <aside className="flex min-w-0 flex-col gap-4 rounded-2xl border border-clinic-line bg-white p-4 xl:sticky xl:top-0 xl:self-start">
           <PatientPicker key={pickerKey} label="Patient (needed for packages)" value={patient?.uuid} onChange={(_, p) => setPatient(p)} error={errors.patient_uuid} />
           {lines.length === 0 ? (
             <EmptyState icon={ShoppingCart} title="The bill is empty" description="Tap an item to add it." className="py-8" />

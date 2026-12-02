@@ -33,8 +33,13 @@ use Throwable;
  */
 final class DatabaseConflicts
 {
-    /** Unique keys whose clash means "someone else just did this — look again". */
-    private const array RACE_KEYS = ['idempotency_key', 'invoice_number', 'phone_normalized', 'client_uuid', 'branch_id_device_id'];
+    /**
+     * Unique keys whose clash means "someone else just did this — look again",
+     * each as the columns it is made of. MySQL names a clash by its index
+     * (pos_counters_branch_id_device_id_unique), SQLite by its columns
+     * (pos_counters.branch_id, pos_counters.device_id): both name every column.
+     */
+    private const array RACE_KEYS = [['idempotency_key'], ['invoice_number'], ['phone_normalized'], ['client_uuid'], ['branch_id', 'device_id']];
 
     /**
      * @template T
@@ -66,8 +71,9 @@ final class DatabaseConflicts
         }
 
         if ($e instanceof UniqueConstraintViolationException) {
-            foreach (self::RACE_KEYS as $key) {
-                if (str_contains($e->getMessage(), $key)) {
+            foreach (self::RACE_KEYS as $columns) {
+                $named = array_filter($columns, fn (string $column): bool => str_contains($e->getMessage(), $column));
+                if (count($named) === count($columns)) {
                     return true;
                 }
             }

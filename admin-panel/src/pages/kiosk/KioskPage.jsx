@@ -95,8 +95,9 @@ function HomeScreenCard() {
           branch&apos;s deals.
         </p>
 
-        <div className="flex items-center gap-4">
-          <div className="flex h-32 w-56 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-gray-300 bg-gray-50">
+        {/* Side by side from a tablet up; stacked on a phone, where both do not fit in one row. */}
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+          <div className="flex h-32 w-full max-w-56 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-gray-300 bg-gray-50">
             {mediaPreview ? (
               mediaPreviewType === 'video' ? (
                 <video src={mediaPreview} className="h-full w-full object-cover" muted loop autoPlay />
@@ -107,7 +108,7 @@ function HomeScreenCard() {
               <ImagePlus size={24} className="text-gray-300" />
             )}
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <input
               ref={inputRef}
               type="file"

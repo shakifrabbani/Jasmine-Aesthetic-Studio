@@ -17,6 +17,8 @@ import { CartPanel } from '../components/sale/CartPanel'
 import { ReceiptView } from '../components/receipt/ReceiptView'
 import { ErrorBanner, Spinner } from '../components/ui/Feedback'
 
+const COUPON_PENDING = 'The coupon is being checked against this bill — try again in a moment.'
+
 const freshPayment = { method: 'cash', tendered: '', reference: '' }
 
 /**
@@ -59,13 +61,16 @@ export function SaleScreen({ prefs, onSaleCompleted }) {
   }
   const problems = saleProblems({ customer: cart.customer, staffUuid: cart.staffUuid, staffUuids: staff.map((member) => member.uuid), lines: cart.lines, offline: connection === 'offline', stockOf })
 
+  // The "coupon is being checked" note goes once the check is done, so it never tells the cashier to wait for nothing.
+  const shownChargeError = chargeError === COUPON_PENDING && !cart.couponPending ? null : chargeError
+
   const charge = async () => {
     if (inFlight.current) return
     setChargeError(null)
     setAttempted(true)
     if (Object.keys(problems).length > 0) return
     if (cart.couponPending) {
-      setChargeError('The coupon is being checked against this bill — try again in a moment.')
+      setChargeError(COUPON_PENDING)
       return
     }
 
@@ -181,7 +186,7 @@ export function SaleScreen({ prefs, onSaleCompleted }) {
         </div>
       </div>
 
-      <CartPanel payment={payment} onPaymentChange={setPayment} onCharge={charge} isCharging={isCharging} error={chargeError ?? (attempted ? (Object.values(problems)[0] ?? null) : null)} problems={attempted ? problems : {}} />
+      <CartPanel payment={payment} onPaymentChange={setPayment} onCharge={charge} isCharging={isCharging} error={shownChargeError ?? (attempted ? (Object.values(problems)[0] ?? null) : null)} problems={attempted ? problems : {}} />
     </div>
   )
 }

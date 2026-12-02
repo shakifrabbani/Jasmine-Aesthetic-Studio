@@ -20,7 +20,7 @@ export function BrandLogo({ surface = 'light', className }) {
       width="400"
       height="265"
       draggable="false"
-      className={cn('h-10 w-auto shrink-0 select-none', className)}
+      className={cn('h-10 w-auto shrink-0 object-contain select-none', className)}
     />
   )
 }

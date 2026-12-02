@@ -51,6 +51,24 @@ class DatabaseConflictsTest extends TestCase
         $this->assertFalse(DatabaseConflicts::isConflict($this->duplicate('email')));
     }
 
+    /** QA 2026-12-02: SQLite names a clash by its columns, not its index; a till's first contact raced into a 500 there. */
+    public function test_the_same_races_are_recognised_on_sqlite(): void
+    {
+        $sqlite = fn (string $columns) => new UniqueConstraintViolationException('sqlite', 'insert into "x"', [], new PDOException(
+            "SQLSTATE[23000]: Integrity constraint violation: 19 UNIQUE constraint failed: {$columns}",
+        ));
+        $mysql = new UniqueConstraintViolationException('mysql', 'insert into `pos_counters`', [], new PDOException(
+            "SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry '1-abc' for key 'pos_counters_branch_id_device_id_unique'",
+        ));
+
+        $this->assertTrue(DatabaseConflicts::isConflict($sqlite('pos_counters.branch_id, pos_counters.device_id')));
+        $this->assertTrue(DatabaseConflicts::isConflict($mysql));
+        $this->assertTrue(DatabaseConflicts::isConflict($sqlite('pos_cash_sessions.client_uuid')));
+        $this->assertTrue(DatabaseConflicts::isConflict($sqlite('invoices.invoice_number')));
+        $this->assertFalse(DatabaseConflicts::isConflict($sqlite('users.email')));
+        $this->assertFalse(DatabaseConflicts::isConflict($sqlite('pos_counters.branch_id, pos_counters.name')));
+    }
+
     public function test_a_refusal_is_never_retried(): void
     {
         $calls = 0;
