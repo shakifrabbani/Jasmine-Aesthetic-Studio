@@ -32,6 +32,8 @@ export function ProfileMenu() {
         <button
           type="button"
           onClick={toggle}
+          aria-label={`Account menu: ${name}`}
+          aria-haspopup="menu"
           className="flex items-center gap-2 rounded-md p-1.5 hover:bg-gray-100"
         >
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white">

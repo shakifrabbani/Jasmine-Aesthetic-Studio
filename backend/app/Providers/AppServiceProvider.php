@@ -225,7 +225,11 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('auth', function (Request $request): Limit {
-            $identifier = Str::lower((string) $request->input('email', $request->input('phone')));
+            // Runs before validation: anything but text (a list, a number) is
+            // counted under one key and left for validation to refuse — casting
+            // a list to text here was a server error (QA 2026-12-02).
+            $given = $request->input('email', $request->input('phone'));
+            $identifier = is_string($given) ? Str::lower($given) : '(not text)';
 
             return Limit::perMinute(5)->by($identifier.'|'.$request->ip());
         });

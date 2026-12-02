@@ -55,4 +55,16 @@ class RateLimitTest extends TestCase
         Sanctum::actingAs($other, ['*']);
         $this->assertSame('239', $this->getJson('/api/v1/auth/me')->headers->get('X-RateLimit-Remaining'));
     }
+
+    /** QA 2026-12-02: an email sent as a list made the sign-in limiter fail with a server error before validation ran. */
+    public function test_a_sign_in_with_a_list_for_an_email_is_refused_not_a_server_error(): void
+    {
+        $this->postJson('/api/v1/auth/login', ['email' => ['a@b.co'], 'password' => ['x' => 1]])->assertStatus(422);
+        $this->postJson('/api/v1/auth/forgot-password', ['email' => ['a@b.co']])->assertStatus(422);
+        $this->postJson('/api/v1/auth/reset-password', ['email' => 42, 'password' => true])->assertStatus(422);
+        $this->postJson('/api/v1/auth/login', ['phone' => ['1'], 'password' => 'x'])->assertStatus(422);
+        $this->postJson('/api/v1/auth/login', ['email' => 7, 'password' => 'x'])->assertStatus(422);
+        // Such requests share one count, so they cannot be used to get round the sign-in limit.
+        $this->postJson('/api/v1/auth/login', ['email' => ['b@b.co'], 'password' => 'x'])->assertStatus(429);
+    }
 }
