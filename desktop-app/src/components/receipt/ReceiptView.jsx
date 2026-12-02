@@ -35,7 +35,6 @@ export function ReceiptView({ invoice, tendered, onDone, doneLabel = 'New sale',
     // Let the receipt paint before handing the page to the printer.
     const id = setTimeout(print, 300)
     return () => clearTimeout(id)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoPrint])
 
   const change = tendered != null && invoice.payment_method === 'cash' ? Math.max(0, Number(tendered) - Number(invoice.total)) : null

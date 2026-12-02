@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createLatestRequest } from '../lib/latestRequest'
 
 const empty = { data: null, error: null, isLoading: true }
@@ -8,7 +8,12 @@ export function usePolling(load, deps = [], intervalMs = 0) {
   const key = JSON.stringify(deps)
   const [state, setState] = useState({ key, ...empty })
   const loadRef = useRef(load)
-  loadRef.current = load
+  // The latest loader, kept after each render commits; layout effects run before the effect below uses it.
+  useLayoutEffect(() => {
+    loadRef.current = load
+  })
+  // A fresh request per key (branch, date…), so an answer for the previous key is never shown.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const request = useMemo(() => createLatestRequest(), [key])
 
   const run = useCallback(async (background = false) => {

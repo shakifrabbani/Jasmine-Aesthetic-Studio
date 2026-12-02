@@ -1,11 +1,14 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 const EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'wheel']
 
 /** Calls `onIdle` after `ms` without any pointer/keyboard activity (0 = off). */
 export function useIdle(ms, onIdle, enabled = true) {
   const callback = useRef(onIdle)
-  callback.current = onIdle
+  // The latest callback, kept after each render commits (never during one).
+  useLayoutEffect(() => {
+    callback.current = onIdle
+  })
 
   useEffect(() => {
     if (!enabled || !ms) return undefined

@@ -50,7 +50,6 @@ export function Slider({ children, gap = 'lg', itemClassName, className, ariaLab
       window.removeEventListener('resize', updateScrollState)
     }
     // Re-measure whenever the item count changes (e.g. data finishes loading).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [updateScrollState, items.length])
 
   function scrollByDirection(direction) {

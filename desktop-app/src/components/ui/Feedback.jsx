@@ -62,7 +62,8 @@ export function Modal({ isOpen, onClose, title, children, footer, width = 'max-w
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
-      <div className="absolute inset-0 bg-brand-berry/50 backdrop-blur-[2px]" onClick={onClose} />
+      {/* A click outside closes it; from the keyboard, Esc (above) or the Close button. */}
+      <div aria-hidden="true" className="absolute inset-0 bg-brand-berry/50 backdrop-blur-[2px]" onClick={onClose} />
       <div role="dialog" aria-modal="true" className={`relative flex max-h-[90vh] w-full ${width} flex-col overflow-hidden rounded-2xl bg-white shadow-soft-lg`}>
         <div className="flex items-center justify-between border-b border-neutral-100 px-6 py-4">
           <h2 className="text-lg font-semibold">{title}</h2>

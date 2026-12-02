@@ -108,6 +108,8 @@ export function LoginScreen() {
               type="email"
               icon={Mail}
               autoComplete="username"
+              // A till shows nothing else on this screen: the cashier types straight away.
+              // eslint-disable-next-line jsx-a11y/no-autofocus
               autoFocus
               value={email}
               onChange={(e) => setEmail(e.target.value)}
