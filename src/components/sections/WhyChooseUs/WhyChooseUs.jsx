@@ -26,7 +26,7 @@ export function WhyChooseUs() {
       <Container>
         <SectionHeader
           eyebrow="Why Choose Us"
-          title="The Trending Difference"
+          title="The Jasmine Difference"
           description="Why our clients keep coming back for their next set"
         />
 

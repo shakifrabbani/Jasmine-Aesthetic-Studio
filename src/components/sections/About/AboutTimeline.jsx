@@ -8,7 +8,7 @@ const MILESTONES = [
   {
     year: 'Day 1',
     title: 'Jasmine Aesthetic Studio Opens',
-    description: "Layb's opens a dedicated nail studio — manicures, pedicures, gel and nail art done properly, in a clean, friendly space.",
+    description: 'Jasmine Aesthetic Studio opens its doors — manicures, pedicures, gel and nail art done properly, in a clean, friendly space.',
   },
   {
     year: 'Month 3',

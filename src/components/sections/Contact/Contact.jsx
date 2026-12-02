@@ -50,7 +50,8 @@ export function Contact() {
           variants={staggerContainer}
           className="grid gap-8 lg:grid-cols-2"
         >
-          <motion.div variants={fadeInUp} className="flex flex-col gap-4">
+          {/* min-w-0: a grid item may otherwise grow to its longest word (the email address) and push the page sideways on a small phone. */}
+          <motion.div variants={fadeInUp} className="flex min-w-0 flex-col gap-4">
             {isLoading ? (
               <>
                 <Skeleton className="h-44 w-full rounded-lg" />
@@ -76,8 +77,8 @@ export function Contact() {
                 href={`mailto:${email}`}
                 className="flex flex-1 items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-5 py-3 text-sm font-medium text-black transition-colors hover:border-primary"
               >
-                <Mail size={18} className="text-primary-text" />
-                {email}
+                <Mail size={18} className="text-primary-text shrink-0" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{email}</span>
               </a>
               {whatsappDigits && (
                 <a

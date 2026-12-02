@@ -33,7 +33,11 @@ export function PrimaryLink({ to, className, children }) {
 export function ClinicLayout() {
   const { pathname } = useLocation()
   const { clinic } = useClinicData()
-  const [open, setOpen] = useState(false)
+  // The phone menu belongs to the page it was opened on: any change of page
+  // (a link anywhere, the browser's back button) closes it.
+  const [openOn, setOpenOn] = useState(null)
+  const open = openOn === pathname
+  const setOpen = (value) => setOpenOn((current) => ((typeof value === 'function' ? value(current === pathname) : value) ? pathname : null))
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
