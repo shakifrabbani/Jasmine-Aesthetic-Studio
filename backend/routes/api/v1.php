@@ -162,7 +162,9 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
     |----------------------------------------------------------------------
     */
 
-    Route::prefix('profile')->name('profile.')->group(function () {
+    // Not a till's: a POS login is shared by the counter, and its password is
+    // the Branch Admin's to set (QA 2026-12-02).
+    Route::middleware('role:super_admin,branch_admin,clinic_staff')->prefix('profile')->name('profile.')->group(function () {
         Route::get('/', [ProfileController::class, 'show'])->name('show');
         Route::patch('/', [ProfileController::class, 'update'])->name('update');
         Route::post('/change-password', [ProfileController::class, 'changePassword'])->name('change-password');
@@ -306,30 +308,41 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
     Route::prefix('customers')->name('customers.')->group(function () {
         Route::get('/export', [CustomerController::class, 'export'])->middleware('role:super_admin')->name('export');
 
+        // The till looks a client up by phone; it records clients only through a sale (POS checkout).
         Route::get('/', [CustomerController::class, 'index'])->name('index');
-        Route::post('/', [CustomerController::class, 'store'])->name('store');
-        Route::get('/{customer}', [CustomerController::class, 'show'])->name('show');
-        Route::put('/{customer}', [CustomerController::class, 'update'])->name('update');
-        Route::delete('/{customer}', [CustomerController::class, 'destroy'])->middleware('role:super_admin')->name('destroy');
-        Route::post('/{customer}/reward-points', [CustomerController::class, 'adjustRewardPoints'])->name('reward-points');
 
-        Route::get('/{customer}/reviews', [ReviewController::class, 'forCustomer'])->name('reviews.for-customer');
-        Route::get('/{customer}/appointments', [AppointmentController::class, 'forCustomer'])->name('appointments.for-customer');
+        // Editing clients and their reward points is the admin panel's, never a till's (QA 2026-12-02).
+        Route::middleware('role:super_admin,branch_admin')->group(function () {
+            Route::post('/', [CustomerController::class, 'store'])->name('store');
+            Route::get('/{customer}', [CustomerController::class, 'show'])->name('show');
+            Route::put('/{customer}', [CustomerController::class, 'update'])->name('update');
+            Route::post('/{customer}/reward-points', [CustomerController::class, 'adjustRewardPoints'])->name('reward-points');
+            Route::get('/{customer}/reviews', [ReviewController::class, 'forCustomer'])->name('reviews.for-customer');
+            Route::get('/{customer}/appointments', [AppointmentController::class, 'forCustomer'])->name('appointments.for-customer');
+        });
+        Route::delete('/{customer}', [CustomerController::class, 'destroy'])->middleware('role:super_admin')->name('destroy');
     });
 
     Route::prefix('appointments')->name('appointments.')->group(function () {
-        // Static segments first — {appointment} below would otherwise swallow them.
-        Route::get('/calendar', [AppointmentController::class, 'calendar'])->name('calendar');
-        Route::get('/available-slots', [AppointmentController::class, 'availableSlots'])->name('available-slots');
+        // The admin panel's diary. A till lists and books its day through /pos/appointments,
+        // and here only confirms, cancels or marks a no-show (QA 2026-12-02).
+        Route::middleware('role:super_admin,branch_admin')->group(function () {
+            // Static segments first — {appointment} below would otherwise swallow them.
+            Route::get('/calendar', [AppointmentController::class, 'calendar'])->name('calendar');
+            Route::get('/available-slots', [AppointmentController::class, 'availableSlots'])->name('available-slots');
 
-        Route::get('/', [AppointmentController::class, 'index'])->name('index');
-        Route::post('/', [AppointmentController::class, 'store'])->name('store');
-        Route::get('/{appointment}', [AppointmentController::class, 'show'])->name('show');
-        Route::put('/{appointment}', [AppointmentController::class, 'update'])->name('update');
-        Route::delete('/{appointment}', [AppointmentController::class, 'destroy'])->name('destroy');
+            Route::get('/', [AppointmentController::class, 'index'])->name('index');
+            Route::post('/', [AppointmentController::class, 'store'])->name('store');
+            Route::get('/{appointment}', [AppointmentController::class, 'show'])->name('show');
+            Route::put('/{appointment}', [AppointmentController::class, 'update'])->name('update');
+            Route::delete('/{appointment}', [AppointmentController::class, 'destroy'])->name('destroy');
+            Route::post('/{appointment}/reject', [AppointmentController::class, 'reject'])->name('reject');
+            Route::post('/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])->name('reschedule');
+            Route::post('/{appointment}/assign-staff', [AppointmentController::class, 'assignStaff'])->name('assign-staff');
+            Route::post('/{appointment}/send-reminder', [AppointmentController::class, 'sendReminder'])->name('send-reminder');
+        });
 
         Route::post('/{appointment}/approve', [AppointmentController::class, 'approve'])->name('approve');
-        Route::post('/{appointment}/reject', [AppointmentController::class, 'reject'])->name('reject');
         Route::post('/{appointment}/cancel', [AppointmentController::class, 'cancel'])->name('cancel');
         // Completing raises the appointment's bill and /payment takes money
         // on it — admin panel work. A till bills an appointment only through
@@ -340,9 +353,6 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
             Route::post('/{appointment}/payment', [AppointmentController::class, 'recordPayment'])->name('payment');
         });
         Route::post('/{appointment}/no-show', [AppointmentController::class, 'markNoShow'])->name('no-show');
-        Route::post('/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])->name('reschedule');
-        Route::post('/{appointment}/assign-staff', [AppointmentController::class, 'assignStaff'])->name('assign-staff');
-        Route::post('/{appointment}/send-reminder', [AppointmentController::class, 'sendReminder'])->name('send-reminder');
     });
 
     // Coupons — the only way a bill is discounted. The Super Admin makes the
@@ -350,9 +360,9 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
     // Checking a code records nothing; a use is only ever recorded by the
     // bill it discounts (POST /pos/checkout).
     Route::prefix('coupons')->name('coupons.')->group(function () {
-        Route::post('/validate', [CouponController::class, 'validateCoupon'])->name('validate');
-
         Route::middleware('role:super_admin,branch_admin')->group(function () {
+            // The admin panel's check; a till checks a code against its bill with /pos/coupons/check.
+            Route::post('/validate', [CouponController::class, 'validateCoupon'])->name('validate');
             Route::get('/trashed', [CouponController::class, 'trashed'])->name('trashed');
             Route::get('/', [CouponController::class, 'index'])->name('index');
             Route::post('/', [CouponController::class, 'store'])->name('store');

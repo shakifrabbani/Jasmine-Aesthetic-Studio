@@ -104,8 +104,10 @@ class AuthRolesTest extends TestCase
         // ...but everything the till itself needs still works.
         $this->getJson('/api/v1/pos/session')->assertOk();
         $this->getJson('/api/v1/staff')->assertOk();
-        $this->getJson('/api/v1/appointments')->assertOk();
+        $this->getJson('/api/v1/pos/appointments')->assertOk();
         $this->getJson('/api/v1/customers?search=0300')->assertOk();
+        // The admin panel's appointment diary is not the till's (PosLeastPrivilegeTest).
+        $this->getJson('/api/v1/appointments')->assertStatus(403);
         $this->getJson("/api/v1/public/services?branch={$this->defaultBranch->uuid}")->assertOk();
     }
 

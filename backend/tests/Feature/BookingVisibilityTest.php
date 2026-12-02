@@ -73,7 +73,8 @@ class BookingVisibilityTest extends TestCase
                 $this->assertEqualsCanonicalizing($expected[$branch->uuid], array_column([...$first, ...$second], 'uuid'));
             }
             $foreign = $expected[$other->uuid][0];
-            $this->getJson('/api/v1/appointments/'.$foreign)->assertNotFound();
+            // The admin panel's diary is closed to a till altogether (PosLeastPrivilegeTest).
+            $this->getJson('/api/v1/appointments/'.$foreign)->assertForbidden();
             $this->postJson('/api/v1/appointments/'.$foreign.'/approve')->assertNotFound();
             $this->postJson('/api/v1/pos/appointments/'.$foreign.'/checkout', [])->assertNotFound();
         }

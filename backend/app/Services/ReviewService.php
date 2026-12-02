@@ -81,6 +81,8 @@ final class ReviewService implements ReviewServiceInterface
 
     public function delete(string $reviewUuid, ?User $actor): void
     {
+        // An unknown review answers 404 and logs nothing (QA 2026-12-02: it answered 'deleted').
+        $this->find($reviewUuid);
         $this->activityLog->log($actor, 'review.deleted', 'Review deleted');
         $this->repository->deleteByUuid($reviewUuid);
     }

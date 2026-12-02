@@ -19,7 +19,8 @@ const PROTECTED = ROUTES.filter((r) => !isPublic(r))
 // Answers that end the session being used, or act on the whole system with no input; checked separately.
 const SKIP = new Set(['POST /auth/logout', 'POST /auth/refresh', 'POST /auth/logout-all'])
 const BOGUS = '00000000-0000-4000-8000-000000000000'
-const fill = (uri) => uri.replace(/\{[^}]+\}/g, BOGUS)
+// {resource} of the clinic's generic routes must name a real list (patients); every other placeholder an id that does not exist.
+const fill = (uri) => uri.replace('{resource}', 'patients').replace(/\{[^}]+\}/g, BOGUS)
 /** One request; when the API's rate limit is reached (429), waits as it says and asks again. */
 async function send(request, token, { method, uri }, data, query = '') {
   for (;;) {
@@ -47,7 +48,9 @@ test('a till is refused everything outside the till', async ({ request }) => {
   const till = await apiLogin(request, USERS.till, { pos: true })
   const wrong = []
   const tillAreas = /^\/(pos\/|auth\/|clinic\/pos|clinic\/counter)/
-  for (const route of PROTECTED.filter((r) => !tillAreas.test(r.uri) && !SKIP.has(`${r.method} ${r.uri}`))) {
+  // What the POS app calls outside /pos (desktop-app/src/api/posApi.js), and reading the menu, which the public website also shows.
+  const tillMayUse = new Set(['GET /customers', 'GET /staff', 'GET /services', 'GET /services/categories', 'GET /categories', 'POST /appointments/{appointment}/approve', 'POST /appointments/{appointment}/cancel', 'POST /appointments/{appointment}/no-show'])
+  for (const route of PROTECTED.filter((r) => !tillAreas.test(r.uri) && !SKIP.has(`${r.method} ${r.uri}`) && !tillMayUse.has(`${r.method} ${r.uri}`))) {
     const status = (await send(request, till, route, {})).status()
     if (![401, 403, 404].includes(status)) wrong.push(`${route.method} ${route.uri} → ${status}`)
   }
