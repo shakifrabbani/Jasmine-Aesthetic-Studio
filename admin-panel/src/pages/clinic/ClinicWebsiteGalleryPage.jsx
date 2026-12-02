@@ -88,7 +88,7 @@ export function ClinicWebsiteGalleryPage() {
         <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {rows.map((row, index) => (
             <li key={row.uuid} className="border-clinic-line flex flex-col overflow-hidden rounded-xl border bg-white">
-              <div className="relative aspect-square bg-gray-900">
+              <div className="relative aspect-square overflow-hidden bg-gray-900">
                 {row.kind === 'video' ? (
                   <>
                     <video src={row.media_url} poster={row.poster_url ?? undefined} muted playsInline preload="metadata" className="h-full w-full object-cover" />
