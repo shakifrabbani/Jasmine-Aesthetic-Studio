@@ -328,9 +328,11 @@ export function HomePage() {
 }
 
 const PILL = 'rounded-full border px-5 py-2 text-sm font-medium transition-colors'
+// One row that scrolls sideways on a phone (its height never changes as the categories arrive); wrapped and centred from a tablet up.
+const PILL_ROW = 'scrollbar-hide -mx-5 mb-10 flex gap-2.5 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0'
 
 export function TreatmentsPage() {
-  const { treatments, hasTreatments, categories } = useClinicData()
+  const { treatments, hasTreatments, categories, isLoading } = useClinicData()
   const [params] = useSearchParams()
   // ?category=<uuid>: one of the clinic's categories; ?type=laser: a kind from the home page, which may span several.
   const category = categories.find((c) => c.uuid === params.get('category'))
@@ -347,17 +349,27 @@ export function TreatmentsPage() {
       <ClinicSeo title="Treatments" description={`Skin and aesthetic treatments at ${CLINIC_NAME}.`} />
       <PageBanner eyebrow="What we do" title="Treatments">Every treatment begins with a consultation, so it is right for your skin.</PageBanner>
       <section className={cn(WRAP, 'py-14')}>
-        {hasTreatments && (
-          <nav aria-label="Kinds of treatment" className="mb-10 flex flex-wrap justify-center gap-2.5">
+        {isLoading ? (
+          <div aria-hidden="true" className={PILL_ROW}>
+            {[5, 9, 7, 8].map((w) => <span key={w} style={{ width: `${w}rem` }} className="bg-clinic-line/60 h-[38px] shrink-0 animate-pulse rounded-full" />)}
+          </div>
+        ) : hasTreatments && (
+          <nav aria-label="Kinds of treatment" className={PILL_ROW}>
             {pills.map(({ key, title, to, current }) => (
-              <Link key={key} to={to} aria-current={current ? 'true' : undefined} className={cn(PILL, current ? 'border-primary bg-primary text-white dark:border-clinic-gold' : 'border-clinic-line bg-clinic-card text-clinic-brand hover:border-clinic-brand')}>
+              <Link key={key} to={to} aria-current={current ? 'true' : undefined} className={cn(PILL, 'shrink-0 whitespace-nowrap', current ? 'border-primary bg-primary text-white dark:border-clinic-gold' : 'border-clinic-line bg-clinic-card text-clinic-brand hover:border-clinic-brand')}>
                 {title}
               </Link>
             ))}
           </nav>
         )}
         {category?.description && <p className="text-clinic-muted mx-auto -mt-4 mb-10 max-w-2xl text-center">{category.description}</p>}
-        {shown.length > 0 ? (
+        {isLoading ? (
+          <Placeholders count={8} className="flex flex-wrap justify-center gap-6 *:w-full sm:*:w-[calc(50%-0.75rem)] lg:*:w-[calc(25%-1.125rem)]">
+            <div className="bg-clinic-line/50 aspect-[4/5] rounded-t-full" />
+            <div className={cn(LINE, 'mt-5 w-2/3')} />
+            <div className={cn(LINE, 'mt-3 w-1/3')} />
+          </Placeholders>
+        ) : shown.length > 0 ? (
           <div className="flex flex-wrap justify-center gap-6 *:w-full sm:*:w-[calc(50%-0.75rem)] lg:*:w-[calc(25%-1.125rem)]">{shown.map((t, i) => <TreatmentCard key={t.uuid} treatment={t} index={i} />)}</div>
         ) : (
           <ComingSoon>Ask us about {category?.name ?? active?.title ?? 'this treatment'} when you book a consultation.</ComingSoon>
@@ -368,29 +380,65 @@ export function TreatmentsPage() {
   )
 }
 
+/** Placeholders the size of the cards that are loading, so nothing jumps when they arrive. */
+function Placeholders({ count, className, children }) {
+  return (
+    <div aria-hidden="true" className={className}>
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className={cn(CARD, 'animate-pulse p-4')}>{children}</div>
+      ))}
+    </div>
+  )
+}
+
+const LINE = 'bg-clinic-line/70 mx-auto h-3 rounded-full'
+
 function ComingSoon({ children }) {
   return <p className={cn(CARD, 'text-clinic-muted mx-auto max-w-lg p-8 text-center')}>{children}</p>
 }
 
 export function PackagesPage() {
-  const { packages } = useClinicData()
+  const { packages, isLoading } = useClinicData()
   return (
     <>
       <ClinicSeo title="Packages" />
       <PageBanner eyebrow="Courses of care" title="Packages">A course of sessions, planned and kept on record.</PageBanner>
-      <section className={cn(WRAP, 'py-14')}>{packages.length > 0 ? <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{packages.map((p, i) => <PackageCard key={p.uuid} item={p} index={i} />)}</div> : <ComingSoon>Ask us about treatment packages when you visit or call.</ComingSoon>}</section>
+      <section className={cn(WRAP, 'py-14')}>
+        {packages.length > 0 ? (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{packages.map((p, i) => <PackageCard key={p.uuid} item={p} index={i} />)}</div>
+        ) : isLoading ? (
+          // The size of the "ask us" note: the clinic has no packages online yet, and a list arriving later only grows downwards.
+          <div aria-hidden="true" className={cn(CARD, 'mx-auto max-w-lg animate-pulse p-8')}>
+            <div className={cn(LINE, 'my-1.5 w-3/4')} />
+          </div>
+        ) : (
+          <ComingSoon>Ask us about treatment packages when you visit or call.</ComingSoon>
+        )}
+      </section>
       <BookBand />
     </>
   )
 }
 
 export function DoctorsPage() {
-  const { team, certificates = [] } = useClinicData()
+  const { team, certificates = [], isLoading } = useClinicData()
   return (
     <>
       <ClinicSeo title="Doctors" />
       <PageBanner eyebrow="The team" title="Our Doctors">Meet the people looking after your skin.</PageBanner>
-      <section className={cn(WRAP, 'py-14')}>{team.length > 0 ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{team.map((p, i) => <DoctorCard key={p.uuid} person={p} index={i} />)}</div> : <ComingSoon>Our doctors will be introduced here soon.</ComingSoon>}</section>
+      <section className={cn(WRAP, 'py-14')}>
+        {team.length > 0 ? (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{team.map((p, i) => <DoctorCard key={p.uuid} person={p} index={i} />)}</div>
+        ) : isLoading ? (
+          <Placeholders count={4} className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="bg-clinic-line/50 aspect-[4/5] rounded-t-full" />
+            <div className={cn(LINE, 'mt-5 w-2/3')} />
+            <div className={cn(LINE, 'mt-3 w-1/2')} />
+          </Placeholders>
+        ) : (
+          <ComingSoon>Our doctors will be introduced here soon.</ComingSoon>
+        )}
+      </section>
       <CertificatesBand certificates={certificates} />
       <BookBand />
     </>

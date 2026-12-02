@@ -116,6 +116,31 @@ test.describe('skin clinic website', () => {
   })
 })
 
+test.describe('skin clinic website on a slow connection', () => {
+  // The clinic's details arrive 2.5 s late: the page holds their place (no
+  // jump, CLS under 0.1) and never says "coming soon" for something that exists.
+  for (const path of ['/skinclinic/treatments', '/skinclinic/doctors', '/skinclinic/packages']) {
+    test(`${path} holds its place while loading`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.route('**/api/v1/public/clinic', async (route) => {
+        await new Promise((r) => setTimeout(r, 2500))
+        await route.continue()
+      })
+      await page.addInitScript(() => {
+        window.__cls = 0
+        new PerformanceObserver((l) => l.getEntries().forEach((e) => !e.hadRecentInput && (window.__cls += e.value))).observe({ type: 'layout-shift', buffered: true })
+      })
+      await page.goto(URLS.site + path)
+      await page.waitForTimeout(1200)
+      await expect(page.locator('main, body').first()).not.toContainText(/introduced here soon|Ask us about treatment packages/)
+      await page.waitForResponse('**/api/v1/public/clinic')
+      await page.waitForLoadState('networkidle')
+      await page.waitForTimeout(1500)
+      expect(await page.evaluate(() => window.__cls), 'layout shift').toBeLessThan(0.1)
+    })
+  }
+})
+
 test.describe('aesthetic studio website', () => {
   test('menu links reach their pages and home sections', async ({ page }) => {
     const watch = watchPage(page)

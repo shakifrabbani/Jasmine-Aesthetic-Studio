@@ -32,7 +32,8 @@ const router = createBrowserRouter(
 
 /** The skin clinic's website, at /skinclinic. The page never waits for the API: details fill in when it answers. */
 export default function ClinicApp() {
-  const [data, setData] = useState({ ...FALLBACK, isLive: false })
+  // isLoading: the API has not answered yet — pages hold the space for what is coming rather than say "coming soon".
+  const [data, setData] = useState({ ...FALLBACK, isLive: false, isLoading: true })
 
   // The clinic's palette, typefaces and tab icon (Brand Guidelines), in place of the studio's.
   useLayoutEffect(() => {
@@ -46,7 +47,10 @@ export default function ClinicApp() {
   useEffect(() => {
     document.head.querySelectorAll('[data-seo-static]').forEach((tag) => tag.remove())
     let current = true
-    clinicSiteApi.load().then((live) => current && setData({ ...live, isLive: true })).catch(() => {})
+    clinicSiteApi
+      .load()
+      .then((live) => current && setData({ ...live, isLive: true, isLoading: false }))
+      .catch(() => current && setData((d) => ({ ...d, isLoading: false })))
     return () => {
       current = false
     }

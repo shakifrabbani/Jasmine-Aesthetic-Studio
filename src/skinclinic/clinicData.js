@@ -41,7 +41,7 @@ export const FALLBACK = {
   gallery: [],
 }
 
-export const ClinicDataContext = createContext({ ...FALLBACK, isLive: false })
+export const ClinicDataContext = createContext({ ...FALLBACK, isLive: false, isLoading: false })
 export const useClinicData = () => useContext(ClinicDataContext)
 
 export const clinicSiteApi = {
