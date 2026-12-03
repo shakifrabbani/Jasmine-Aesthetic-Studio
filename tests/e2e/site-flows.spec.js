@@ -129,16 +129,17 @@ test('both heroes keep their buttons and slide controls on small phones', async 
       expect(outside, `${path} at ${width}px`).toEqual([])
     }
   }
-  // Four slides on the clinic, each with its own picture (reduced motion: no cross-fade, one picture at a time).
+  // Three slides on the clinic, each with its own picture (reduced motion: no cross-fade, one picture at a time).
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(`${URLS.site}/skinclinic`, { waitUntil: 'networkidle' })
   const pictures = new Set()
-  for (let i = 1; i <= 4; i++) {
+  await expect(page.getByRole('button', { name: /^Go to slide/ })).toHaveCount(3)
+  for (let i = 1; i <= 3; i++) {
     await page.getByRole('button', { name: `Go to slide ${i}` }).click()
     await page.waitForTimeout(900)
     pictures.add(await page.locator('section img[loading=eager]').first().evaluate((img) => img.complete && img.naturalWidth > 0 && img.currentSrc))
   }
-  expect([...pictures].filter(Boolean)).toHaveLength(4)
+  expect([...pictures].filter(Boolean)).toHaveLength(3)
 })
 
 test.describe('skin clinic website on a slow connection', () => {

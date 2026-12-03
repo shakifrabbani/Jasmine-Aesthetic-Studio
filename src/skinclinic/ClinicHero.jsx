@@ -3,7 +3,7 @@ import { HeroCarousel } from '@/components/sections/Hero/HeroCarousel'
 import { useClinicData } from './clinicData'
 
 // One picture per slide, in order: each a 2:3 crop made for the petal arch (faces and the laser tip clear of its curve).
-const ART = ['/hero/jasmine-clinic-hero.webp', '/hero/jasmine-hero-2.webp', '/hero/jasmine-clinic-laser.webp', '/hero/jasmine-clinic-laser-care.webp']
+const ART = ['/hero/jasmine-clinic-hero.webp', '/hero/jasmine-hero-2.webp', '/hero/jasmine-clinic-laser.webp']
 
 const BUTTONS = {
   primary_button_text: 'Book\u00a0Now', // never on two lines
@@ -36,14 +36,6 @@ const SLIDES = [
     heading: 'Laser care,',
     highlighted_heading: 'done gently.',
     description: 'Laser treatments planned around your skin, with comfort and safety at every step.',
-    ...BUTTONS,
-  },
-  {
-    uuid: 'clinic-plan',
-    badge_text: 'Consult · Plan · Treat',
-    heading: 'Clear skin,',
-    highlighted_heading: 'step by step.',
-    description: 'A plan made for your skin at your consultation, and followed through session by session.',
     ...BUTTONS,
   },
 ]

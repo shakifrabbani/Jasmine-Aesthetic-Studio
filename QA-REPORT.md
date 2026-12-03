@@ -242,7 +242,7 @@ Severity follows the request's scale. "Verified" means the failing test was seen
   - certificates and gallery from upload to the website, including video playback;
   - three pages on a slow connection.
 - **Fixed:** BUG-05, BUG-11, BUG-19.
-- **New on 3 December:** two hero slides with the owner's laser pictures, cropped for the arch.
+- **New on 3 December:** a hero slide with the owner's laser picture, cropped for the arch (a fourth slide was added and then removed at the owner's request).
 
 ### Admin panel
 - **Sign-in:** empty fields, a bad email and a wrong password are refused; refresh keeps the session; sign-out ends it on the server; the back button does not return to the panel; direct URLs and forged tokens go to sign-in; a till login is refused.
@@ -349,7 +349,7 @@ Checked after the deploy:
 - The API answers `X-RateLimit-Limit: 300`.
 - A list for an email answers 422.
 - `composer audit` on the server is clean.
-- The clinic's four hero slides load and fit a 375 px phone.
+- The clinic's hero slides load and fit a 375 px phone.
 - The studio says "The Jasmine Difference".
 - Doctors no longer flashes "coming soon".
 - There are no script or server errors.
