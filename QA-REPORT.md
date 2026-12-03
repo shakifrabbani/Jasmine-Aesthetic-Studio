@@ -339,6 +339,7 @@ Live, first visit with no cache, measured by `tests/performance/live-pages.mjs`:
 | 10 | Two unused hooks | Not deleted without permission | Delete when convenient |
 | 11 | POS `set-state-in-effect` warnings (5) | Correct as written; the rule suggests fewer renders | Refactor only with the POS's next change |
 | 12 | First request of a new browser on the host | Hostinger answers a fresh headless browser's first request with 403 (a bot check). Uptime monitors may see it | Allow-list the monitor in hPanel if one is added |
+| 13 | `phpunit.xml` points the API's tests at MySQL (`salon_management_test`), with host and password from `backend/.env` — the live server. Plain `php artisan test` would try to connect there. Every run in this QA used SQLite in memory (the command in `test-cases/README.md`) | It is database configuration, which is not changed without the owner's permission | Set `DB_CONNECTION=sqlite` and `DB_DATABASE=:memory:` in `phpunit.xml` (one line each); then `php artisan test` is always safe |
 
 ## F. Final status
 
@@ -363,10 +364,11 @@ Checked after the deploy:
 
 **Recommended next steps:**
 1. Check or change any default passwords (E1), and remove Remote MySQL "Any host" (E8).
-2. The owner to confirm the studio's About timeline (E2).
-3. With the next POS change: installer 2.0.2 with the newer `electron-builder` (E3, E4).
-4. Smaller pictures for the certificate grid, and a lighter studio hero (E5, E6).
-5. Run `npx playwright test` before each release; it needs no setup beyond `npm install`.
+2. Point `phpunit.xml` at SQLite in memory (E13), so the tests can never reach the live database.
+3. The owner to confirm the studio's About timeline (E2).
+4. With the next POS change: installer 2.0.2 with the newer `electron-builder` (E3, E4).
+5. Smaller pictures for the certificate grid, and a lighter studio hero (E5, E6).
+6. Run `npx playwright test` before each release; it needs no setup beyond `npm install`.
 
 **Backups made during the deploy** (on the server):
 - `~/backup-gallery-202612020852`

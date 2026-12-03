@@ -17,7 +17,9 @@ npx playwright test                       # all browser and API tests (≈ 30 mi
 npx playwright test --project=site        # one part: site, admin, pos, integration
 npx playwright show-report test-results/html-report
 
-cd backend && php artisan test            # the API's own 626 tests (SQLite in memory)
+# The API's own 626 tests, always on SQLite in memory. Never plain `php artisan test`:
+# phpunit.xml names a MySQL test database and backend/.env points at the live server.
+cd backend && DB_CONNECTION=sqlite DB_DATABASE=:memory: CACHE_STORE=array php -d variables_order=EGPCS vendor/bin/phpunit
 cd desktop-app && npm test                # POS logic (86)
 cd admin-panel && node --test tests/*.test.js   # admin panel logic (15)
 ```

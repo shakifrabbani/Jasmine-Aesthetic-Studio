@@ -9,7 +9,7 @@ The full report is [../QA-REPORT.md](../QA-REPORT.md).
 | Admin panel, browser | `npx playwright test --project=admin` | 16 | 16 | 0 | 21 min |
 | POS, browser | `npx playwright test --project=pos` | 8 | 8 | 0 | 2 min |
 | API routes, integration | `npx playwright test --project=integration` | 5 | 5 | 0 | 16 min |
-| API, PHPUnit | `cd backend && php artisan test` | 626 (4,687 assertions) | 626 | 0 | 2 min |
+| API, PHPUnit | `cd backend && DB_CONNECTION=sqlite DB_DATABASE=:memory: CACHE_STORE=array php -d variables_order=EGPCS vendor/bin/phpunit` (never plain `php artisan test`: see QA-REPORT.md, E13) | 626 (4,687 assertions) | 626 | 0 | 2 min |
 | POS logic | `cd desktop-app && npm test` | 86 | 86 | 0 | < 1 min |
 | Admin panel logic | `cd admin-panel && node --test tests/*.test.js` | 15 | 15 | 0 | < 1 min |
 | **Total** | | **789** | **789** | **0** | |
