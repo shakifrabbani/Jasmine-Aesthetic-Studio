@@ -85,7 +85,8 @@ test('unknown ids answer 404 and bad input 4xx — never a server error', async 
     const r = await send(request, owner, route, route.method === 'GET' || route.method === 'DELETE' ? undefined : { name: '<script>alert(1)</script>', amount: 'abc', quantity: -5, email: "x' OR 1=1 --", date: 'not-a-date', uuids: ['nope'] })
     const status = r.status()
     if (status >= 500) errors.push(`${route.method} ${route.uri} → ${status} ${(await r.text()).slice(0, 160)}`)
-    else if (route.uri.includes('{') && route.method !== 'POST' && status === 200) errors.push(`${route.method} ${route.uri} answered 200 for an id that does not exist`)
+    // {resource} names a list (patients), not a record: only a real id placeholder must not answer 200.
+    else if (/\{(?!resource\})/.test(route.uri) && route.method !== 'POST' && status === 200) errors.push(`${route.method} ${route.uri} answered 200 for an id that does not exist`)
   }
   expect(errors).toEqual([])
 })

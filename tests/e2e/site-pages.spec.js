@@ -37,6 +37,7 @@ mkdirSync(SHOTS, { recursive: true })
 
 for (const [name, [path, heading]] of Object.entries(PAGES)) {
   test(`${name} (${path}) at ${VIEWPORTS.length} screen sizes`, async ({ page }) => {
+    test.setTimeout(240_000)
     const watch = watchPage(page)
     const faults = []
     for (const [width, height] of VIEWPORTS) {

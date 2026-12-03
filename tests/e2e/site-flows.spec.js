@@ -129,7 +129,8 @@ test('both heroes keep their buttons and slide controls on small phones', async 
       expect(outside, `${path} at ${width}px`).toEqual([])
     }
   }
-  // Four slides on the clinic, each with its own picture.
+  // Four slides on the clinic, each with its own picture (reduced motion: no cross-fade, one picture at a time).
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(`${URLS.site}/skinclinic`, { waitUntil: 'networkidle' })
   const pictures = new Set()
   for (let i = 1; i <= 4; i++) {
@@ -154,10 +155,11 @@ test.describe('skin clinic website on a slow connection', () => {
         window.__cls = 0
         new PerformanceObserver((l) => l.getEntries().forEach((e) => !e.hadRecentInput && (window.__cls += e.value))).observe({ type: 'layout-shift', buffered: true })
       })
+      const answered = page.waitForResponse('**/api/v1/public/clinic', { timeout: 30000 })
       await page.goto(URLS.site + path)
       await page.waitForTimeout(1200)
       await expect(page.locator('main, body').first()).not.toContainText(/introduced here soon|Ask us about treatment packages/)
-      await page.waitForResponse('**/api/v1/public/clinic')
+      await answered
       await page.waitForLoadState('networkidle')
       await page.waitForTimeout(1500)
       expect(await page.evaluate(() => window.__cls), 'layout shift').toBeLessThan(0.1)
