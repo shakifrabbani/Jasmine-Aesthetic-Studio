@@ -31,4 +31,4 @@ Screenshots of the owner's pages at 1440 and 390: `test-results/screenshots/admi
 
 Creating, editing, searching and deleting records, duplicates and validation
 for each module are covered by the API's feature tests (`backend/tests/Feature`,
-621 tests), which run against the same controllers the panel calls.
+626 tests), which run against the same controllers the panel calls.

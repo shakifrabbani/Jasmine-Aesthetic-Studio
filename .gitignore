@@ -44,9 +44,12 @@ dist-ssr
 /deploy-out/
 
 # End-to-end test runs (npx playwright test): builds, the throwaway database,
-# artifacts and reports. test-results/SUMMARY.md and screenshots/ are kept.
+# artifacts, reports and full-size screenshots. Kept in git: test-results/SUMMARY.md
+# and test-results/overview/ (contact sheets of the screenshots).
 test-results/.e2e/
 test-results/.build/
 test-results/artifacts/
 test-results/html-report/
 test-results/results.json
+test-results/screenshots/
+test-results/run-*.log

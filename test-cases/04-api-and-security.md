@@ -33,7 +33,7 @@ starts, so new routes are covered without editing the test.
 | SEC-05 | Error answers | A generic message, no stack trace (`APP_DEBUG=false`) |
 | SEC-06 | Accounts with a known default or weak password | **Not run:** reading the live accounts was refused by this session's permissions; see QA-REPORT.md |
 
-The API's own feature tests (`backend/tests/Feature`, 621) cover business
+The API's own feature tests (`backend/tests/Feature`, 626) cover business
 separation, uploads (scripts and fake images refused), IDOR (other branches'
 and businesses' records answer 404), passwords never returned, and the
 voiding and refunding of bills.

@@ -17,7 +17,7 @@ npx playwright test                       # all browser and API tests (≈ 30 mi
 npx playwright test --project=site        # one part: site, admin, pos, integration
 npx playwright show-report test-results/html-report
 
-cd backend && php artisan test            # the API's own 621 tests (SQLite in memory)
+cd backend && php artisan test            # the API's own 626 tests (SQLite in memory)
 cd desktop-app && npm test                # POS logic (86)
 cd admin-panel && node --test tests/*.test.js   # admin panel logic (15)
 ```
