@@ -2,7 +2,8 @@ import { CalendarCheck } from 'lucide-react'
 import { HeroCarousel } from '@/components/sections/Hero/HeroCarousel'
 import { useClinicData } from './clinicData'
 
-const ART = ['/hero/jasmine-clinic-hero.webp', '/hero/jasmine-hero-2.webp']
+// One picture per slide, in order: each a 2:3 crop made for the petal arch (faces and the laser tip clear of its curve).
+const ART = ['/hero/jasmine-clinic-hero.webp', '/hero/jasmine-hero-2.webp', '/hero/jasmine-clinic-laser.webp', '/hero/jasmine-clinic-laser-care.webp']
 
 const BUTTONS = {
   primary_button_text: 'Book\u00a0Now', // never on two lines
@@ -27,6 +28,22 @@ const SLIDES = [
     heading: 'Glow,',
     highlighted_heading: 'by design.',
     description: 'Your skin plan starts with a conversation.',
+    ...BUTTONS,
+  },
+  {
+    uuid: 'clinic-laser',
+    badge_text: 'Laser · Precision · Care',
+    heading: 'Laser care,',
+    highlighted_heading: 'done gently.',
+    description: 'Laser treatments planned around your skin, with comfort and safety at every step.',
+    ...BUTTONS,
+  },
+  {
+    uuid: 'clinic-plan',
+    badge_text: 'Consult · Plan · Treat',
+    heading: 'Clear skin,',
+    highlighted_heading: 'step by step.',
+    description: 'A plan made for your skin at your consultation, and followed through session by session.',
     ...BUTTONS,
   },
 ]

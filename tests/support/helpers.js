@@ -1,6 +1,8 @@
 // Helpers shared by the browser tests.
 import { expect } from '@playwright/test'
-import { PASSWORD, URLS } from './config.mjs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { PASSWORD, URLS, WORK } from './config.mjs'
 
 /**
  * Collects what goes wrong on a page while a test runs: uncaught exceptions,
@@ -102,11 +104,23 @@ export async function layoutFaults(page, { cutOff = false } = {}) {
   }, cutOff)
 }
 
-/** Signs in through the API and returns the token (one request, not the login form). */
+/**
+ * Signs in through the API and returns the token (one request, not the login
+ * form). Each account signs in once per run and every test and worker reuses
+ * that token (test-results/.e2e/tokens.json): the API allows 5 sign-ins a
+ * minute per account, and many tests act as the same owner.
+ */
 export async function apiLogin(request, email, { pos = false } = {}) {
+  const key = `${pos ? 'pos' : 'admin'}:${email}`
+  const file = join(WORK, 'tokens.json')
+  const read = () => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8') || '{}') : {})
+  const known = read()[key]
+  if (known) return known
   const r = await request.post(`${URLS.api}/auth/login`, { data: { email, password: PASSWORD, client: pos ? 'pos' : 'admin' }, headers: { Accept: 'application/json' } })
   expect(r.status(), `login of ${email}`).toBe(200)
-  return (await r.json()).data.token
+  const token = (await r.json()).data.token
+  writeFileSync(file, JSON.stringify({ ...read(), [key]: token }))
+  return token
 }
 
 /** Opens the admin panel already signed in as `email`, by the token the panel keeps. */

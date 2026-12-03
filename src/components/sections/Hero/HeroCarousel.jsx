@@ -91,7 +91,8 @@ export function HeroCarousel({
         {/* Copy + controls. Hovering either (reading, reaching for a button)
             pauses the carousel; hovering the rest of this full-screen
             section doesn't, or desktop visitors would never see it move. */}
-        <div className="relative z-10 flex flex-col">
+        {/* min-w-0: never wider than the screen, whatever its widest row needs. */}
+        <div className="relative z-10 flex min-w-0 flex-col">
           <div onMouseEnter={pause} onMouseLeave={resume} className={layout.copy}>
             {/* initial={false}: the first slide's copy is simply there on load;
                 only the slides after it animate in. */}
@@ -124,7 +125,7 @@ export function HeroCarousel({
                     aria-current={index === activeIndex}
                     className="group flex h-6 items-center"
                   >
-                    <span className="relative block h-0.75 w-10 overflow-hidden rounded-full bg-black/10 transition-colors group-hover:bg-black/20 sm:w-14 dark:bg-white/15 dark:group-hover:bg-white/25">
+                    <span className="relative block h-0.75 w-6 overflow-hidden rounded-full bg-black/10 transition-colors group-hover:bg-black/20 min-[400px]:w-10 sm:w-14 dark:bg-white/15 dark:group-hover:bg-white/25">
                       {index === activeIndex && (
                         <span
                           key={activeIndex}

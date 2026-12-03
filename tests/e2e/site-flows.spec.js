@@ -116,6 +116,30 @@ test.describe('skin clinic website', () => {
   })
 })
 
+test('both heroes keep their buttons and slide controls on small phones', async ({ page }) => {
+  // The hero hides what overflows, so a control pushed off the screen does not scroll the page: it is just gone.
+  for (const path of ['/skinclinic', '/aestheticstudio']) {
+    for (const width of [360, 375, 390]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto(URLS.site + path, { waitUntil: 'networkidle' })
+      const outside = await page.locator('section').first().evaluate((hero) => {
+        const W = document.documentElement.clientWidth
+        return [...hero.querySelectorAll('a, button')].filter((e) => e.getBoundingClientRect().right > W + 1).map((e) => (e.textContent || e.getAttribute('aria-label')).trim())
+      })
+      expect(outside, `${path} at ${width}px`).toEqual([])
+    }
+  }
+  // Four slides on the clinic, each with its own picture.
+  await page.goto(`${URLS.site}/skinclinic`, { waitUntil: 'networkidle' })
+  const pictures = new Set()
+  for (let i = 1; i <= 4; i++) {
+    await page.getByRole('button', { name: `Go to slide ${i}` }).click()
+    await page.waitForTimeout(900)
+    pictures.add(await page.locator('section img[loading=eager]').first().evaluate((img) => img.complete && img.naturalWidth > 0 && img.currentSrc))
+  }
+  expect([...pictures].filter(Boolean)).toHaveLength(4)
+})
+
 test.describe('skin clinic website on a slow connection', () => {
   // The clinic's details arrive 2.5 s late: the page holds their place (no
   // jump, CLS under 0.1) and never says "coming soon" for something that exists.

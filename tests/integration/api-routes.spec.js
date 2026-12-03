@@ -6,13 +6,14 @@
 //   - an unknown id answers 404, and an empty or nonsense request 4xx —
 //     never 500, which would mean an unhandled error (and possibly a leak).
 // Runs against the throwaway end-to-end database only.
-import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { URLS, USERS, WORK } from '../support/config.mjs'
+import { ROOT, URLS, USERS } from '../support/config.mjs'
 import { apiLogin } from '../support/helpers.js'
 
-const ROUTES = JSON.parse(readFileSync(join(WORK, 'routes.json'), 'utf8'))
+// Read here, when the tests are collected (before Playwright starts the test API): route:list needs no database.
+const ROUTES = JSON.parse(execFileSync('php', ['artisan', 'route:list', '--json', '--path=api'], { cwd: join(ROOT, 'backend'), env: { ...process.env, DB_CONNECTION: 'sqlite', DB_DATABASE: ':memory:', CACHE_STORE: 'array' } }).toString())
   .flatMap((r) => r.method.split('|').filter((m) => m !== 'HEAD').map((method) => ({ method, uri: r.uri.replace(/^api\/v1/, ''), middleware: r.middleware ?? [] })))
 const isPublic = (r) => !r.middleware.some((m) => /Authenticate/.test(m))
 const PROTECTED = ROUTES.filter((r) => !isPublic(r))
