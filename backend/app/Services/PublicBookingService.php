@@ -20,6 +20,7 @@ use App\Support\SalonTime;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use App\Support\DatabaseConflicts;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -68,7 +69,9 @@ final class PublicBookingService implements PublicBookingServiceInterface
             $this->findStaff($data['staff_uuid'], $branch);
         }
 
-        return DB::transaction(function () use ($data, $branch): Collection {
+        // Two visitors booking at once (or one pressing twice) can meet in the database: the request is one
+        // transaction, so it runs again on a fresh snapshot instead of answering a server error (QA 2026-12-04).
+        return DatabaseConflicts::retry(fn (): Collection => DB::transaction(function () use ($data, $branch): Collection {
             $customer = $this->findOrCreateCustomer($data['name'], $data['phone'], $data['email'] ?? null);
             $cursor = SalonTime::parse($data['scheduled_at']);
             $this->assertWithinBusinessHours($branch, $cursor);
@@ -102,7 +105,7 @@ final class PublicBookingService implements PublicBookingServiceInterface
             }
 
             return $bookings;
-        });
+        }));
     }
 
     /**

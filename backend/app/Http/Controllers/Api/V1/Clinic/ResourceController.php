@@ -29,6 +29,7 @@ use App\Support\ClinicLog;
 use App\Support\Like;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Support\DatabaseConflicts;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -294,7 +295,10 @@ class ResourceController extends Controller
         }
 
         try {
-            $record = DB::transaction(function () use ($class, $existing, $data, $openingStock, $user): ClinicModel {
+            // One transaction: when two saves meet in the database it runs again (QA 2026-12-04), each time
+            // on the record as the database has it, never on a copy changed by a try that was rolled back.
+            $record = DatabaseConflicts::retry(fn (): ClinicModel => DB::transaction(function () use ($class, $existing, $data, $openingStock, $user): ClinicModel {
+                $existing = $existing?->fresh();
                 $record = $existing ?? new $class;
                 $record->fill($class::prepare($data, $existing));
                 $changed = array_keys($record->getDirty());
@@ -308,7 +312,7 @@ class ResourceController extends Controller
                     $existing ? array_values(array_diff($changed, ['phone_key'])) : []);
 
                 return $record;
-            });
+            }));
         } catch (\Throwable $e) {
             foreach ($stored as [$path, $disk]) {
                 $this->uploads->delete($path, $disk);

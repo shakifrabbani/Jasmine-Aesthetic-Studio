@@ -19,6 +19,7 @@ use App\Support\Phone;
 use App\Support\SalonTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Support\DatabaseConflicts;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -95,7 +96,8 @@ class PublicClinicController extends Controller
         $staff = empty($data['staff_uuid']) ? null : (Staff::query()->where('uuid', $data['staff_uuid'])->where('status', 'active')->where('show_on_website', true)->first()
             ?? throw ValidationException::withMessages(['staff_uuid' => ['This doctor is no longer available.']]));
 
-        $appointment = DB::transaction(function () use ($data, $at, $treatment, $staff): Appointment {
+        // One transaction: run again, rather than fail, when two bookings meet in the database (QA 2026-12-04).
+        $appointment = DatabaseConflicts::retry(fn (): Appointment => DB::transaction(function () use ($data, $at, $treatment, $staff): Appointment {
             // A returning patient keeps their own file; a visitor can never change it from here.
             $patient = Patient::query()->where('phone_key', Phone::normalize($data['phone']))
                 ->whereRaw('lower(name) = ?', [mb_strtolower(trim($data['name']))])->first();
@@ -113,7 +115,7 @@ class PublicClinicController extends Controller
             ClinicLog::notify('appointments', 'New website appointment', $patient->name.' — '.$at->format('j M, g:i A'));
 
             return $appointment;
-        });
+        }));
 
         return $this->created(['scheduled_at' => $appointment->scheduled_at], 'Thank you. We will call you to confirm your appointment.');
     }

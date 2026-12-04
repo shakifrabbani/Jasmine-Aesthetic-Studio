@@ -17,6 +17,7 @@ use App\Models\Clinic\Treatment;
 use App\Models\User;
 use App\Support\ClinicLog;
 use Illuminate\Database\UniqueConstraintViolationException;
+use App\Support\DatabaseConflicts;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -38,7 +39,15 @@ final class ClinicBilling
         }
 
         try {
-            return DB::transaction(fn (): Invoice => $this->write($data, $patient, $user));
+            // Two tills billing at once can meet in the database: the bill is one transaction, so it is
+            // written again on a fresh snapshot — unless the first try already made it (QA 2026-12-04).
+            return DatabaseConflicts::retry(function () use ($data, $patient, $user, $key): Invoice {
+                if ($existing = Invoice::query()->where('idempotency_key', $key)->first()) {
+                    return $this->full($existing);
+                }
+
+                return DB::transaction(fn (): Invoice => $this->write($data, $patient, $user));
+            });
         } catch (UniqueConstraintViolationException $e) {
             $existing = Invoice::query()->where('idempotency_key', $key)->first() ?? throw $e;
 
@@ -143,13 +152,13 @@ final class ClinicBilling
 
     public function pay(Invoice $invoice, array $data, User $user): Invoice
     {
-        return DB::transaction(function () use ($invoice, $data, $user): Invoice {
+        return DatabaseConflicts::retry(fn (): Invoice => DB::transaction(function () use ($invoice, $data, $user): Invoice {
             $locked = Invoice::query()->lockForUpdate()->findOrFail($invoice->id);
             $this->take($locked, $data['amount'], $data['method'], $data['reference'] ?? null, $user);
             ClinicLog::audit($user, 'payment', 'billing', "Payment received (PKR {$this->rupees($this->paisa($data['amount']))}) on {$locked->number}", $locked);
 
             return $this->full($locked);
-        });
+        }));
     }
 
     private function take(Invoice $invoice, mixed $amount, string $method, ?string $reference, User $user): void
@@ -177,7 +186,7 @@ final class ClinicBilling
     /** Cancels a bill: stock goes back, unused packages are cancelled, money taken is recorded as refunded. */
     public function void(Invoice $invoice, string $reason, User $user): Invoice
     {
-        return DB::transaction(function () use ($invoice, $reason, $user): Invoice {
+        return DatabaseConflicts::retry(fn (): Invoice => DB::transaction(function () use ($invoice, $reason, $user): Invoice {
             $locked = Invoice::query()->lockForUpdate()->findOrFail($invoice->id);
             if ($locked->status === 'void') {
                 throw ValidationException::withMessages(['invoice' => ['This invoice is already cancelled.']]);
@@ -207,7 +216,7 @@ final class ClinicBilling
             ClinicLog::audit($user, 'voided', 'billing', "Invoice {$locked->number} cancelled", $locked);
 
             return $this->full($locked);
-        });
+        }));
     }
 
     public function full(Invoice $invoice): Invoice
