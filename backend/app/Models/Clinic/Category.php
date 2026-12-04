@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Models\Clinic;
 
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-/** A group of the clinic's treatments (Laser, Facials…), in the order the website lists them. */
+/** A group of the clinic's treatments (Laser, Facials…), in the order the website lists them, with the picture the till shows on its tile. */
 class Category extends ClinicModel
 {
     protected $table = 'clinic_categories';
@@ -22,6 +23,8 @@ class Category extends ClinicModel
     public const array FILTERS = ['status'];
 
     public const array SORT = ['display_order', 'asc'];
+
+    public const array UPLOADS = ['image' => ['image_path', 'public', 'clinic/categories']];
 
     protected function casts(): array
     {
@@ -67,6 +70,7 @@ class Category extends ClinicModel
 
     public function summary(): array
     {
-        return ['display_order' => $this->display_order];
+        // image_url: the till's category tiles read it from the picker list (lookup).
+        return ['display_order' => $this->display_order, 'image_url' => $this->image_path ? Storage::disk('public')->url($this->image_path) : null];
     }
 }

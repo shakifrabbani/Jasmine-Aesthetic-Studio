@@ -197,6 +197,8 @@ export const CLINIC_RESOURCES = {
       { name: 'name', label: 'Name', required: true }, { name: 'status', label: 'Status', type: 'select', options: ACTIVE, initial: 'active', required: true },
       { name: 'display_order', label: 'Order on website', type: 'number', initial: 0 },
       { name: 'description', label: 'Description', type: 'textarea', wide: true },
+      // Shown on the category's tile at the POS till; square pictures fit it best.
+      { name: 'image', label: 'Photo (POS tile, square)', type: 'image', wide: true, from: 'image_url' },
     ],
   },
   packages: {
