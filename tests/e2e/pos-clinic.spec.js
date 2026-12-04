@@ -35,6 +35,13 @@ test('a clinic bill on the till: treatment, medicine, discount, part payment, re
   await expect(search).toBeVisible({ timeout: 30000 })
   await expect(page.getByRole('tab', { name: /Treatments/ })).toHaveAttribute('aria-selected', 'true')
   expect(await layoutFaults(page)).toEqual([])
+  // The bill has the Studio's tabs: one per patient, and "New" opens another (closed again here).
+  const bills = page.locator('aside').last().getByRole('tablist', { name: 'Open bills' })
+  await expect(bills.getByRole('tab')).toHaveCount(1)
+  await bills.getByRole('button', { name: 'New bill' }).click()
+  await expect(bills.getByRole('tab', { name: 'Bill 2' })).toHaveAttribute('aria-selected', 'true')
+  await bills.getByRole('button', { name: 'Close Bill 2' }).click()
+  await expect(bills.getByRole('tab')).toHaveCount(1)
 
   // A treatment with one price, found by the search; its tile then shows ×1.
   await search.fill('Carbon Laser')

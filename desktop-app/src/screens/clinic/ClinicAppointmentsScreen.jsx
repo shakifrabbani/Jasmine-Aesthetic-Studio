@@ -44,7 +44,7 @@ const endsAt = (row) => (row.duration_minutes ? new Date(new Date(row.scheduled_
  */
 export function ClinicAppointmentsScreen({ onNavigate }) {
   const { clinic } = useSession()
-  const { updateBill, bill } = useClinic()
+  const { updateBill, openBill } = useClinic()
   const [date, setDate] = useState(localDateIso())
   const [filter, setFilter] = useState('open')
   const [busy, setBusy] = useState(null)
@@ -82,14 +82,13 @@ export function ClinicAppointmentsScreen({ onNavigate }) {
     }
   }
 
+  // The appointment's bill opens on a free tab (a new one if there's room); only when every tab holds a bill is one replaced, after asking.
   const checkOut = (row) => {
-    if (bill.lines.length > 0 && !window.confirm('A clinic bill is already being made. Replace it with this appointment?')) return
-    updateBill({
-      ...emptyBill(),
-      patient: row.patient,
-      appointment: row,
-      lines: row.treatment ? addItem([], row.treatment, 'treatment') : [],
-    })
+    const next = { ...emptyBill(), patient: row.patient, appointment: row, lines: row.treatment ? addItem([], row.treatment, 'treatment') : [] }
+    if (!openBill(next)) {
+      if (!window.confirm('Every bill tab is in use. Replace the bill on screen with this appointment?')) return
+      updateBill(next)
+    }
     onNavigate('bill')
   }
 

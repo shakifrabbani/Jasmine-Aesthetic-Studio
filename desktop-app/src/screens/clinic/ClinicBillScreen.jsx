@@ -11,7 +11,9 @@ import { ErrorBanner, Spinner } from '../../components/ui/Feedback'
 import { PatientPicker } from '../../components/clinic/PatientPicker'
 import { PrescribedMedicines } from '../../components/clinic/PrescribedMedicines'
 import { ClinicReceiptView } from '../../components/receipt/ClinicReceiptView'
-import { BillFooter, BillItems, BillLineRow, BillPanel, ClearBillButton, PartPayment, QuantityStepper, SectionLabel, SingleBillHeader } from '../../components/sale/BillParts'
+import { BillFooter, BillItems, BillLineRow, BillPanel, ClearBillButton, PartPayment, QuantityStepper, SectionLabel } from '../../components/sale/BillParts'
+import { BillTabStrip } from '../../components/sale/BillTabs'
+import { clinicTabLabel, isEmptyBill } from '../../lib/clinicTabs'
 import { MenuGrid } from '../../components/sale/MenuGrid'
 import { MenuTabs } from '../../components/sale/MenuTabs'
 import { ProductTiles } from '../../components/sale/ProductGrid'
@@ -69,7 +71,7 @@ const lowestTreatmentPrice = (items) =>
  */
 export function ClinicBillScreen({ prefs }) {
   const { clinic } = useSession()
-  const { treatments, categories, packages, products, isLoading, error, reload, bill, updateBill, resetBill } = useClinic()
+  const { treatments, categories, packages, products, isLoading, error, reload, bill, billId, updateBill, resetBill, tabs: billTabs } = useClinic()
   const [tab, setTab] = useState('treatments')
   const [custom, setCustom] = useState({ kind: 'consultation', description: 'Consultation', unit_price: '' })
   const [saving, setSaving] = useState(false)
@@ -109,6 +111,8 @@ export function ClinicBillScreen({ prefs }) {
   const takeOne = (kind) => (item) => setLines((lines) => removeOne(lines, item.uuid, kind))
 
   const charge = async () => {
+    // The tab being charged: it is the one emptied, whichever is on screen when the bill is saved.
+    const chargedId = billId
     setSaving(true)
     setErrors({})
     try {
@@ -124,7 +128,7 @@ export function ClinicBillScreen({ prefs }) {
       }
       setDone({ invoice, notice, tendered: t.change > 0 ? t.tendered / 100 : null })
       // At once, with a new key: the next bill must never reuse this one's.
-      resetBill()
+      resetBill(chargedId)
       // What was sold is off the shelf now.
       reload()
     } catch (failure) {
@@ -248,8 +252,25 @@ export function ClinicBillScreen({ prefs }) {
 
       {/* The bill: the same panel as the Studio's. The lines scroll; the totals and Charge stay in view. */}
       <BillPanel inert={saving}>
-        <SingleBillHeader count={bill.lines.length} />
-        {!isEmpty && <ClearBillButton onClick={resetBill} disabled={saving} />}
+        {/* One tab per patient being seen, as the Studio's bill tabs. */}
+        <BillTabStrip
+          tabs={billTabs.tabs.map((tab) => ({ id: tab.id, label: clinicTabLabel(tab), items: tab.bill.lines.length, empty: isEmptyBill(tab.bill) }))}
+          activeId={billTabs.activeId}
+          limit={billTabs.limit}
+          canAdd={billTabs.canAdd}
+          overLimit={billTabs.overLimit}
+          onAdd={() => {
+            billTabs.add()
+            setErrors({})
+          }}
+          onSelect={(id) => {
+            billTabs.select(id)
+            setErrors({})
+          }}
+          onClose={billTabs.close}
+          disabled={saving}
+        />
+        {!isEmpty && <ClearBillButton onClick={() => resetBill(billId)} disabled={saving} />}
 
         <div className="scrollbar-thin flex-1 space-y-5 overflow-y-auto px-6 py-5">
           <div>

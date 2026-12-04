@@ -73,7 +73,8 @@ export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScr
   const register = useRegister()
   const openBills = tabs.filter((tab) => !isEmptyCart(tab.cart)).length
   // The clinic's bill (one at a time) shows as one open bill, as the Studio's do.
-  const clinicBillOpen = (useClinic()?.bill?.lines?.length ?? 0) > 0
+  // How many clinic bill tabs hold a bill, as the Studio's open bills.
+  const clinicBills = useClinic()?.tabs?.openBills ?? 0
   // Booking requests waiting to be confirmed, from today on, for the business on screen: a website
   // booking shows on Appointments within a minute, whatever screen the till is on.
   const waiting = usePolling(
@@ -154,8 +155,8 @@ export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScr
             >
               <Icon size={19} className="shrink-0" />
               <span className="flex-1 truncate">{label}</span>
-              {((!isClinic && key === 'sale' && openBills > 0) || (isClinic && key === 'bill' && clinicBillOpen)) && (
-                <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${isActive ? 'bg-primary text-white' : 'bg-primary-light text-sidebar'}`}>{isClinic ? 1 : openBills}</span>
+              {((!isClinic && key === 'sale' && openBills > 0) || (isClinic && key === 'bill' && clinicBills > 0)) && (
+                <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${isActive ? 'bg-primary text-white' : 'bg-primary-light text-sidebar'}`}>{isClinic ? clinicBills : openBills}</span>
               )}
               {key === 'appointments' && waitingCount > 0 && (
                 <span

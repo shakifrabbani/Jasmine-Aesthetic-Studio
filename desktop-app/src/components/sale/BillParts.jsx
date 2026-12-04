@@ -29,20 +29,6 @@ export function BillPanel({ children, inert }) {
   )
 }
 
-/** For a screen with one bill at a time: the bill's tab (as the Studio's bill tabs look) and how many lines it has. */
-export function SingleBillHeader({ title = 'Bill', count = 0 }) {
-  return (
-    <div className="border-b border-neutral-100 px-3 pt-3">
-      <div className="flex items-end gap-1">
-        <span className="flex items-center gap-1.5 rounded-t-xl border border-b-0 border-neutral-200 bg-white py-2 pl-3 pr-3 text-sm font-semibold text-neutral-900">
-          {title}
-          {count > 0 && <span className="rounded-full bg-primary px-1.5 text-[11px] font-bold text-white">{count}</span>}
-        </span>
-      </div>
-    </div>
-  )
-}
-
 /** "Clear bill", top right of a bill that has something on it. */
 export function ClearBillButton({ onClick, disabled }) {
   return (
