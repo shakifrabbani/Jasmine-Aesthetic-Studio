@@ -30,17 +30,23 @@ test('a clinic bill on the till: treatment, medicine, discount, part payment, re
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: /sign in/i }).click()
   await page.getByRole('tab', { name: 'Skin Clinic' }).click()
-  await expect(page.getByText('Skin Clinic · Bill')).toBeVisible({ timeout: 30000 })
+  // Laid out as the Studio's sale: menu tabs, the whole-list search, the bill panel.
+  const search = page.getByPlaceholder(/Search the whole price list/)
+  await expect(search).toBeVisible({ timeout: 30000 })
+  await expect(page.getByRole('tab', { name: /Treatments/ })).toHaveAttribute('aria-selected', 'true')
   expect(await layoutFaults(page)).toEqual([])
 
-  // A treatment with one price.
-  await page.getByLabel('Search the clinic price list').fill('Carbon Laser')
-  await page.locator('section button').filter({ hasText: 'Carbon Laser' }).first().click()
-  // The medicine: asks for the prescription; a fourth is more than the stock.
-  await page.getByRole('radio', { name: 'Pharmacy' }).or(page.getByRole('button', { name: 'Pharmacy', exact: true })).first().click()
-  await page.getByLabel('Search the clinic price list').fill(MEDICINE)
-  await page.locator('section button').filter({ hasText: MEDICINE }).first().click()
-  await page.getByRole('button', { name: `One more ${MEDICINE}` }).click()
+  // A treatment with one price, found by the search; its tile then shows ×1.
+  await search.fill('Carbon Laser')
+  await page.getByRole('button', { name: /^Add Carbon Laser/ }).first().click()
+  await expect(page.getByRole('button', { name: /^Add another Carbon Laser/ }).first()).toBeVisible()
+  // The medicine: asks for the prescription; the tile and the bill line count it.
+  await page.getByRole('tab', { name: /Pharmacy/ }).click()
+  await page.getByPlaceholder(/Search medicines/).fill(MEDICINE)
+  await page.locator('main button').filter({ hasText: MEDICINE }).first().click()
+  await page.getByRole('button', { name: `One more ${MEDICINE}` }).first().click()
+  await expect(page.getByLabel(`Quantity of ${MEDICINE}`)).toHaveValue('2')
+  await expect(page.getByRole('tab', { name: /Pharmacy/ })).toContainText('1')
   await expect(page.getByText('I have seen the prescription.')).toBeVisible()
 
   // A new patient, added from the till.
@@ -52,16 +58,20 @@ test('a clinic bill on the till: treatment, medicine, discount, part payment, re
 
   // Charging without the prescription ticked is refused.
   const aside = page.locator('aside').last()
-  const charge = aside.getByRole('button', { name: /^Charge|^Save unpaid/ })
+  const charge = aside.getByRole('button', { name: /^Charge|^Save bill/ })
   await expect(charge).toBeDisabled()
   await page.getByText('I have seen the prescription.').click()
 
-  // 3,000 (laser) + 2 × 1,200 = 5,400; less 400 discount = 5,000; 2,000 paid now.
+  // 3,000 (laser) + 2 × 1,200 = 5,400; less 400 discount = 5,000; 2,000 paid now, as a part payment.
   await aside.getByLabel('Discount (PKR)').fill('400')
-  await expect(aside.locator('dl')).toContainText('5,000')
-  await aside.getByLabel(/Cash received|Paying now/).fill('2000')
-  await expect(aside.locator('dl')).toContainText(/Still due[\s\S]*3,000/)
-  await aside.getByRole('button', { name: /^Charge/ }).click()
+  await expect(aside).toContainText(/Total\s*Rs\s5,000/)
+  await aside.getByRole('button', { name: 'Part payment / pay later…' }).click()
+  await aside.getByLabel('Paying now').fill('2000')
+  await expect(aside).toContainText(/Left to pay later\s*Rs\s3,000/)
+  // Cash handed over for it: the change is shown before charging.
+  await aside.getByLabel('Cash received').fill('2500')
+  await expect(aside).toContainText(/Change Rs\s500/)
+  await aside.getByRole('button', { name: /^Charge Rs\s2,000 now$/ }).click()
   await expect(page.getByText(/Bill saved/i).first()).toBeVisible({ timeout: 30000 })
   const receipt = await page.locator('main').innerText()
   for (const text of [PATIENT, 'Carbon Laser', MEDICINE, '5,000', '2,000', '3,000']) expect(receipt).toContain(text)
@@ -78,14 +88,14 @@ test('the rest is collected later from Invoices, and the bill is settled', async
   await page.getByRole('tab', { name: 'Skin Clinic' }).click()
   await page.getByRole('button', { name: 'Invoices' }).click()
   await page.getByLabel('Search invoices').fill(PATIENT)
-  await page.getByRole('button', { name: 'Collect' }).first().click()
+  await page.getByRole('button', { name: 'Take payment' }).first().click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByLabel('Amount (PKR)')).toHaveValue('3000')
-  // More than is owed cannot be recorded.
-  await dialog.getByLabel('Amount (PKR)').fill('3500')
-  await expect(dialog.getByRole('button', { name: /^Record/ })).toBeDisabled()
-  await dialog.getByLabel('Amount (PKR)').fill('3000')
-  await dialog.getByRole('button', { name: /^Record/ }).click()
+  await expect(dialog.getByLabel('Amount *')).toHaveValue('3000')
+  // More than is owed cannot be taken.
+  await dialog.getByLabel('Amount *').fill('3500')
+  await expect(dialog.getByRole('button', { name: /^Take Rs/ })).toBeDisabled()
+  await dialog.getByLabel('Amount *').fill('3000')
+  await dialog.getByRole('button', { name: /^Take Rs/ }).click()
   await expect(page.getByText(/Payment received/i).first()).toBeVisible({ timeout: 20000 })
   expect(token).toBeTruthy()
 })

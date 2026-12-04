@@ -43,7 +43,8 @@ export default defineConfig({
   projects: [
     { name: 'site', testMatch: 'e2e/site*.spec.js', use: { viewport: { width: 1440, height: 900 } } },
     { name: 'admin', testMatch: 'e2e/admin*.spec.js', use: { viewport: { width: 1440, height: 900 } } },
-    { name: 'pos', testMatch: 'e2e/pos*.spec.js', use: { viewport: { width: 1366, height: 768 } } },
+    // One at a time: the till's tests all sell, bill and book at the same branch, and SQLite takes one writer at a time.
+    { name: 'pos', testMatch: 'e2e/pos*.spec.js', workers: 1, use: { viewport: { width: 1366, height: 768 } } },
     { name: 'integration', testMatch: 'integration/**/*.spec.js' },
   ],
   webServer: [

@@ -35,6 +35,9 @@ const env = {
   APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
   APP_URL: URLS.api.replace(/\/api\/v1$/, ''),
   LOG_LEVEL: 'debug',
+  // As live (and as the browser in playwright.config.js): times are Pakistan's.
+  APP_TIMEZONE: 'Asia/Karachi',
+  TZ: 'Asia/Karachi',
   LARAVEL_STORAGE_PATH: STORAGE,
   DB_CONNECTION: 'sqlite',
   DB_DATABASE: DB,
