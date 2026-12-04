@@ -186,4 +186,20 @@ class PosPricingTest extends TestCase
         $this->checkout(['service_uuids' => [$this->locked->uuid]])
             ->assertCreated()->assertJsonPath('data.invoice.total', 3400)->assertJsonPath('data.invoice.items.0.list_price', 3400);
     }
+
+    /** QA 2026-12-04: the API sold a draft service, and one priced on request at Rs 0 (then failed with a 500). */
+    public function test_only_what_is_on_the_menu_is_sold_and_never_at_no_price(): void
+    {
+        $this->actingAsPosUser();
+        $draft = Service::factory()->create(['name' => 'Eyebrow Threading', 'category' => 'Gel Color & Designs', 'price' => 500, 'status' => 'draft']);
+        $onRequest = Service::factory()->create(['name' => 'Step Cutting', 'category' => 'Gel Color & Designs', 'price' => 0, 'price_type' => 'on_request']);
+
+        $this->checkout(['service_uuids' => [$draft->uuid]])->assertStatus(422)->assertJsonValidationErrors('service_uuids.0');
+        $this->checkout(['service_uuids' => [$onRequest->uuid]])->assertStatus(422)->assertJsonValidationErrors('service_prices.0');
+        $this->checkout(['service_uuids' => [$this->locked->uuid, $onRequest->uuid]])->assertStatus(422);
+        $this->assertSame(0, Invoice::query()->count());
+
+        // A real sale still goes through.
+        $this->checkout(['service_uuids' => [$this->locked->uuid]])->assertCreated();
+    }
 }

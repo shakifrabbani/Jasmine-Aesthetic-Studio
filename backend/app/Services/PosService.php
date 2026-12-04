@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\ServiceStatus;
 use App\Enums\BookingStatus;
 use App\Enums\InvoicePaymentStatus;
 use App\Enums\InvoiceSource;
@@ -128,7 +129,8 @@ final class PosService implements PosServiceInterface
             // products alone has no service lines, and no coupon to spread.)
             $charged = $lines === []
                 ? []
-                : $this->discountedPrices(array_column($lines, 'unit_price'), ($serviceSubtotal - $discount) / $serviceSubtotal);
+                // (Services that add up to nothing have nothing to spread a discount over: QA 2026-12-04, was a division by zero.)
+                : $this->discountedPrices(array_column($lines, 'unit_price'), $serviceSubtotal > 0 ? ($serviceSubtotal - $discount) / $serviceSubtotal : 1.0);
 
             $cursor = isset($data['scheduled_at']) ? SalonTime::parse($data['scheduled_at']) : $recordedAt->copy();
             $bookings = new Collection;
@@ -573,6 +575,15 @@ final class PosService implements PosServiceInterface
             $service = $this->services->findByUuid($uuid)
                 ?? throw (new ModelNotFoundException)->setModel(Service::class, [$uuid]);
 
+            // Only what is on the menu is sold: a draft or archived service isn't (the till lists
+            // published ones only; QA 2026-12-04 found the API sold a draft one at Rs 0).
+            if ($service->status !== ServiceStatus::Published) {
+                if (! $offline) {
+                    throw ValidationException::withMessages(["service_uuids.{$i}" => ["\"{$service->name}\" isn't on the menu, so it can't be sold."]]);
+                }
+                $review[] = "\"{$service->name}\" was sold offline but isn't on the menu.";
+            }
+
             if ($branch) {
                 // Sold offline from the till's copy of the menu, then taken
                 // off the menu before it synced: the client was served and
@@ -587,9 +598,15 @@ final class PosService implements PosServiceInterface
             // This branch's price for the item, sale price first.
             $listPrice = round($branch ? $this->branchMenu->priceAt($service, $branch) : $service->effectivePrice(), 2);
 
+            $unitPrice = $this->linePrice($service, $listPrice, $prices[$i] ?? null, "service_prices.{$i}", $offline, $review);
+            // A price on request has no price until the till sets one: never a line at Rs 0.
+            if ($unitPrice <= 0 && ! $offline) {
+                throw ValidationException::withMessages(["service_prices.{$i}" => ["\"{$service->name}\" has no price yet. Set its price on the bill."]]);
+            }
+
             $lines[] = [
                 'service' => $service,
-                'unit_price' => $this->linePrice($service, $listPrice, $prices[$i] ?? null, "service_prices.{$i}", $offline, $review),
+                'unit_price' => $unitPrice,
                 'list_price' => $listPrice,
             ];
         }
