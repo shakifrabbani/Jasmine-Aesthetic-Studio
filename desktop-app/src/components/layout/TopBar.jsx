@@ -12,9 +12,9 @@ export function TopBar({ title, subtitle, actions }) {
   }, [])
 
   return (
-    <header className="flex min-h-[76px] shrink-0 items-center justify-between gap-6 border-b border-neutral-200/80 bg-white px-8 py-3 max-[1199px]:gap-3 max-[1199px]:px-5">
+    <header className="flex min-h-[76px] shrink-0 items-center justify-between gap-6 border-b border-border bg-white px-8 py-3 max-[1199px]:gap-3 max-[1199px]:px-5">
       <div className="min-w-0">
-        <h1 className="truncate font-display text-2xl font-semibold text-neutral-900">{title}</h1>
+        <h1 className="truncate font-display text-2xl font-semibold tracking-wide text-primary-text">{title}</h1>
         {subtitle && <p className="truncate text-sm text-neutral-500">{subtitle}</p>}
       </div>
       <div className="flex shrink-0 items-center gap-3">

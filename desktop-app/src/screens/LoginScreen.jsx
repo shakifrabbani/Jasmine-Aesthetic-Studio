@@ -52,9 +52,9 @@ export function LoginScreen() {
   return (
     <div className="flex h-full">
       {/* Brand panel */}
-      <div className="relative hidden w-[46%] flex-col justify-between overflow-hidden bg-linear-to-br from-primary via-primary-hover to-sidebar p-14 text-white lg:flex">
-        <div aria-hidden className="absolute -right-28 -top-28 h-96 w-96 rounded-full border border-white/10" />
-        <div aria-hidden className="absolute -right-12 -top-12 h-64 w-64 rounded-full border border-white/10" />
+      <div className="relative hidden w-[46%] flex-col justify-between overflow-hidden bg-linear-to-br from-primary via-primary-hover to-surface-dark p-14 text-white lg:flex">
+        <div aria-hidden className="absolute -right-28 -top-28 h-96 w-96 rounded-full border border-gold/25" />
+        <div aria-hidden className="absolute -right-12 -top-12 h-64 w-64 rounded-full border border-gold/15" />
         <div aria-hidden className="absolute -bottom-40 -left-20 h-[28rem] w-[28rem] rounded-full bg-black/15 blur-3xl" />
 
         <div className="relative flex items-center gap-5">
@@ -63,7 +63,7 @@ export function LoginScreen() {
         </div>
 
         <div className="relative">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest">
+          <p className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-white/5 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-gold">
             <MonitorSmartphone size={14} /> Branch POS
           </p>
           <h1 className="mt-5 font-display text-5xl font-semibold leading-tight">
@@ -71,9 +71,10 @@ export function LoginScreen() {
             <br />
             every sale —
             <br />
-            <span className="text-primary-light italic">one tap away.</span>
+            {/* The website's statement voice: Cormorant Garamond italic, in Lotus Gold. */}
+            <span className="font-script text-6xl font-medium normal-case italic text-gold">one tap away.</span>
           </h1>
-          <span aria-hidden className="mt-6 block h-px w-16 bg-brand-champagne" />
+          <span aria-hidden className="mt-6 block h-px w-16 bg-gold" />
           <p className="mt-6 max-w-sm text-white/80">
             One till for the Aesthetic Studio and the Skin Clinic: bills, appointments and receipts.
           </p>

@@ -11,10 +11,10 @@ const VARIANTS = {
 }
 
 const SIZES = {
-  sm: 'h-9 px-3 text-sm gap-1.5 rounded-lg',
-  md: 'h-11 px-4 text-sm gap-2 rounded-xl',
-  lg: 'h-14 px-6 text-base gap-2 rounded-xl',
-  xl: 'h-16 px-8 text-lg gap-3 rounded-2xl',
+  sm: 'h-9 px-3.5 text-sm gap-1.5 rounded-full',
+  md: 'h-11 px-5 text-sm gap-2 rounded-full',
+  lg: 'h-14 px-7 text-base gap-2 rounded-full',
+  xl: 'h-16 px-8 text-lg gap-3 rounded-full',
 }
 
 export function Button({ variant = 'primary', size = 'md', icon: Icon, isLoading = false, className = '', children, disabled, ...props }) {

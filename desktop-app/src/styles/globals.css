@@ -1,60 +1,74 @@
 @import 'tailwindcss';
 
-/* Jasmine Aesthetic Studio brand tokens — byte-identical with the admin panel
-   (admin-panel/src/styles/globals.css) and the public site, copied rather
-   than shared, matching this project's three-independent-apps convention.
-   Burgundy #7a1628 is sampled from the official logo: white text on it is
-   10.6:1, and it reads at 10.6:1 as text on white. On the maroon sidebar
-   and the screensaver use primary-light, never primary. */
+/* The Jasmine brand, as the website wears it (src/styles/globals.css at the
+   repo root: the Jasmine Brand Guidelines, 2026, shared by the Studio and the
+   Skin Clinic). Copied rather than shared, as this project's apps are built
+   on their own; keep the two in step.
+   - Jasmine Crimson #7e0f1b: buttons, active states, brand text. White on it
+     is 10:1, and it reads at 9.6:1 as text on ivory.
+   - Lotus Gold #d2ac67: the logo, fine lines and key words on crimson or
+     garnet (primary-light). 2:1 on ivory, so never text on a light ground.
+   - Ivory Silk #faf5ec is the page, Petal Blush the tints, Onyx the ink.
+   - Cinzel for headings, Montserrat for text, Cormorant Garamond italic for
+     the odd statement (font-script). */
 @theme {
-  --font-sans: 'Poppins', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: 'Playfair Display', ui-serif, Georgia, serif;
-  /* The logo's lettering (JASMINE / AESTHETIC STUDIO). Wordmark only. */
-  --font-brand: 'Cinzel', 'Playfair Display', ui-serif, Georgia, serif;
+  --font-sans: 'Montserrat', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: 'Cinzel', ui-serif, Georgia, serif;
+  --font-script: 'Cormorant Garamond', ui-serif, Georgia, serif;
+  /* The logo's lettering (JASMINE / AESTHETIC STUDIO). */
+  --font-brand: 'Cinzel', ui-serif, Georgia, serif;
 
-  --color-brand-burgundy: #7a1628;
-  --color-brand-maroon: #4a0d1a;
-  --color-brand-blush: #f6e9eb;
-  --color-brand-berry: #2b0a12;
-  /* Decorative hairlines on dark surfaces only — never text on light. */
-  --color-brand-champagne: #c9a46a;
+  --color-brand-burgundy: #7e0f1b;
+  --color-brand-maroon: #45080f;
+  --color-brand-blush: #f7ecea;
+  --color-brand-berry: #1c1315;
+  /* Lotus Gold: decorative lines and words on dark surfaces only. */
+  --color-brand-champagne: #d2ac67;
+  --color-gold: #d2ac67;
 
-  --color-primary: #7a1628;
-  --color-primary-hover: #5e0f1f;
-  --color-primary-tint: #f7ecee;
-  --color-primary-soft: #ecd3d8;
-  --color-primary-text: #7a1628;
-  --color-primary-light: #ecbcc6;
+  --color-primary: #7e0f1b;
+  --color-primary-hover: #5e0b14;
+  --color-primary-tint: #f7ecea;
+  --color-primary-soft: #ebcfc9;
+  --color-primary-text: #7e0f1b;
+  /* Brand colour on crimson and garnet (sidebar, login panel, screensaver). */
+  --color-primary-light: #d2ac67;
 
-  --color-sidebar: #4a0d1a;
-  --color-sidebar-hover: #5f1426;
+  /* The sidebar is the website's header band: crimson, with a gold edge. */
+  --color-sidebar: #7e0f1b;
+  --color-sidebar-hover: #5e0b14;
+  /* Deep Garnet: the website's footer and darkest bands. */
+  --color-surface-dark: #45080f;
 
-  --color-background: #f8f5f3;
+  --color-background: #faf5ec;
   --color-surface: #ffffff;
+  /* Card and divider lines on ivory: Lotus Gold at 50%. */
+  --color-border: #ead9b9;
 
-  /* Rose-neutral ramp (overrides Tailwind's neutral-*), same steps as the
-     admin panel's gray-*: every text-bearing step clears WCAG AA on white. */
-  --color-neutral-50: #fbf9fa;
-  --color-neutral-100: #f5f1f3;
-  --color-neutral-200: #eae4e7;
-  --color-neutral-300: #d9d1d5;
-  --color-neutral-400: #aca2a7;
-  --color-neutral-500: #7a6f75;
-  --color-neutral-600: #5e545a;
-  --color-neutral-700: #463e43;
-  --color-neutral-800: #30292e;
-  --color-neutral-900: #221c20;
+  /* Warm neutral ramp (overrides Tailwind's neutral-*), the website's: every
+     text-bearing step clears WCAG AA on white and ivory. */
+  --color-neutral-50: #fbf9f8;
+  --color-neutral-100: #f5f0ee;
+  --color-neutral-200: #ebe2de;
+  --color-neutral-300: #dbd0cc;
+  --color-neutral-400: #7d7275;
+  --color-neutral-500: #6b5f63;
+  --color-neutral-600: #574e50;
+  --color-neutral-700: #463e40;
+  --color-neutral-800: #30292b;
+  --color-neutral-900: #221c1e;
 
-  --color-success: #15803d;
-  --color-success-tint: #e9f7ee;
+  --color-success: #2e7d32;
+  --color-success-tint: #eaf4ea;
   --color-warning: #b45309;
   --color-warning-tint: #fdf3e2;
   --color-error: #c81e3c;
   --color-error-tint: #fdebef;
 
-  --shadow-soft: 0 4px 16px rgb(43 10 18 / 0.06);
-  --shadow-soft-lg: 0 16px 48px rgb(43 10 18 / 0.12);
-  --shadow-brand: 0 10px 28px rgb(122 22 40 / 0.28);
+  /* Soft shadows, tinted garnet, as the website's. */
+  --shadow-soft: 0 2px 14px rgb(69 8 15 / 0.06);
+  --shadow-soft-lg: 0 14px 34px rgb(69 8 15 / 0.16);
+  --shadow-brand: 0 8px 24px rgb(126 15 27 / 0.28);
 }
 
 @layer base {
@@ -314,10 +328,10 @@
 
 @keyframes ss-ping {
   0% {
-    box-shadow: 0 0 0 0 rgb(236 188 198 / 0.65);
+    box-shadow: 0 0 0 0 rgb(210 172 103 / 0.65);
   }
   100% {
-    box-shadow: 0 0 0 10px rgb(236 188 198 / 0);
+    box-shadow: 0 0 0 10px rgb(210 172 103 / 0);
   }
 }
 
@@ -350,9 +364,9 @@
   animation: ss-blob 30s ease-in-out -4s infinite alternate;
 }
 
-/* A thin ring with one rose-and-champagne arc sweeping round it. */
+/* A thin ring with one blush-and-gold arc sweeping round it. */
 .ss-orbit {
-  background: conic-gradient(from 0deg, transparent 0 62%, rgb(236 188 198 / 0.7) 82%, rgb(201 164 106 / 0.9) 86%, transparent 87% 100%);
+  background: conic-gradient(from 0deg, transparent 0 62%, rgb(235 207 201 / 0.6) 82%, rgb(210 172 103 / 0.95) 86%, transparent 87% 100%);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
   animation: ss-spin 48s linear infinite;

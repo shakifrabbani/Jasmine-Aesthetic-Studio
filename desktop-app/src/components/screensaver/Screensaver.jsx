@@ -106,7 +106,7 @@ export function Screensaver({ onWake }) {
   const date = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
-    <div className="ss-root fixed inset-0 z-[200] cursor-none overflow-hidden bg-[#14040a] text-white">
+    <div className="ss-root fixed inset-0 z-[200] cursor-none overflow-hidden bg-[#1f0408] text-white">
       {mediaUrl ? (
         <>
           {isVideo ? (
@@ -129,10 +129,10 @@ export function Screensaver({ onWake }) {
       ) : (
         <>
           {/* Backdrop: maroon night, drifting burgundy and rose glows, an orbiting ring, twinkles. */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,#5a1222_0%,#2b0a12_45%,#14040a_80%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,#7e0f1b_0%,#45080f_45%,#1f0408_80%)]" />
           <div className="ss-blob-a absolute -left-[10vw] top-[8vh] h-[60vh] w-[60vh] rounded-full bg-primary/50 blur-[110px]" />
-          <div className="ss-blob-b absolute -right-[8vw] bottom-[-10vh] h-[70vh] w-[70vh] rounded-full bg-[#c25a6e]/25 blur-[120px]" />
-          <div className="ss-blob-c absolute left-[40vw] top-[-20vh] h-[45vh] w-[45vh] rounded-full bg-[#7a1628]/40 blur-[100px]" />
+          <div className="ss-blob-b absolute -right-[8vw] bottom-[-10vh] h-[70vh] w-[70vh] rounded-full bg-gold/15 blur-[120px]" />
+          <div className="ss-blob-c absolute left-[40vw] top-[-20vh] h-[45vh] w-[45vh] rounded-full bg-primary/40 blur-[100px]" />
           <div className="absolute left-1/2 top-1/2 h-[150vh] w-[150vh] -translate-x-1/2 -translate-y-1/2">
             <div className="ss-orbit h-full w-full rounded-full" />
           </div>
@@ -140,7 +140,7 @@ export function Screensaver({ onWake }) {
           {SPARKLES.map((s, i) => (
             <span
               key={i}
-              className="ss-twinkle absolute rounded-full bg-white"
+              className="ss-twinkle absolute rounded-full bg-gold"
               style={{ left: `${s.left}%`, top: `${s.top}%`, width: s.size, height: s.size, animationDelay: `${s.delay}s`, animationDuration: `${s.duration}s` }}
             />
           ))}
@@ -148,7 +148,7 @@ export function Screensaver({ onWake }) {
           <div className={`ss-drift relative grid h-full items-center gap-[5vw] px-[7vw] ${item ? 'grid-cols-[1.05fr_1fr]' : 'grid-cols-1'}`}>
             {/* Brand + clock */}
             <div className="flex flex-col items-center text-center">
-              <BrandLogo surface="dark" className="ss-breathe h-[26vh] drop-shadow-[0_0_40px_rgba(236,188,198,0.25)]" />
+              <BrandLogo surface="dark" className="ss-breathe h-[26vh] drop-shadow-[0_0_40px_rgba(210,172,103,0.3)]" />
               <BrandName surface="dark" size="lg" align="center" className="mt-[2.4vh]" />
               <p className="mt-[3.2vh] text-[11vh] font-medium leading-none tabular-nums tracking-tight">
                 {clock}
@@ -156,7 +156,7 @@ export function Screensaver({ onWake }) {
               </p>
               <p className="mt-[1.6vh] text-[2.1vh] uppercase tracking-[0.35em] text-white/60">{date}</p>
               {branch?.name && (
-                <p className="mt-[2.4vh] inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-[1.8vh] text-primary-light">
+                <p className="mt-[2.4vh] inline-flex items-center gap-2 rounded-full border border-gold/30 bg-white/5 px-4 py-1.5 text-[1.8vh] text-primary-light">
                   <span className="h-1.5 w-1.5 rounded-full bg-brand-champagne" /> {branch.name}
                 </p>
               )}
@@ -190,7 +190,7 @@ function Spotlight({ item, currency, count, index }) {
   const Icon = isDeal ? Sparkles : Star
 
   return (
-    <div className="ss-card-in rounded-[3vh] border border-white/15 bg-white/[0.07] p-[3.2vh] shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+    <div className="ss-card-in rounded-[3vh] border border-gold/25 bg-white/[0.07] p-[3.2vh] shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl">
       <p className="inline-flex items-center gap-2 rounded-full bg-primary px-3.5 py-1 text-[1.6vh] font-semibold uppercase tracking-[0.18em]">
         <Icon size={14} /> {label}
       </p>

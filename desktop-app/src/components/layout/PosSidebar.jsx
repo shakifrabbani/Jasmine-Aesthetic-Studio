@@ -91,8 +91,9 @@ export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScr
     logout()
   }
 
+  // The website's header band: crimson with a Lotus Gold edge, the gold logo and gold small caps.
   return (
-    <nav className="flex h-full w-64 shrink-0 flex-col bg-sidebar text-white max-[1199px]:w-56">
+    <nav className="flex h-full w-64 shrink-0 flex-col border-r border-gold/50 bg-sidebar text-white max-[1199px]:w-56">
       <div className="px-5 pb-4 pt-6 max-[1199px]:px-4">
         <div className="flex items-center gap-3">
           <button
@@ -146,8 +147,8 @@ export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScr
               key={key}
               type="button"
               onClick={() => onNavigate(key)}
-              className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-[15px] font-medium transition-colors ${
-                // White pill + burgundy text: a burgundy pill would vanish into the maroon rail.
+              className={`flex w-full items-center gap-3 rounded-full px-4 py-3 text-left text-[15px] font-medium transition-colors ${
+                // White pill + crimson text: a crimson pill would vanish into the crimson rail.
                 isActive ? 'bg-white text-primary shadow-lg shadow-black/20' : 'text-white/75 hover:bg-sidebar-hover hover:text-white'
               }`}
             >
