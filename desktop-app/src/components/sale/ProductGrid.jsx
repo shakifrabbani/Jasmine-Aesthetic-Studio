@@ -22,19 +22,56 @@ export function ProductGrid() {
   const { settings } = useSession()
   const { connection } = useSync()
   const offline = connection === 'offline'
-  const currency = settings?.currency ?? 'PKR'
-  const [query, setQuery] = useState('')
 
   const onBill = useMemo(() => new Map(lines.filter((line) => line.productUuid).map((line) => [line.productUuid, line])), [lines])
 
-  const term = query.trim().toLowerCase()
-  const shown = term ? products.filter((p) => p.name.toLowerCase().includes(term) || (p.sku ?? '').toLowerCase().includes(term)) : products
+  return (
+    <ProductTiles
+      products={products}
+      currency={settings?.currency ?? 'PKR'}
+      quantityOf={(product) => {
+        const line = onBill.get(product.uuid)
+        return line ? clampQuantity(line.quantity) : 0
+      }}
+      onAdd={addProduct}
+      onRemoveOne={(product) => {
+        const line = onBill.get(product.uuid)
+        const next = clampQuantity(line.quantity) - 1
+        if (next < 1) removeLine(line.id)
+        else setLineQuantity(line.id, next)
+      }}
+      stockOf={(product) => (product.track_stock ? product.stock_quantity : null)}
+      // Online, the bill can't hold more than is on the shelf; offline the server flags any shortfall.
+      enforceStock={!offline}
+      emptyDescription="Products are added in the admin panel (Products) by this branch's admin or the Super Admin."
+    />
+  )
+}
 
-  const stepDown = (line) => {
-    const next = clampQuantity(line.quantity) - 1
-    if (next < 1) removeLine(line.id)
-    else setLineQuantity(line.id, next)
-  }
+/**
+ * Product tiles, shared by the Studio's products and the Skin Clinic's
+ * products and pharmacy: the picture (or a box), the price, what is left, how
+ * many are on the bill with − / +. `stockOf` gives null for an item that is
+ * not counted; `unavailable(product)` can name a reason it can't be sold
+ * (expired); `tag(product)` a short note (needs a prescription).
+ */
+export function ProductTiles({
+  products,
+  currency,
+  quantityOf,
+  onAdd,
+  onRemoveOne,
+  stockOf,
+  enforceStock = true,
+  unavailable = () => null,
+  tag = () => null,
+  searchPlaceholder = 'Search products — name or code…',
+  emptyTitle = 'No products yet',
+  emptyDescription,
+}) {
+  const [query, setQuery] = useState('')
+  const term = query.trim().toLowerCase()
+  const shown = term ? products.filter((p) => p.name.toLowerCase().includes(term) || (p.sku ?? '').toLowerCase().includes(term) || (p.category ?? '').toLowerCase().includes(term)) : products
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -43,7 +80,7 @@ export function ProductGrid() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search products — name or code…"
+          placeholder={searchPlaceholder}
           className="h-12 w-full rounded-2xl border border-neutral-200 bg-white pl-11 pr-10 text-[15px] shadow-soft focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
         {query && (
@@ -56,28 +93,28 @@ export function ProductGrid() {
       <p className="mt-4 shrink-0 text-sm text-neutral-500">Tap a product to add it to the bill — tap again, or use + / −, to change how many.</p>
 
       {products.length === 0 ? (
-        <EmptyState icon={Package} title="No products yet" description="Products are added in the admin panel (Products) by this branch's admin or the Super Admin." />
+        <EmptyState icon={Package} title={emptyTitle} description={emptyDescription} />
       ) : shown.length === 0 ? (
         <p className="py-10 text-center text-sm text-neutral-400">No product matches “{query.trim()}”.</p>
       ) : (
         <div className="scrollbar-thin mt-3 grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-3 overflow-y-auto pb-4 pr-1 xl:grid-cols-3">
           {shown.map((product) => {
-            const line = onBill.get(product.uuid)
-            const quantity = line ? clampQuantity(line.quantity) : 0
-            const stock = product.track_stock ? product.stock_quantity : null
+            const quantity = quantityOf(product)
+            const stock = stockOf(product)
+            const reason = unavailable(product)
             const soldOut = stock !== null && stock <= 0
-            // Online, the bill can't hold more than is on the shelf.
-            const atLimit = !offline && stock !== null && quantity >= stock
-            const blocked = !offline && (soldOut || atLimit)
+            const atLimit = enforceStock && stock !== null && quantity >= stock
+            const blocked = Boolean(reason) || (enforceStock && (soldOut || atLimit))
+            const note = tag(product)
 
             return (
               <div
                 key={product.uuid}
                 className={`relative flex flex-col overflow-hidden rounded-2xl border bg-white transition ${
                   quantity > 0 ? 'border-primary ring-2 ring-primary/30' : 'border-neutral-200 hover:border-primary/40 hover:shadow-soft'
-                } ${soldOut && !offline && quantity === 0 ? 'opacity-60' : ''}`}
+                } ${(reason || (soldOut && enforceStock)) && quantity === 0 ? 'opacity-60' : ''}`}
               >
-                <button type="button" disabled={blocked} onClick={() => addProduct(product)} className="flex flex-1 flex-col text-left disabled:cursor-not-allowed">
+                <button type="button" disabled={blocked} onClick={() => onAdd(product)} className="flex flex-1 flex-col text-left disabled:cursor-not-allowed">
                   <div className="relative flex aspect-[16/9] items-center justify-center overflow-hidden bg-gradient-to-br from-primary-tint via-white to-brand-blush">
                     <ProductArt src={product.image_url} />
                     {quantity > 0 && (
@@ -85,12 +122,13 @@ export function ProductGrid() {
                         <Check size={12} strokeWidth={3} /> {quantity} on the bill
                       </span>
                     )}
+                    {note && <span className="absolute right-2 top-2 rounded-full bg-warning-tint px-2 py-0.5 text-[11px] font-bold text-warning shadow-sm">{note}</span>}
                     <span className="absolute bottom-2 right-2 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-bold text-primary-text shadow-sm">{formatMoney(product.price, currency)}</span>
                   </div>
                   <div className="px-3.5 py-3">
                     <p className="text-[15px] font-semibold leading-snug text-neutral-900">{product.name}</p>
-                    <p className={`mt-0.5 text-xs ${soldOut ? 'font-semibold text-error' : product.is_low_stock ? 'font-semibold text-warning' : 'text-neutral-500'}`}>
-                      {stock === null ? 'Always available' : soldOut ? 'Out of stock' : `${stock} in stock`}
+                    <p className={`mt-0.5 text-xs ${reason || soldOut ? 'font-semibold text-error' : product.is_low_stock ? 'font-semibold text-warning' : 'text-neutral-500'}`}>
+                      {reason ?? (stock === null ? 'Always available' : soldOut ? 'Out of stock' : `${stock} in stock`)}
                     </p>
                   </div>
                 </button>
@@ -99,7 +137,7 @@ export function ProductGrid() {
                   <div className="flex items-center justify-between border-t border-neutral-100 bg-neutral-50 px-3 py-2">
                     <button
                       type="button"
-                      onClick={() => stepDown(line)}
+                      onClick={() => onRemoveOne(product)}
                       className="flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:border-primary hover:text-primary-text"
                       aria-label={`One fewer ${product.name}`}
                     >
@@ -109,7 +147,7 @@ export function ProductGrid() {
                     <button
                       type="button"
                       disabled={blocked}
-                      onClick={() => addProduct(product)}
+                      onClick={() => onAdd(product)}
                       className="flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:border-primary hover:text-primary-text disabled:cursor-not-allowed disabled:opacity-40"
                       aria-label={`One more ${product.name}`}
                     >

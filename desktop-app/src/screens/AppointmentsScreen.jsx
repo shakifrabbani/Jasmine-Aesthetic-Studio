@@ -11,6 +11,8 @@ import { Button } from '../components/ui/Button'
 import { Badge, EmptyState, ErrorBanner, Modal, Segmented, Spinner } from '../components/ui/Feedback'
 import { BookAppointmentModal } from '../components/appointments/BookAppointmentModal'
 import { CheckoutAppointmentModal } from '../components/appointments/CheckoutAppointmentModal'
+import { WaitingRequests } from '../components/appointments/WaitingRequests'
+import { waitingElsewhere } from '../lib/waiting'
 import { ReceiptView } from '../components/receipt/ReceiptView'
 
 const STATUS = {
@@ -32,7 +34,9 @@ const FILTERS = [
 /**
  * This branch's appointment book for a day — including website requests
  * waiting to be confirmed. Confirm, check out (take payment + receipt),
- * cancel or mark no-show; book new phone/walk-in appointments.
+ * cancel or mark no-show; book new phone/walk-in appointments. Requests
+ * waiting on any other day from today on are listed above the day, so a
+ * website booking for next week is seen the moment it arrives.
  */
 export function AppointmentsScreen({ prefs }) {
   const { settings, branch, user } = useSession()
@@ -52,6 +56,13 @@ export function AppointmentsScreen({ prefs }) {
     30000,
   )
 
+  // Every request still waiting, from today on: the website books days ahead.
+  const waiting = usePolling(
+    (options) => posApi.appointments(branch?.uuid, { date_from: localDateIso(), 'filter[status]': 'pending' }, options),
+    [user?.uuid, branch?.uuid],
+    30000,
+  )
+
   const rows = useMemo(() => {
     const list = data ?? []
     if (filter === 'open') return list.filter((a) => ['pending', 'approved'].includes(a.status))
@@ -60,14 +71,14 @@ export function AppointmentsScreen({ prefs }) {
     return list
   }, [data, filter])
 
-  const pendingCount = (data ?? []).filter((a) => a.status === 'pending').length
+  const pendingCount = (waiting.data ?? []).length
 
   const act = async (appointment, action, payload) => {
     setActionError(null)
     setBusyUuid(appointment.uuid)
     try {
       await posApi.appointmentAction(appointment.uuid, action, payload)
-      await reload()
+      await Promise.all([reload(), waiting.reload()])
     } catch (err) {
       setActionError(apiErrorMessage(err))
     } finally {
@@ -123,6 +134,22 @@ export function AppointmentsScreen({ prefs }) {
             <ErrorBanner>{actionError}</ErrorBanner>
           </div>
         )}
+
+        <WaitingRequests
+          rows={waitingElsewhere(waiting.data ?? [], date).map((a) => ({
+            uuid: a.uuid,
+            scheduled_at: a.scheduled_at,
+            name: a.customer?.name ?? 'Unknown client',
+            detail: [a.service?.name, a.staff?.name, a.customer?.phone && a.customer.phone !== '0000000000' ? a.customer.phone : null].filter(Boolean).join(' · '),
+            appointment: a,
+          }))}
+          busyUuid={busyUuid}
+          onConfirm={(row) => act(row.appointment, 'approve')}
+          onOpenDay={(day) => {
+            setFilter('open')
+            setDate(day)
+          }}
+        />
 
         <div className="scrollbar-thin flex-1 overflow-y-auto">
           {error ? (

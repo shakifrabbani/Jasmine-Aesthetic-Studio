@@ -22,8 +22,13 @@ export const CLINIC_TABS = [
 
 export const METHOD_LABELS = { cash: 'Cash', card: 'Card', bank_transfer: 'Bank transfer', online: 'Online' }
 
+/**
+ * `paid` is what is paid now when it is not the whole bill ('' = all of it),
+ * as the Studio's part payment; `tendered` is the cash handed over, only to
+ * work out the change.
+ */
 export function emptyBill() {
-  return { key: newKey(), lines: [], patient: null, discount: '', paid: '', method: 'cash', reference: '', prescription: false, appointment: null }
+  return { key: newKey(), lines: [], patient: null, discount: '', paid: '', tendered: '', method: 'cash', reference: '', prescription: false, appointment: null }
 }
 
 /** The price list under its categories, in the clinic's order ("Full Face" means little without "Laser Hair Removal" above it). */
@@ -87,6 +92,19 @@ export function addCustom(lines, { kind, description, unit_price: price }) {
   return [...lines, { id: newKey(), kind, description: description.trim(), name: description.trim(), unit_price: price, quantity: 1 }]
 }
 
+/** How many of each catalogue item are on the bill, for its tile ("kind:uuid" → count). */
+export function countsOnBill(lines) {
+  const counts = new Map()
+  for (const l of lines) if (l.uuid) counts.set(`${l.kind}:${l.uuid}`, (counts.get(`${l.kind}:${l.uuid}`) ?? 0) + l.quantity)
+  return counts
+}
+
+/** The tile's −: one fewer of that item, taken from the last line that holds it. */
+export function removeOne(lines, uuid, kind) {
+  const at = lines.findLastIndex((l) => l.uuid === uuid && l.kind === kind)
+  return at < 0 ? lines : changeQuantity(lines, lines[at].id, -1)
+}
+
 /** One more or one less; a line taken below one leaves the bill. */
 export function changeQuantity(lines, id, change) {
   return lines.flatMap((l) => {
@@ -110,10 +128,19 @@ export function linePriceProblem(line) {
 export function totals(bill) {
   const subtotal = bill.lines.reduce((sum, l) => sum + paisa(l.unit_price) * l.quantity, 0)
   const total = Math.max(0, subtotal - paisa(bill.discount))
-  const entered = bill.paid === '' ? total : paisa(bill.paid)
-  // Cash over the total is change to give back, never a payment.
-  const paying = bill.method === 'cash' ? Math.min(entered, total) : entered
-  return { subtotal, total, paying, change: Math.max(0, entered - paying), due: Math.max(0, total - paying), needsRx: bill.lines.some((l) => l.rx), needsPatient: bill.lines.some((l) => l.kind === 'package') }
+  const paying = bill.paid === '' || bill.paid == null ? total : paisa(bill.paid)
+  // Cash handed over beyond what is paid is change to give back, never a payment.
+  const tendered = bill.method === 'cash' ? paisa(bill.tendered) : 0
+  return {
+    subtotal,
+    total,
+    paying,
+    tendered,
+    change: tendered > paying ? tendered - paying : 0,
+    due: Math.max(0, total - paying),
+    needsRx: bill.lines.some((l) => l.rx),
+    needsPatient: bill.lines.some((l) => l.kind === 'package'),
+  }
 }
 
 /** Why Charge is not ready yet, or null. */
@@ -125,6 +152,7 @@ export function billProblem(bill) {
   if (t.needsRx && !bill.prescription) return 'Confirm you have seen the prescription.'
   if (paisa(bill.discount) > t.subtotal) return 'The discount is more than the bill.'
   if (t.paying > t.total) return 'More than the total is being paid.'
+  if (t.tendered > 0 && t.tendered < t.paying) return 'The cash received is less than the amount being paid.'
   return null
 }
 
@@ -155,7 +183,8 @@ export function priceLabel(item, money) {
   const type = item.price_type ?? 'fixed'
   const options = item.price_options ?? []
   if (type === 'on_request') return item.price_note || 'On request'
-  if (type === 'range' && item.max_price != null) return `${money(item.price)} – ${money(item.max_price)}`
+  // "Rs 6,000 – 9,000": the currency once, so it fits on a tile.
+  if (type === 'range' && item.max_price != null) return `${money(item.price)} – ${money(item.max_price).replace(/^\D+/, '')}`
   if (type === 'options' && options.length > 0) {
     const prices = options.map((o) => Number(o.price))
     const low = Math.min(...prices)

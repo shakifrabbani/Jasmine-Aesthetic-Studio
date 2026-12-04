@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Minus, Plus, RefreshCw, Search, ShoppingCart, Trash2 } from 'lucide-react'
+import { CalendarClock, Clock, Gift, Package, Pill, Plus, RefreshCw, Sparkles, Stethoscope } from 'lucide-react'
 import { clinicApi } from '../../api/clinicApi'
 import { apiErrorMessage } from '../../api/client'
 import { useSession } from '../../providers/SessionContext'
@@ -7,59 +7,105 @@ import { useClinic } from '../../providers/ClinicContext'
 import { TopBar } from '../../components/layout/TopBar'
 import { Button } from '../../components/ui/Button'
 import { SelectField, TextField } from '../../components/ui/Field'
-import { EmptyState, ErrorBanner, Segmented, Spinner } from '../../components/ui/Feedback'
+import { ErrorBanner, Spinner } from '../../components/ui/Feedback'
 import { PatientPicker } from '../../components/clinic/PatientPicker'
 import { ClinicReceiptView } from '../../components/receipt/ClinicReceiptView'
+import { BillFooter, BillItems, BillLineRow, BillPanel, ClearBillButton, PartPayment, QuantityStepper, SectionLabel, SingleBillHeader } from '../../components/sale/BillParts'
+import { MenuGrid } from '../../components/sale/MenuGrid'
+import { MenuTabs } from '../../components/sale/MenuTabs'
+import { ProductTiles } from '../../components/sale/ProductGrid'
+import { PaymentControl } from '../../components/sale/PaymentControls'
 import { formatMoney } from '../../lib/format'
-import {
-  CLINIC_TABS,
-  METHOD_LABELS,
-  addCustom,
-  addItem,
-  billProblem,
-  changeQuantity,
-  groupByCategory,
-  invoicePayload,
-  linePriceProblem,
-  paisa,
-  priceLabel,
-  totals,
-} from '../../lib/clinicBill'
+import { METHOD_LABELS, addCustom, addItem, billProblem, countsOnBill, invoicePayload, linePriceProblem, paisa, priceLabel, removeOne, totals } from '../../lib/clinicBill'
 
 const money = (value) => formatMoney(value)
 
+/** The tabs of the clinic's menu, as the Studio's Services · Products. */
+const TABS = [
+  { value: 'treatments', label: 'Treatments', icon: Sparkles },
+  { value: 'packages', label: 'Packages', icon: Gift },
+  { value: 'products', label: 'Products', icon: Package },
+  { value: 'pharmacy', label: 'Pharmacy', icon: Pill },
+  { value: 'other', label: 'Consultation / other', icon: Stethoscope },
+]
+
+/** A treatment's tile: its time and its price ("Rs 6,000 – 9,000", "From Rs 13,000"). */
+const describeTreatment = (item) => ({
+  meta: item.duration_minutes ? (
+    <>
+      <Clock size={12} /> {item.duration_minutes} min
+    </>
+  ) : null,
+  price: priceLabel(item, money),
+  wasPrice: null,
+})
+
+/** A package's tile: how many sessions, and its price. */
+const describePackage = (item) => ({
+  meta: item.sessions_count ? (
+    <>
+      <CalendarClock size={12} /> {item.sessions_count} sessions
+    </>
+  ) : null,
+  price: money(item.price),
+  wasPrice: null,
+})
+
+/** The lowest price in a category of treatments (a priced option, or the bottom of a range), for its tile's "from". */
+const lowestTreatmentPrice = (items) =>
+  items.reduce((lowest, item) => {
+    const prices = item.price_type === 'options' ? (item.price_options ?? []).map((o) => Number(o.price)) : item.price_type === 'on_request' ? [] : [Number(item.price)]
+    return Math.min(lowest, ...prices.filter((p) => p > 0))
+  }, Infinity)
+
 /**
- * The skin clinic's counter: pick treatments, packages and products (or type
- * a consultation), choose the patient, take the payment, print. The server
- * prices every line again; one key per bill means pressing Charge twice, or
- * again after a dropped connection, never makes two bills.
+ * The skin clinic's counter, laid out as the Studio's sale screen: the menu on
+ * the left (tabs, search, category tiles, then the items), the bill on the
+ * right (the patient, the items, a discount, the payment, then the totals and
+ * Charge). Choose what was provided, choose the patient, take the payment,
+ * print. The server prices every line again; one key per bill means pressing
+ * Charge twice, or again after a dropped connection, never makes two bills.
  */
 export function ClinicBillScreen({ prefs }) {
   const { clinic } = useSession()
   const { treatments, categories, packages, products, isLoading, error, reload, bill, updateBill, resetBill } = useClinic()
   const [tab, setTab] = useState('treatments')
-  const [term, setTerm] = useState('')
   const [custom, setCustom] = useState({ kind: 'consultation', description: 'Consultation', unit_price: '' })
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState({})
   const [done, setDone] = useState(null)
 
-  const kind = CLINIC_TABS.find((t) => t.value === tab)?.kind
-  const shown = useMemo(() => {
-    const list = tab === 'treatments' ? treatments : tab === 'packages' ? packages : products.filter((p) => (tab === 'pharmacy' ? p.type === 'pharmacy' : p.type !== 'pharmacy'))
-    const search = term.trim().toLowerCase()
-    return search ? list.filter((item) => `${item.name} ${item.category ?? ''}`.toLowerCase().includes(search)) : list
-  }, [tab, term, treatments, packages, products])
-  const groups = useMemo(() => groupByCategory(shown, categories), [shown, categories])
+  const counts = useMemo(() => countsOnBill(bill.lines), [bill.lines])
+  const onBillOf = (kind) => new Map([...counts].filter(([key]) => key.startsWith(`${kind}:`)).map(([key, n]) => [key.slice(kind.length + 1), n]))
+  const typeOf = useMemo(() => new Map(products.map((p) => [p.uuid, p.type])), [products])
+  const linesOf = (test) => bill.lines.filter(test).length
+  const tabs = TABS.map((t) => ({
+    ...t,
+    count:
+      t.value === 'treatments'
+        ? linesOf((l) => l.kind === 'treatment')
+        : t.value === 'packages'
+          ? linesOf((l) => l.kind === 'package')
+          : t.value === 'products'
+            ? linesOf((l) => l.kind === 'product' && typeOf.get(l.uuid) !== 'pharmacy')
+            : t.value === 'pharmacy'
+              ? linesOf((l) => l.kind === 'product' && typeOf.get(l.uuid) === 'pharmacy')
+              : linesOf((l) => l.kind === 'consultation' || l.kind === 'other'),
+  }))
 
   const t = totals(bill)
   const problem = billProblem(bill)
   const methods = (clinic?.payment_methods ?? ['cash', 'card', 'bank_transfer', 'online']).map((value) => ({ value, label: METHOD_LABELS[value] ?? value }))
+  const isEmpty = bill.lines.length === 0
 
   const setLines = (next) => {
     updateBill((prev) => ({ lines: typeof next === 'function' ? next(prev.lines) : next }))
     setErrors({})
   }
+  const setQuantity = (id, value) =>
+    setLines((lines) => lines.map((l) => (l.id === id ? { ...l, quantity: Math.max(1, Math.min(l.max ?? Infinity, Math.floor(Number(value)) || 1)) } : l)))
+  const add = (kind) => (item) => setLines((lines) => addItem(lines, item, kind))
+  const takeOne = (kind) => (item) => setLines((lines) => removeOne(lines, item.uuid, kind))
 
   const charge = async () => {
     setSaving(true)
@@ -75,7 +121,7 @@ export function ClinicBillScreen({ prefs }) {
             notice = 'The bill is saved, but its appointment could not be marked done.'
           })
       }
-      setDone({ invoice, notice, tendered: t.change > 0 ? (t.paying + t.change) / 100 : null })
+      setDone({ invoice, notice, tendered: t.change > 0 ? t.tendered / 100 : null })
       // At once, with a new key: the next bill must never reuse this one's.
       resetBill()
       // What was sold is off the shelf now.
@@ -91,7 +137,7 @@ export function ClinicBillScreen({ prefs }) {
   if (done) {
     return (
       <div className="flex h-full flex-1 flex-col">
-        <TopBar title="Skin Clinic · Bill" subtitle={clinic?.name} />
+        <TopBar title="Sale complete" subtitle="Print the receipt, then start the next bill." />
         <ClinicReceiptView
           invoice={done.invoice}
           clinic={clinic}
@@ -105,237 +151,220 @@ export function ClinicBillScreen({ prefs }) {
     )
   }
 
-  return (
-    <div className="flex h-full flex-1 flex-col">
-      <TopBar
-        title="Skin Clinic · Bill"
-        subtitle="Choose what was provided, take the payment, print."
-        actions={
-          <Button variant="ghost" size="sm" icon={RefreshCw} onClick={reload} title="Load the clinic price list again">
-            Refresh
-          </Button>
-        }
-      />
-      <div className="flex min-h-0 flex-1">
-        <section className="scrollbar-thin flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-8 py-6 max-[1199px]:px-5">
-          <Segmented options={CLINIC_TABS.map(({ value, label }) => ({ value, label }))} value={tab} onChange={setTab} size="lg" />
-          {error && <ErrorBanner onRetry={reload}>{error}</ErrorBanner>}
+  const nothingLoaded = treatments.length + packages.length + products.length === 0
 
-          {tab === 'other' ? (
-            <div className="grid max-w-xl gap-3 rounded-2xl bg-white p-5 shadow-soft sm:grid-cols-2">
-              <SelectField
-                label="Type"
-                value={custom.kind}
-                onChange={(e) => setCustom({ ...custom, kind: e.target.value, description: e.target.value === 'consultation' ? 'Consultation' : '' })}
-                options={[
-                  { value: 'consultation', label: 'Consultation' },
-                  { value: 'other', label: 'Other' },
-                ]}
-              />
-              <TextField label="Price (PKR)" type="number" min="0" value={custom.unit_price} onChange={(e) => setCustom({ ...custom, unit_price: e.target.value })} />
-              <TextField className="sm:col-span-2" label="Description" value={custom.description} onChange={(e) => setCustom({ ...custom, description: e.target.value })} />
-              <Button
-                className="sm:col-span-2"
-                icon={Plus}
-                disabled={!custom.description.trim() || custom.unit_price === ''}
-                onClick={() => {
-                  setLines((lines) => addCustom(lines, custom))
-                  setCustom({ kind: 'other', description: '', unit_price: '' })
-                }}
-              >
-                Add to bill
-              </Button>
-            </div>
+  return (
+    <div className="flex h-full flex-1">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar
+          title="Treatments"
+          subtitle="Tap treatments, packages and products to add them to the bill, then choose the patient."
+          actions={
+            <Button variant="ghost" size="sm" icon={RefreshCw} onClick={reload} title="Load the clinic price list again">
+              Refresh
+            </Button>
+          }
+        />
+        <div className="flex min-h-0 flex-1 flex-col px-8 pt-6 max-[1199px]:px-5">
+          {error ? (
+            <ErrorBanner onRetry={reload}>Couldn&apos;t load the clinic price list. {error}</ErrorBanner>
+          ) : isLoading && nothingLoaded ? (
+            <Spinner label="Loading the clinic price list…" />
           ) : (
             <>
-              <TextField className="max-w-sm" icon={Search} placeholder="Search…" value={term} onChange={(e) => setTerm(e.target.value)} aria-label="Search the clinic price list" />
-              {isLoading && shown.length === 0 ? (
-                <Spinner label="Loading the clinic price list…" />
-              ) : shown.length === 0 ? (
-                <EmptyState title="Nothing here" description={term ? 'Try another search.' : 'Add it in the admin panel (Skin Clinic) first.'} />
+              <MenuTabs tabs={tabs} active={tab} onChange={setTab} />
+              {tab === 'treatments' ? (
+                <MenuGrid
+                  services={treatments}
+                  categories={categories}
+                  onBill={onBillOf('treatment')}
+                  onAdd={add('treatment')}
+                  onRemoveOne={takeOne('treatment')}
+                  describe={describeTreatment}
+                  fromPrice={lowestTreatmentPrice}
+                  noun="treatment"
+                  searchPlaceholder="Search the whole price list — e.g. laser, facial, peel…"
+                  emptyText="There are no treatments on the clinic's price list yet."
+                />
+              ) : tab === 'packages' ? (
+                <MenuGrid
+                  key="packages"
+                  flat
+                  services={packages}
+                  onBill={onBillOf('package')}
+                  onAdd={add('package')}
+                  onRemoveOne={takeOne('package')}
+                  describe={describePackage}
+                  noun="package"
+                  searchPlaceholder="Search packages…"
+                  emptyText="There are no packages yet. They are added in the admin panel (Skin Clinic → Packages)."
+                />
+              ) : tab === 'other' ? (
+                <div className="grid max-w-xl gap-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-soft sm:grid-cols-2">
+                  <SelectField
+                    label="Type"
+                    value={custom.kind}
+                    onChange={(e) => setCustom({ ...custom, kind: e.target.value, description: e.target.value === 'consultation' ? 'Consultation' : '' })}
+                    options={[
+                      { value: 'consultation', label: 'Consultation' },
+                      { value: 'other', label: 'Other' },
+                    ]}
+                  />
+                  <TextField label="Price (PKR)" type="number" min="0" value={custom.unit_price} onChange={(e) => setCustom({ ...custom, unit_price: e.target.value })} />
+                  <TextField className="sm:col-span-2" label="Description" value={custom.description} onChange={(e) => setCustom({ ...custom, description: e.target.value })} />
+                  <Button
+                    className="sm:col-span-2"
+                    icon={Plus}
+                    disabled={!custom.description.trim() || custom.unit_price === ''}
+                    onClick={() => {
+                      setLines((lines) => addCustom(lines, custom))
+                      setCustom({ kind: 'other', description: '', unit_price: '' })
+                    }}
+                  >
+                    Add to bill
+                  </Button>
+                </div>
               ) : (
-                groups.map((group) => (
-                  <div key={group.name} className="space-y-3">
-                    {group.name && <h2 className="font-display text-lg font-semibold text-neutral-800">{group.name}</h2>}
-                    <div className="grid grid-cols-3 gap-3 max-[1199px]:grid-cols-2">
-                      {group.items.map((item) => {
-                        const isProduct = kind === 'product'
-                        const unavailable = isProduct && (Number(item.stock_quantity) < 1 || item.is_expired)
-                        return (
-                          <button
-                            key={item.uuid}
-                            type="button"
-                            disabled={unavailable}
-                            onClick={() => setLines((lines) => addItem(lines, item, kind))}
-                            className="flex min-h-[104px] flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-4 text-left shadow-soft transition hover:border-primary/50 hover:shadow-md active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            <span className="font-semibold leading-snug text-neutral-900">{item.name}</span>
-                            <span className="mt-2 flex items-end justify-between gap-2">
-                              <span className="whitespace-nowrap text-xs text-neutral-500">
-                                {isProduct
-                                  ? item.is_expired
-                                    ? 'Expired'
-                                    : Number(item.stock_quantity) < 1
-                                      ? 'Out of stock'
-                                      : `${item.stock_quantity} in stock`
-                                  : item.sessions_count
-                                    ? `${item.sessions_count} sessions`
-                                    : item.duration_minutes
-                                      ? `${item.duration_minutes} min`
-                                      : ''}
-                                {item.requires_prescription && ' · Rx'}
-                              </span>
-                              <span className="text-right text-sm font-bold text-primary">{kind === 'treatment' ? priceLabel(item, money) : money(item.price)}</span>
-                            </span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                ))
+                <ProductTiles
+                  key={tab}
+                  products={products.filter((p) => (tab === 'pharmacy' ? p.type === 'pharmacy' : p.type !== 'pharmacy'))}
+                  currency="PKR"
+                  quantityOf={(p) => counts.get(`product:${p.uuid}`) ?? 0}
+                  onAdd={add('product')}
+                  onRemoveOne={takeOne('product')}
+                  stockOf={(p) => Number(p.stock_quantity ?? 0)}
+                  unavailable={(p) => (p.is_expired ? 'Expired' : null)}
+                  tag={(p) => (p.requires_prescription ? 'Prescription' : null)}
+                  searchPlaceholder={tab === 'pharmacy' ? 'Search medicines — name or code…' : 'Search products — name or code…'}
+                  emptyTitle={tab === 'pharmacy' ? 'No medicines yet' : 'No products yet'}
+                  emptyDescription="They are added in the admin panel (Skin Clinic → Products / Pharmacy)."
+                />
               )}
             </>
           )}
-        </section>
+        </div>
+      </div>
 
-        {/* The lines scroll; the payment and Charge stay in view. */}
-        <aside className="flex w-[410px] shrink-0 flex-col border-l border-neutral-200 bg-white max-[1199px]:w-[360px]" inert={saving}>
-          <div className="scrollbar-thin flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-5">
+      {/* The bill: the same panel as the Studio's. The lines scroll; the totals and Charge stay in view. */}
+      <BillPanel inert={saving}>
+        <SingleBillHeader count={bill.lines.length} />
+        {!isEmpty && <ClearBillButton onClick={resetBill} disabled={saving} />}
+
+        <div className="scrollbar-thin flex-1 space-y-5 overflow-y-auto px-6 py-5">
+          <div>
+            <SectionLabel>Patient</SectionLabel>
             <PatientPicker patient={bill.patient} onChange={(patient) => updateBill({ patient })} />
-            {errors.patient_uuid && <p className="-mt-2 text-xs text-error">{errors.patient_uuid}</p>}
+            {errors.patient_uuid && <p className="mt-1 text-xs text-error">{errors.patient_uuid}</p>}
             {bill.appointment && (
-              <p className="rounded-lg bg-primary-tint px-3 py-2 text-xs text-primary-text">
+              <p className="mt-2 rounded-lg bg-primary-tint px-3 py-2 text-xs text-primary-text">
                 From the appointment at {new Date(bill.appointment.scheduled_at).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })}. It is marked done when this bill is saved.
               </p>
             )}
-
-            {bill.lines.length === 0 ? (
-              <EmptyState icon={ShoppingCart} title="The bill is empty" description="Tap a treatment, package or product to add it." />
-            ) : (
-              <ul className="divide-y divide-neutral-100">
-                {bill.lines.map((line, index) => (
-                  <li key={line.id} className="py-3">
-                    <div className="flex items-center gap-2">
-                      <span className="min-w-0 flex-1 text-sm font-semibold text-neutral-900">
-                        {line.name}
-                        {line.category && <span className="block truncate text-xs font-normal text-neutral-500">{line.category}</span>}
-                      </span>
-                      <span className="flex items-center rounded-lg border border-neutral-200">
-                        <button type="button" aria-label={`One less ${line.name}`} className="p-2 text-neutral-500 hover:text-primary" onClick={() => setLines((lines) => changeQuantity(lines, line.id, -1))}>
-                          {line.quantity === 1 ? <Trash2 size={15} /> : <Minus size={15} />}
-                        </button>
-                        <span className="w-7 text-center text-sm font-semibold tabular-nums">{line.quantity}</span>
-                        <button
-                          type="button"
-                          aria-label={`One more ${line.name}`}
-                          disabled={line.max !== undefined && line.quantity >= line.max}
-                          className="p-2 text-neutral-500 hover:text-primary disabled:opacity-30"
-                          onClick={() => setLines((lines) => changeQuantity(lines, line.id, 1))}
-                        >
-                          <Plus size={15} />
-                        </button>
-                      </span>
-                      <span className="w-24 text-right text-sm font-semibold tabular-nums">{money((paisa(line.unit_price) * line.quantity) / 100)}</span>
-                    </div>
-                    {line.pricing && <LinePrice line={line} onChange={(patch) => setLines((lines) => lines.map((l) => (l.id === line.id ? { ...l, ...patch } : l)))} />}
-                    {errors[`items.${index}`] && <p className="mt-1 text-xs text-error">{errors[`items.${index}`]}</p>}
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {t.needsRx && (
-              <label className="flex items-start gap-2.5 rounded-xl bg-warning-tint px-3.5 py-3 text-sm text-warning">
-                <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]" checked={bill.prescription} onChange={(e) => updateBill({ prescription: e.target.checked })} />
-                I have seen the prescription.
-              </label>
-            )}
           </div>
 
-          <div className="space-y-3 border-t border-neutral-200 px-5 pb-4 pt-3">
-            <div className="grid grid-cols-2 gap-3">
-              <TextField label="Discount (PKR)" type="number" min="0" value={bill.discount} error={errors.discount} onChange={(e) => updateBill({ discount: e.target.value })} />
-              <TextField label={bill.method === 'cash' ? 'Cash received' : 'Paying now'} type="number" min="0" placeholder={(t.total / 100).toFixed(0)} value={bill.paid} error={errors.paid_amount} onChange={(e) => updateBill({ paid: e.target.value })} />
-            </div>
-            {t.total > 0 && (
-              <>
-                <Segmented options={methods} value={bill.method} onChange={(method) => updateBill({ method })} />
-                {bill.method !== 'cash' && <TextField label="Reference" placeholder="Card slip or transfer no." value={bill.reference} onChange={(e) => updateBill({ reference: e.target.value })} />}
-              </>
-            )}
+          <BillItems empty={isEmpty} emptyText="Tap treatments, packages or products to add them.">
+            {bill.lines.map((line, index) => (
+              <BillLineRow
+                key={line.id}
+                label={line.name}
+                detail={line.pricing ? line.category : `${money(line.unit_price)} each`}
+                stepper={
+                  <QuantityStepper
+                    label={line.name}
+                    quantity={line.quantity}
+                    max={line.max}
+                    onChange={(value) => setQuantity(line.id, value)}
+                    onRemove={() => setLines((lines) => lines.filter((l) => l.id !== line.id))}
+                  />
+                }
+                amount={money((paisa(line.unit_price) * line.quantity) / 100)}
+                onRemove={() => setLines((lines) => lines.filter((l) => l.id !== line.id))}
+              >
+                {line.pricing && <LinePrice line={line} onChange={(patch) => setLines((lines) => lines.map((l) => (l.id === line.id ? { ...l, ...patch } : l)))} />}
+                {errors[`items.${index}`] && <p className="mt-1 text-[11px] text-error">{errors[`items.${index}`]}</p>}
+              </BillLineRow>
+            ))}
+          </BillItems>
 
-            <dl className="space-y-0.5 text-sm">
-              {paisa(bill.discount) > 0 && (
-                <div className="flex justify-between text-neutral-600">
-                  <dt>Less discount</dt>
-                  <dd className="tabular-nums">
-                    {money(t.subtotal / 100)} - {money(paisa(bill.discount) / 100)}
-                  </dd>
-                </div>
-              )}
-              <div className="flex items-end justify-between">
-                <dt className="font-semibold">Total</dt>
-                <dd className="font-display text-3xl font-semibold tabular-nums text-neutral-900">{money(t.total / 100)}</dd>
-              </div>
-              {t.change > 0 && (
-                <div className="flex justify-between font-semibold text-success">
-                  <dt>Change to give</dt>
-                  <dd className="tabular-nums">{money(t.change / 100)}</dd>
-                </div>
-              )}
-              {t.due > 0 && (
-                <div className="flex justify-between font-semibold text-warning">
-                  <dt>Still due</dt>
-                  <dd className="tabular-nums">{money(t.due / 100)}</dd>
-                </div>
-              )}
-            </dl>
+          {t.needsRx && (
+            <label className="flex items-start gap-2.5 rounded-xl bg-warning-tint px-3.5 py-3 text-sm text-warning">
+              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]" checked={bill.prescription} onChange={(e) => updateBill({ prescription: e.target.checked })} />
+              I have seen the prescription.
+            </label>
+          )}
 
-            {(errors._ || (problem && bill.lines.length > 0)) && <p className="text-sm text-error">{errors._ ?? problem}</p>}
-            <div className="flex gap-2">
-              {bill.lines.length > 0 && (
-                <Button variant="outline" size="lg" disabled={saving} onClick={resetBill} title="Clear this bill">
-                  Clear
-                </Button>
-              )}
-              <Button size="lg" className="flex-1" disabled={Boolean(problem)} isLoading={saving} onClick={charge}>
-                {bill.lines.length === 0 ? 'Charge' : t.paying > 0 ? `Charge ${money(t.paying / 100)}` : 'Save unpaid'}
-              </Button>
-            </div>
-          </div>
-        </aside>
-      </div>
+          {!isEmpty && (
+            <>
+              <TextField label="Discount (PKR)" type="number" min="0" inputMode="decimal" placeholder="Optional" value={bill.discount} error={errors.discount} onChange={(e) => updateBill({ discount: e.target.value })} />
+              <PaymentControl
+                methods={methods}
+                payment={{ method: bill.method, tendered: bill.tendered, reference: bill.reference }}
+                onChange={(payment) => updateBill({ method: payment.method, tendered: payment.tendered, reference: payment.reference })}
+                total={t.paying / 100}
+                currency="PKR"
+              />
+              <PartPayment amount={bill.paid} total={t.total / 100} onChange={(paid) => updateBill({ paid })} />
+            </>
+          )}
+        </div>
+
+        <BillFooter
+          subtotal={t.subtotal / 100}
+          discount={Math.min(t.subtotal, paisa(bill.discount)) / 100}
+          total={t.total / 100}
+          paidNow={t.paying / 100}
+          currency="PKR"
+          error={errors._ ?? (problem && !isEmpty ? problem : null)}
+          onCharge={charge}
+          isCharging={saving}
+          disabled={Boolean(problem)}
+        />
+      </BillPanel>
     </div>
   )
 }
 
-/** The price of a treatment with no single one: its option, or a figure within its range. */
+/** The price of a treatment with no single one: its option, or a figure within its range — under the line, as the Studio's "Price each". */
 function LinePrice({ line, onChange }) {
   const { price_type: type, price_options: options = [], price, max_price: max, price_note: note } = line.pricing
-  const problem = linePriceProblem(line)
+  const problem = line.unit_price !== '' ? linePriceProblem(line) : null
   if (type === 'options') {
     return (
-      <SelectField
-        className="mt-2"
-        aria-label={`${line.name} option`}
-        value={line.option}
-        options={options.map((o) => ({ value: o.name, label: `${o.name} · ${money(o.price)}` }))}
-        onChange={(e) => onChange({ option: e.target.value, unit_price: options.find((o) => o.name === e.target.value)?.price ?? '' })}
-      />
+      <label className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-neutral-500">
+        Option
+        <select
+          aria-label={`${line.name} option`}
+          value={line.option}
+          onChange={(e) => onChange({ option: e.target.value, unit_price: options.find((o) => o.name === e.target.value)?.price ?? '' })}
+          className="h-9 min-w-0 flex-1 rounded-lg border border-neutral-200 bg-white px-2 text-sm text-neutral-900 focus:border-primary focus:outline-none"
+        >
+          {options.map((o) => (
+            <option key={o.name} value={o.name}>
+              {o.name} · {money(o.price)}
+            </option>
+          ))}
+        </select>
+      </label>
     )
   }
   return (
-    <TextField
-      className="mt-2"
-      aria-label={`${line.name} price`}
-      type="number"
-      min={type === 'range' ? price : 0}
-      max={type === 'range' ? max : undefined}
-      placeholder={type === 'range' ? `${money(price)} – ${money(max)}` : 'Agreed price'}
-      hint={type === 'range' ? `From ${money(price)} to ${money(max)}` : note || 'Price on request: type the agreed price'}
-      error={line.unit_price !== '' ? problem : null}
-      value={line.unit_price}
-      onChange={(e) => onChange({ unit_price: e.target.value })}
-    />
+    <div className="mt-1.5 flex items-center justify-between gap-2">
+      <p className={`min-w-0 text-[11px] ${problem ? 'text-error' : 'text-neutral-500'}`}>{problem ?? (type === 'range' ? `From ${money(price)} to ${money(max)}` : note || 'Price on request: type the agreed price')}</p>
+      <label className="flex shrink-0 items-center gap-2 text-[11px] text-neutral-500">
+        Price each
+        <input
+          type="number"
+          min={type === 'range' ? price : 0}
+          max={type === 'range' ? max : undefined}
+          step="any"
+          inputMode="decimal"
+          placeholder={type === 'range' ? '' : 'Agreed price'}
+          value={line.unit_price}
+          onChange={(e) => onChange({ unit_price: e.target.value })}
+          className={`h-9 w-24 rounded-lg border px-2 text-right text-sm text-neutral-900 focus:border-primary focus:outline-none ${problem ? 'border-error' : 'border-neutral-200'}`}
+          aria-label={`${line.name} price`}
+        />
+      </label>
+    </div>
   )
 }

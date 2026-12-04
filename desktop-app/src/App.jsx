@@ -48,13 +48,16 @@ const CLINIC_SCREENS = {
 // Selling needs an open counter: these screens show Day Open until it is.
 const NEEDS_OPEN_COUNTER = new Set(['sale', 'deals'])
 
-function DayOpenScreen({ onNavigate }) {
+// Stands in for Services or Deals & Packages until the counter is open; once it is, the screen the
+// cashier chose shows by itself. It sends nowhere: a "go to Services" when opening finished could land
+// after the cashier had already moved on, and take them back (QA 2026-12-04).
+function DayOpenScreen() {
   return (
     <div className="flex h-full flex-1 flex-col">
       <TopBar title="Day Open" subtitle="Open the counter before taking the first payment." />
       <div className="flex flex-1 items-start justify-center overflow-y-auto px-8 py-12">
         <div className="w-[440px] rounded-2xl bg-white p-6 shadow-soft">
-          <DayOpenForm onOpened={() => onNavigate('sale')} />
+          <DayOpenForm />
         </div>
       </div>
     </div>

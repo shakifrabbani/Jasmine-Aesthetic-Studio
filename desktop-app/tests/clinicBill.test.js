@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addCustom, addItem, billProblem, changeQuantity, emptyBill, groupByCategory, invoicePayload, linePriceProblem, totals } from '../src/lib/clinicBill.js'
+import { addCustom, addItem, billProblem, changeQuantity, countsOnBill, emptyBill, groupByCategory, invoicePayload, linePriceProblem, removeOne, totals } from '../src/lib/clinicBill.js'
 
 const facial = { uuid: 't1', name: 'HydraFacial', price: '6000.00', price_type: 'fixed' }
 const range = { uuid: 't2', name: 'Laser', price: '6000.00', max_price: '9000.00', price_type: 'range' }
@@ -26,12 +26,30 @@ test('stock is the most a product can be billed, and the last one taken off remo
   assert.deepEqual(lines, [])
 })
 
-test('cash over the total is change, not payment; a card can never overpay', () => {
+test('cash handed over beyond the bill is change, not payment; nobody can pay more than the bill', () => {
   const lines = addItem([], facial, 'treatment')
-  assert.deepEqual([totals(bill({ lines, paid: '7000' })).paying, totals(bill({ lines, paid: '7000' })).change], [600000, 100000])
-  assert.equal(invoicePayload(bill({ lines, paid: '7000' })).paid_amount, 6000)
-  assert.equal(billProblem(bill({ lines, paid: '7000' })), null)
+  const cash = bill({ lines, tendered: '7000' })
+  assert.deepEqual([totals(cash).paying, totals(cash).change], [600000, 100000])
+  assert.equal(invoicePayload(cash).paid_amount, 6000)
+  assert.equal(billProblem(cash), null)
+  // Paying now (a part payment) above the bill is refused, whatever the method.
+  assert.match(billProblem(bill({ lines, paid: '7000' })), /More than the total/)
   assert.match(billProblem(bill({ lines, paid: '7000', method: 'card' })), /More than the total/)
+  // Less cash than is being paid is a mistake, not a part payment (that is chosen on its own).
+  assert.match(billProblem(bill({ lines, tendered: '5000' })), /cash received is less/)
+  assert.equal(billProblem(bill({ lines, tendered: '1000', paid: '1000' })), null)
+  // A card has no cash handed over: no change.
+  assert.equal(totals(bill({ lines, tendered: '7000', method: 'card' })).change, 0)
+})
+
+test("a tile shows how many of its item are on the bill, and its − takes one off", () => {
+  let lines = addItem(addItem([], facial, 'treatment'), facial, 'treatment')
+  assert.equal(countsOnBill(lines).get(`treatment:${facial.uuid}`), 2)
+  lines = removeOne(lines, facial.uuid, 'treatment')
+  assert.equal(countsOnBill(lines).get(`treatment:${facial.uuid}`), 1)
+  lines = removeOne(lines, facial.uuid, 'treatment')
+  assert.deepEqual(lines, [])
+  assert.deepEqual(removeOne([], 'nothing', 'treatment'), [])
 })
 
 test('a part payment leaves the rest due, and nothing paid sends no method', () => {

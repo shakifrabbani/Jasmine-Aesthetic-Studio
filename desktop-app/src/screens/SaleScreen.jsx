@@ -12,6 +12,7 @@ import { provisionalInvoice } from '../lib/register'
 import { formatDateTime } from '../lib/format'
 import { TopBar } from '../components/layout/TopBar'
 import { MenuGrid } from '../components/sale/MenuGrid'
+import { MenuTabs } from '../components/sale/MenuTabs'
 import { ProductGrid } from '../components/sale/ProductGrid'
 import { CartPanel } from '../components/sale/CartPanel'
 import { ReceiptView } from '../components/receipt/ReceiptView'
@@ -172,10 +173,14 @@ export function SaleScreen({ prefs, onSaleCompleted }) {
             <Spinner label="Loading the menu…" />
           ) : (
             <>
-              <div className="mb-4 flex shrink-0 gap-2" role="tablist" aria-label="Menu">
-                <MenuTab active={menuTab === 'services'} onClick={() => setMenuTab('services')} icon={ShoppingBag} label="Services" />
-                <MenuTab active={menuTab === 'products'} onClick={() => setMenuTab('products')} icon={Package} label="Products" count={cart.lines.filter(isProductLine).length} />
-              </div>
+              <MenuTabs
+                active={menuTab}
+                onChange={setMenuTab}
+                tabs={[
+                  { value: 'services', label: 'Services', icon: ShoppingBag },
+                  { value: 'products', label: 'Products', icon: Package, count: cart.lines.filter(isProductLine).length },
+                ]}
+              />
               {menuTab === 'products' ? (
                 <ProductGrid />
               ) : (
@@ -188,24 +193,5 @@ export function SaleScreen({ prefs, onSaleCompleted }) {
 
       <CartPanel payment={payment} onPaymentChange={setPayment} onCharge={charge} isCharging={isCharging} error={shownChargeError ?? (attempted ? (Object.values(problems)[0] ?? null) : null)} problems={attempted ? problems : {}} />
     </div>
-  )
-}
-
-/** One of the menu's two tabs; `count` is how many of its items are already on the bill. */
-function MenuTab({ active, onClick, icon: Icon, label, count = 0 }) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={`flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors ${
-        active ? 'bg-primary text-white shadow-md shadow-primary/25' : 'bg-white text-neutral-600 hover:bg-primary-tint hover:text-primary-text'
-      }`}
-    >
-      <Icon size={16} />
-      {label}
-      {count > 0 && <span className={`rounded-full px-1.5 text-xs font-bold ${active ? 'bg-white text-primary-text' : 'bg-primary text-white'}`}>{count}</span>}
-    </button>
   )
 }

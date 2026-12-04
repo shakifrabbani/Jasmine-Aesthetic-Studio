@@ -3,14 +3,46 @@ import { Check, ChevronLeft, Clock, Minus, Search, Sparkles, X } from 'lucide-re
 import { menuCategories, startingPrice } from '../../lib/catalog'
 import { formatMoney } from '../../lib/format'
 
+/** How a Studio service shows its price and time on its tile. */
+function describeService(service, currency) {
+  const discounted = service.discount_price != null && service.discount_price < service.price
+  return {
+    meta: service.duration_minutes ? (
+      <>
+        <Clock size={12} /> {service.duration_minutes} min
+      </>
+    ) : null,
+    price: formatMoney(service.effective_price, currency),
+    wasPrice: discounted ? formatMoney(service.price, currency) : null,
+  }
+}
+
 /**
  * The menu in two steps: pick a category (photo tiles, in the order and with
  * the pictures set under Catalogue → Categories in the admin panel), then tap
  * its services onto the bill. Every tap on a service puts one more of it on
  * the bill (a tile shows how many, with a − to take one back off). Typing in the search box skips the steps and
  * looks through the whole menu.
+ *
+ * The Skin Clinic's counter uses the same grid for its treatments and
+ * packages: `describe` says what a tile shows (its time and price),
+ * `fromPrice` the "from" on a category, `noun` what the items are called, and
+ * `flat` lists them all at once (no categories to step through).
  */
-export function MenuGrid({ services, categories: menuOrder, onBill, onAdd, onRemoveOne, currency }) {
+export function MenuGrid({
+  services,
+  categories: menuOrder,
+  onBill,
+  onAdd,
+  onRemoveOne,
+  currency,
+  describe = describeService,
+  fromPrice = startingPrice,
+  noun = 'service',
+  searchPlaceholder = 'Search the whole menu — e.g. gel, acrylic, facial…',
+  emptyText = "There are no services on this branch's menu yet.",
+  flat = false,
+}) {
   const [query, setQuery] = useState('')
   const [openSlug, setOpenSlug] = useState(null)
 
@@ -25,7 +57,8 @@ export function MenuGrid({ services, categories: menuOrder, onBill, onAdd, onRem
     [services, term],
   )
 
-  const view = term ? 'search' : open ? `category:${open.slug}` : 'categories'
+  const view = term ? 'search' : flat ? 'all' : open ? `category:${open.slug}` : 'categories'
+  const shown = term ? matches : flat ? services : (open?.services ?? [])
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -34,7 +67,7 @@ export function MenuGrid({ services, categories: menuOrder, onBill, onAdd, onRem
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search the whole menu — e.g. gel, acrylic, facial…"
+          placeholder={searchPlaceholder}
           className="h-12 w-full rounded-2xl border border-neutral-200 bg-white pl-11 pr-10 text-[15px] shadow-soft focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
         {query && (
@@ -48,6 +81,8 @@ export function MenuGrid({ services, categories: menuOrder, onBill, onAdd, onRem
         <p className="mt-4 shrink-0 text-sm text-neutral-500">
           {matches.length} result{matches.length === 1 ? '' : 's'} for “{query.trim()}” across the menu
         </p>
+      ) : flat ? (
+        <p className="mt-4 shrink-0 text-sm text-neutral-500">Tap one to add it to the bill.</p>
       ) : open ? (
         <div className="scrollbar-hide mt-4 flex shrink-0 gap-2 overflow-x-auto pb-1">
           <button
@@ -71,7 +106,7 @@ export function MenuGrid({ services, categories: menuOrder, onBill, onAdd, onRem
           ))}
         </div>
       ) : (
-        <p className="mt-4 shrink-0 text-sm text-neutral-500">Choose a category to see its services.</p>
+        <p className="mt-4 shrink-0 text-sm text-neutral-500">Choose a category to see its {noun}s.</p>
       )}
 
       {/* Keyed by view so each step (and each category) starts scrolled to the top. */}
@@ -82,26 +117,29 @@ export function MenuGrid({ services, categories: menuOrder, onBill, onAdd, onRem
               key={category.slug}
               category={category}
               onBill={category.services.reduce((units, service) => units + (onBill.get(service.uuid) ?? 0), 0)}
+              from={fromPrice(category.services)}
+              noun={noun}
               currency={currency}
               onOpen={() => setOpenSlug(category.slug)}
             />
           ))}
-          {categories.length === 0 && <p className="col-span-full py-10 text-center text-sm text-neutral-400">There are no services on this branch&apos;s menu yet.</p>}
+          {categories.length === 0 && <p className="col-span-full py-10 text-center text-sm text-neutral-400">{emptyText}</p>}
         </div>
       ) : (
         <div key={view} className="scrollbar-thin mt-4 grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-3 overflow-y-auto pb-4 pr-1 xl:grid-cols-3">
-          {(term ? matches : open.services).map((service) => (
+          {shown.map((service) => (
             <ServiceTile
               key={service.uuid}
               service={service}
               quantity={onBill.get(service.uuid) ?? 0}
-              showCategory={Boolean(term)}
-              currency={currency}
+              showCategory={Boolean(term) && Boolean(service.category)}
+              look={describe(service, currency)}
               onAdd={onAdd}
               onRemoveOne={onRemoveOne}
             />
           ))}
           {term && matches.length === 0 && <p className="col-span-full py-10 text-center text-sm text-neutral-400">Nothing on the menu matches “{query.trim()}”.</p>}
+          {!term && flat && services.length === 0 && <p className="col-span-full py-10 text-center text-sm text-neutral-400">{emptyText}</p>}
         </div>
       )}
     </div>
@@ -109,7 +147,7 @@ export function MenuGrid({ services, categories: menuOrder, onBill, onAdd, onRem
 }
 
 /** A category's picture from the admin (or the placeholder until one is added), its name, size and starting price. */
-function CategoryTile({ category, onBill, currency, onOpen }) {
+function CategoryTile({ category, onBill, from, noun, currency, onOpen }) {
   const [failed, setFailed] = useState(false)
   const photo = failed ? null : category.photo
   const count = category.services.length
@@ -137,14 +175,17 @@ function CategoryTile({ category, onBill, currency, onOpen }) {
           </span>
         )}
         <span className="absolute bottom-2 right-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-neutral-700 shadow-sm">
-          {count} service{count === 1 ? '' : 's'}
+          {count} {noun}
+          {count === 1 ? '' : 's'}
         </span>
       </div>
       <div className="px-3.5 py-3">
         <p className="text-[15px] font-semibold leading-snug text-neutral-900">{category.name}</p>
-        <p className="mt-0.5 text-xs text-neutral-500">
-          from <span className="font-semibold text-primary-text">{formatMoney(startingPrice(category.services), currency)}</span>
-        </p>
+        {Number.isFinite(from) && from > 0 && (
+          <p className="mt-0.5 text-xs text-neutral-500">
+            from <span className="font-semibold text-primary-text">{formatMoney(from, currency)}</span>
+          </p>
+        )}
       </div>
     </button>
   )
@@ -155,8 +196,7 @@ function CategoryTile({ category, onBill, currency, onOpen }) {
  * there the tile shows how many, with a − beside the count to take one back.
  * (The − sits next to the tile, not inside it — a button can't hold a button.)
  */
-function ServiceTile({ service, quantity, showCategory, currency, onAdd, onRemoveOne }) {
-  const discounted = service.discount_price != null && service.discount_price < service.price
+function ServiceTile({ service, quantity, showCategory, look, onAdd, onRemoveOne }) {
   const selected = quantity > 0
 
   return (
@@ -173,17 +213,12 @@ function ServiceTile({ service, quantity, showCategory, currency, onAdd, onRemov
           {showCategory && <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">{service.category}</p>}
           <p className="mt-0.5 font-semibold leading-snug text-neutral-900">{service.name}</p>
         </div>
-        <div className="mt-3 flex items-end justify-between gap-2">
-          <span className="flex items-center gap-1 text-xs whitespace-nowrap text-neutral-500">
-            {service.duration_minutes ? (
-              <>
-                <Clock size={12} /> {service.duration_minutes} min
-              </>
-            ) : null}
-          </span>
-          <span className="text-right">
-            {discounted && <span className="block text-[11px] text-neutral-400 line-through">{formatMoney(service.price, currency)}</span>}
-            <span className="font-bold text-primary-text">{formatMoney(service.effective_price, currency)}</span>
+        {/* A long price (a range) goes under the time rather than breaking in two. */}
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
+          <span className="flex items-center gap-1 text-xs whitespace-nowrap text-neutral-500">{look.meta}</span>
+          <span className="ml-auto whitespace-nowrap text-right">
+            {look.wasPrice && <span className="block text-[11px] text-neutral-400 line-through">{look.wasPrice}</span>}
+            <span className="font-bold text-primary-text">{look.price}</span>
           </span>
         </div>
       </button>

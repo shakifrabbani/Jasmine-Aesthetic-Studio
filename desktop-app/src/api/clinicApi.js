@@ -20,6 +20,11 @@ export const clinicApi = {
   invoices: (params) => apiClient.get('/clinic/invoices', { params: { per_page: 50, ...params } }).then((r) => r.data),
 
   appointments: (date) => apiClient.get('/clinic/appointments', { params: { from: date, to: date, per_page: 100 } }).then((r) => r.data.data),
+  // Every request still waiting to be confirmed, from `from` on (the website books days ahead), earliest first.
+  waitingRequests: (from) =>
+    apiClient
+      .get('/clinic/appointments', { params: { from, 'filter[status]': 'pending', per_page: 100 } })
+      .then((r) => [...r.data.data].sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))),
   // An update carries the whole appointment; only its status changes here.
   setAppointmentStatus: (row, status) =>
     apiClient

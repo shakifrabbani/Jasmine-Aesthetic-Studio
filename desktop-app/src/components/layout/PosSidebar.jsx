@@ -1,4 +1,9 @@
-import { CalendarClock, FileText, HandCoins, LogOut, MonitorPlay, Receipt, Settings, ShoppingBag, Sparkles, Store } from 'lucide-react'
+import { CalendarClock, FileText, HandCoins, LogOut, MonitorPlay, Settings, ShoppingBag, Sparkles, Store } from 'lucide-react'
+import { clinicApi } from '../../api/clinicApi'
+import { posApi } from '../../api/posApi'
+import { usePolling } from '../../hooks/usePolling'
+import { localDateIso } from '../../lib/format'
+import { useClinic } from '../../providers/ClinicContext'
 import { useSession } from '../../providers/SessionContext'
 import { useTabs } from '../../providers/TabsContext'
 import { useSync } from '../../providers/SyncContext'
@@ -20,9 +25,10 @@ export const NAV = [
   { key: 'counter', label: 'Counter', icon: Store },
 ]
 
-// The skin clinic's side, for a POS login the Super Admin allowed the clinic.
+// The skin clinic's side, for a POS login the Super Admin allowed the clinic:
+// laid out as the Studio's (its first screen is the sale, under the same icon).
 const CLINIC_NAV = [
-  { key: 'bill', label: 'Billing', icon: Receipt },
+  { key: 'bill', label: 'Treatments', icon: ShoppingBag },
   { key: 'appointments', label: 'Appointments', icon: CalendarClock },
   { key: 'invoices', label: 'Invoices', icon: FileText },
 ]
@@ -66,6 +72,17 @@ export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScr
   const { status } = useSync()
   const register = useRegister()
   const openBills = tabs.filter((tab) => !isEmptyCart(tab.cart)).length
+  // The clinic's bill (one at a time) shows as one open bill, as the Studio's do.
+  const clinicBillOpen = (useClinic()?.bill?.lines?.length ?? 0) > 0
+  // Booking requests waiting to be confirmed, from today on, for the business on screen: a website
+  // booking shows on Appointments within a minute, whatever screen the till is on.
+  const waiting = usePolling(
+    (options) =>
+      isClinic ? clinicApi.waitingRequests(localDateIso()) : posApi.appointments(branch?.uuid, { date_from: localDateIso(), 'filter[status]': 'pending' }, options),
+    [workspace, branch?.uuid],
+    60000,
+  )
+  const waitingCount = waiting.data?.length ?? 0
 
   // Unsynced sales stay on this till (they sync when a login of this branch signs in again).
   const signOut = () => {
@@ -136,8 +153,16 @@ export function PosSidebar({ active, onNavigate, onOpenSettings, onShowClientScr
             >
               <Icon size={19} className="shrink-0" />
               <span className="flex-1 truncate">{label}</span>
-              {!isClinic && key === 'sale' && openBills > 0 && (
-                <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${isActive ? 'bg-primary text-white' : 'bg-primary-light text-sidebar'}`}>{openBills}</span>
+              {((!isClinic && key === 'sale' && openBills > 0) || (isClinic && key === 'bill' && clinicBillOpen)) && (
+                <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${isActive ? 'bg-primary text-white' : 'bg-primary-light text-sidebar'}`}>{isClinic ? 1 : openBills}</span>
+              )}
+              {key === 'appointments' && waitingCount > 0 && (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-bold ${isActive ? 'bg-warning text-white' : 'bg-warning-tint text-warning'}`}
+                  title={`${waitingCount} booking request${waitingCount === 1 ? '' : 's'} waiting to be confirmed`}
+                >
+                  {waitingCount}
+                </span>
               )}
               {!isClinic && key === 'counter' && register.available && (
                 <span className={`h-2 w-2 rounded-full ${register.session ? 'bg-success' : 'bg-warning'}`} title={register.session ? 'Open' : 'Not open'} />
