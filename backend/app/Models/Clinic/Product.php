@@ -64,12 +64,15 @@ class Product extends ClinicModel
     public function afterSave(bool $created, ?User $user): void
     {
         if ($created && $this->openingStock > 0) {
-            $this->move($this->openingStock, 'restock', $user, 'Opening stock');
+            $this->move($this->openingStock, 'restock', $user, 'Opening stock', null, $this->cost_price !== null ? (float) $this->cost_price : null);
         }
     }
 
-    /** The only way stock changes. Call inside a transaction, with the row locked. */
-    public function move(int $change, string $type, ?User $user, ?string $note = null, ?int $invoiceId = null): void
+    /**
+     * The only way stock changes. Call inside a transaction, with the row locked.
+     * $unitCost: what one cost on a restock (a purchase), kept with the movement.
+     */
+    public function move(int $change, string $type, ?User $user, ?string $note = null, ?int $invoiceId = null, ?float $unitCost = null): void
     {
         $balance = $this->stock_quantity + $change;
         if ($balance < 0) {
@@ -80,7 +83,7 @@ class Product extends ClinicModel
         $this->forceFill(['stock_quantity' => $balance])->saveQuietly();
         \Illuminate\Support\Facades\DB::table('clinic_stock_movements')->insert([
             'product_id' => $this->id, 'invoice_id' => $invoiceId, 'user_id' => $user?->id, 'type' => $type,
-            'change' => $change, 'balance' => $balance, 'note' => $note, 'created_at' => now(), 'updated_at' => now(),
+            'change' => $change, 'balance' => $balance, 'unit_cost' => $unitCost, 'note' => $note, 'created_at' => now(), 'updated_at' => now(),
         ]);
 
         if (! $wasLow && $this->isLow()) {
@@ -98,9 +101,17 @@ class Product extends ClinicModel
         return $this->expires_on !== null && $this->expires_on->lt(today());
     }
 
+    /** Days before expiry when a medicine is flagged, to be sold or returned first. */
+    public const int EXPIRY_WARNING_DAYS = 30;
+
+    public function expiresSoon(): bool
+    {
+        return $this->expires_on !== null && ! $this->isExpired() && $this->expires_on->lte(today()->addDays(self::EXPIRY_WARNING_DAYS));
+    }
+
     public function toApi(?User $user): array
     {
-        $data = parent::toApi($user) + ['is_low' => $this->isLow(), 'is_expired' => $this->isExpired()];
+        $data = parent::toApi($user) + ['is_low' => $this->isLow(), 'is_expired' => $this->isExpired(), 'expires_soon' => $this->expiresSoon()];
         if (! \App\Support\ClinicAccess::can($user, 'products', 'manage')) {
             unset($data['cost_price']);
         }

@@ -139,6 +139,7 @@ Route::middleware(['auth:sanctum', 'branch.context', 'clinic'])->prefix('clinic'
     Route::post('/notifications/read', [ClinicController::class, 'readNotifications'])->name('notifications.read');
     Route::get('/audit', [ClinicController::class, 'audit'])->name('audit');
     Route::post('/invoices', [ClinicController::class, 'storeInvoice'])->name('invoices.store');
+    Route::get('/patients/{uuid}/medicines-due', [ClinicController::class, 'medicinesDue'])->name('patients.medicines-due');
     Route::post('/invoices/{uuid}/payments', [ClinicController::class, 'payInvoice'])->name('invoices.pay');
     Route::post('/invoices/{uuid}/void', [ClinicController::class, 'voidInvoice'])->name('invoices.void');
     Route::get('/photos/{uuid}/file', [ResourceController::class, 'photo'])->name('photos.file');

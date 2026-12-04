@@ -40,7 +40,28 @@ export function Cell({ column, record }) {
     case 'due':
       return record.is_overdue ? <Badge variant="danger">{formatDate(value)} · overdue</Badge> : formatDate(value)
     case 'expiry':
-      return record.is_expired ? <Badge variant="danger">Expired {formatDate(value)}</Badge> : formatDate(value)
+      // Within 30 days of expiry: sell it first, or return it to the supplier.
+      return record.is_expired ? (
+        <Badge variant="danger">Expired {formatDate(value)}</Badge>
+      ) : record.expires_soon ? (
+        <Badge variant="warning">Expires {formatDate(value)}</Badge>
+      ) : (
+        formatDate(value)
+      )
+    case 'medicines':
+      // What the doctor prescribed, and how much of it the counter has given.
+      return value?.length ? (
+        <span className="block space-y-0.5 text-xs">
+          {value.map((m) => (
+            <span key={m.uuid} className="block">
+              <span className="font-medium text-gray-900">{m.name}</span> ×{m.quantity}
+              {m.product && <span className={m.dispensed_quantity >= m.quantity ? 'text-green-700' : 'text-amber-700'}> · {m.dispensed_quantity >= m.quantity ? 'given' : `${m.dispensed_quantity} given`}</span>}
+            </span>
+          ))}
+        </span>
+      ) : (
+        '—'
+      )
     case 'stock':
       return <Badge variant={value === 0 ? 'danger' : record.is_low ? 'warning' : 'success'}>{value === 0 ? 'Out of stock' : `${value} in stock`}</Badge>
     case 'ref':

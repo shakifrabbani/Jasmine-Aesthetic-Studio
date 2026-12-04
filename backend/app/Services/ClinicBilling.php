@@ -12,6 +12,7 @@ use App\Models\Clinic\Package;
 use App\Models\Clinic\Patient;
 use App\Models\Clinic\PatientPackage;
 use App\Models\Clinic\Payment;
+use App\Models\Clinic\PrescriptionItem;
 use App\Models\Clinic\Product;
 use App\Models\Clinic\Treatment;
 use App\Models\User;
@@ -117,11 +118,15 @@ final class ClinicBilling
                 if ($product->isExpired()) {
                     $fail("\"{$product->name}\" has expired and can't be sold.");
                 }
-                if ($product->requires_prescription && ! $prescriptionConfirmed) {
+                // Given against the doctor's prescription in the system: that is the prescription seen.
+                $prescribed = $this->prescribed($line, $index, $product, $quantity, $patient);
+                if ($product->requires_prescription && ! $prescriptionConfirmed && ! $prescribed) {
                     throw ValidationException::withMessages(['prescription_confirmed' => ["\"{$product->name}\" needs a prescription. Confirm you have seen it."]]);
                 }
-                $item->fill(['product_id' => $product->id, 'description' => $product->name, 'unit_price' => $product->price]);
+                // unit_cost: what one cost the clinic at the time, for the medicine accounts.
+                $item->fill(['product_id' => $product->id, 'prescription_item_id' => $prescribed?->id, 'description' => $product->name, 'unit_price' => $product->price, 'unit_cost' => $product->cost_price]);
                 $product->move(-$quantity, 'sale', $user, $invoice->number, $invoice->id);
+                $prescribed?->increment('dispensed_quantity', $quantity);
                 break;
 
             case 'package':
@@ -148,6 +153,31 @@ final class ClinicBilling
         $item->save();
 
         return $amount;
+    }
+
+    /**
+     * The prescription line a medicine is given against, if the till sent one:
+     * it must be this patient's, for this medicine, with that many still to give.
+     */
+    private function prescribed(array $line, int $index, Product $product, int $quantity, ?Patient $patient): ?PrescriptionItem
+    {
+        if (empty($line['prescription_item_uuid'])) {
+            return null;
+        }
+        $fail = fn (string $message) => throw ValidationException::withMessages(["items.{$index}" => [$message]]);
+        $prescribed = PrescriptionItem::query()->where('uuid', $line['prescription_item_uuid'])->whereHas('consultation')->lockForUpdate()->first()
+            ?? $fail("\"{$product->name}\": this prescription no longer exists.");
+        if ($patient === null || $prescribed->patient_id !== $patient->id) {
+            $fail("\"{$product->name}\" was prescribed to another patient.");
+        }
+        if ($prescribed->product_id !== $product->id) {
+            $fail("\"{$product->name}\" is not the medicine on this prescription.");
+        }
+        if ($quantity > $prescribed->due()) {
+            $fail("Only {$prescribed->due()} of \"{$product->name}\" are left to give on this prescription.");
+        }
+
+        return $prescribed;
     }
 
     public function pay(Invoice $invoice, array $data, User $user): Invoice
@@ -201,6 +231,10 @@ final class ClinicBilling
 
             foreach ($locked->items()->where('kind', 'product')->whereNotNull('product_id')->get() as $item) {
                 Product::withTrashed()->lockForUpdate()->find($item->product_id)?->move($item->quantity, 'return', $user, "Cancelled {$locked->number}", $locked->id);
+                // A medicine given against a prescription is due again.
+                if ($item->prescription_item_id && ($prescribed = PrescriptionItem::query()->lockForUpdate()->find($item->prescription_item_id))) {
+                    $prescribed->forceFill(['dispensed_quantity' => max(0, $prescribed->dispensed_quantity - $item->quantity)])->save();
+                }
             }
 
             if ($this->paisa($locked->paid_amount) > 0) {

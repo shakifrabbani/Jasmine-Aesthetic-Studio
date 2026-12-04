@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addCustom, addItem, billProblem, changeQuantity, countsOnBill, emptyBill, groupByCategory, invoicePayload, linePriceProblem, removeOne, totals } from '../src/lib/clinicBill.js'
+import { addCustom, addItem, addPrescribed, billProblem, changeQuantity, countsOnBill, emptyBill, groupByCategory, invoicePayload, linePriceProblem, removeOne, totals, withoutPrescribed } from '../src/lib/clinicBill.js'
 
 const facial = { uuid: 't1', name: 'HydraFacial', price: '6000.00', price_type: 'fixed' }
 const range = { uuid: 't2', name: 'Laser', price: '6000.00', max_price: '9000.00', price_type: 'range' }
@@ -89,4 +89,38 @@ test("treatments stand under their categories in the clinic's order", () => {
   const items = [{ name: 'Full Face', category: 'Laser Hair Removal' }, { name: 'PRP', category: 'PRP' }, { name: 'Loose' }, { name: 'Arms', category: 'Laser Hair Removal' }]
   const groups = groupByCategory(items, [{ name: 'PRP' }, { name: 'Laser Hair Removal' }])
   assert.deepEqual(groups.map((g) => [g.name, g.items.length]), [['PRP', 1], ['Laser Hair Removal', 2], ['', 1]])
+})
+
+const prescribed = (over = {}) => ({
+  uuid: 'rx-1', name: 'Tretinoin cream', dosage: 'At night', due: 3, quantity: 3, dispensed_quantity: 0,
+  product: { uuid: 'p-tret', name: 'Tretinoin cream', price: '1200.00', stock_quantity: 10, is_expired: false, requires_prescription: true },
+  ...over,
+})
+
+test("a prescribed medicine is its own line, as many as are due and in stock, sent against the prescription with no tick needed", () => {
+  let lines = addPrescribed([], prescribed())
+  assert.equal(lines.length, 1)
+  assert.deepEqual([lines[0].quantity, lines[0].max, lines[0].rxItem, lines[0].rx], [3, 3, 'rx-1', false])
+  // Added twice, still one line; a tap on its tile is one more over the counter, on a line of its own.
+  lines = addPrescribed(lines, prescribed())
+  lines = addItem(lines, { uuid: 'p-tret', name: 'Tretinoin cream', price: '1200.00', stock_quantity: 10, requires_prescription: true }, 'product')
+  assert.equal(lines.length, 2)
+
+  const bill = { ...emptyBill(), patient: { uuid: 'pat-1' }, lines: lines.slice(0, 1) }
+  assert.equal(billProblem(bill), null)
+  assert.equal(invoicePayload(bill).items[0].prescription_item_uuid, 'rx-1')
+  // The over-the-counter one still needs the prescription seen.
+  assert.equal(billProblem({ ...bill, lines }), 'Confirm you have seen the prescription.')
+})
+
+test('a prescribed medicine is held to the stock, and none is added when out of stock, expired or not ours', () => {
+  assert.equal(addPrescribed([], prescribed({ product: { ...prescribed().product, stock_quantity: 2 } }))[0].quantity, 2)
+  assert.deepEqual(addPrescribed([], prescribed({ product: { ...prescribed().product, stock_quantity: 0 } })), [])
+  assert.deepEqual(addPrescribed([], prescribed({ product: { ...prescribed().product, is_expired: true } })), [])
+  assert.deepEqual(addPrescribed([], prescribed({ product: null })), [])
+})
+
+test("choosing another patient takes the last one's prescribed medicines off the bill", () => {
+  const lines = addItem(addPrescribed([], prescribed()), facial, 'treatment')
+  assert.deepEqual(withoutPrescribed(lines).map((l) => l.name), [facial.name])
 })

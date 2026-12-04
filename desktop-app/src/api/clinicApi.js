@@ -15,6 +15,8 @@ export const clinicApi = {
   addPatient: (values) => apiClient.post('/clinic/patients', values).then(unwrap),
 
   createInvoice: (payload) => apiClient.post('/clinic/invoices', payload).then(unwrap),
+  // The doctor's prescribed medicines this patient hasn't all been given yet.
+  medicinesDue: (patientUuid) => apiClient.get(`/clinic/patients/${patientUuid}/medicines-due`).then(unwrap),
   payInvoice: (uuid, payload) => apiClient.post(`/clinic/invoices/${uuid}/payments`, payload).then(unwrap),
   invoice: (uuid) => apiClient.get(`/clinic/invoices/${uuid}`).then(unwrap),
   invoices: (params) => apiClient.get('/clinic/invoices', { params: { per_page: 50, ...params } }).then((r) => r.data),

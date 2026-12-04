@@ -12,6 +12,7 @@ use App\Models\Clinic\Invoice;
 use App\Models\Clinic\Patient;
 use App\Models\Clinic\PatientPackage;
 use App\Models\Clinic\Payment;
+use App\Models\Clinic\PrescriptionItem;
 use App\Models\Clinic\Product;
 use App\Models\Clinic\TreatmentSession;
 use App\Models\User;
@@ -126,6 +127,70 @@ final class ClinicReports
                 ->whereNot('v.status', 'void')->whereNull('v.deleted_at')->whereBetween('v.issued_at', [$from, $to])
                 ->groupBy('i.kind')->selectRaw('i.kind, sum(i.amount) as total, sum(i.quantity) as quantity')->get(),
             'top_treatments' => $this->popularTreatments($from, $to),
+            'stock' => $this->stock($from, $to),
+        ];
+    }
+
+    /**
+     * The medicine and product accounts: what was sold over the dates and what
+     * it cost (each sale's cost price at the time), what was bought in, what
+     * the shelf holds now, and how much of what the doctors prescribed was given.
+     */
+    private function stock(Carbon $from, Carbon $to): array
+    {
+        $sold = DB::table('clinic_invoice_items as i')->join('clinic_invoices as v', 'v.id', '=', 'i.invoice_id')
+            ->join('clinic_products as p', 'p.id', '=', 'i.product_id')
+            ->where('i.kind', 'product')->whereNot('v.status', 'void')->whereNull('v.deleted_at')->whereBetween('v.issued_at', [$from, $to]);
+
+        $byType = (clone $sold)->groupBy('p.type')
+            ->selectRaw('p.type, sum(i.amount) as sales, sum(i.quantity) as quantity, sum(case when i.unit_cost is null then 0 else i.unit_cost * i.quantity end) as cost, sum(case when i.unit_cost is null then i.amount else 0 end) as uncosted')
+            ->get()->keyBy('type');
+        $sales = fn (string $type) => [
+            'sales' => round((float) ($byType[$type]->sales ?? 0), 2),
+            'quantity' => (int) ($byType[$type]->quantity ?? 0),
+            'cost' => round((float) ($byType[$type]->cost ?? 0), 2),
+            // Margin on the sales whose cost is known; `uncosted` is sales of items with no cost price entered.
+            'margin' => round((float) ($byType[$type]->sales ?? 0) - (float) ($byType[$type]->uncosted ?? 0) - (float) ($byType[$type]->cost ?? 0), 2),
+            'uncosted' => round((float) ($byType[$type]->uncosted ?? 0), 2),
+        ];
+
+        $top = (clone $sold)->groupBy('i.product_id', 'p.name', 'p.type')
+            ->selectRaw('p.name, p.type, sum(i.quantity) as quantity, sum(i.amount) as sales')
+            ->orderByDesc('quantity')->limit(5)->get()
+            ->map(fn ($row) => ['name' => $row->name, 'type' => $row->type, 'quantity' => (int) $row->quantity, 'sales' => round((float) $row->sales, 2)])->all();
+
+        $purchases = DB::table('clinic_stock_movements')->where('type', 'restock')->whereBetween('created_at', [$from, $to]);
+
+        $shelf = Product::query()->where('status', 'active');
+        $today = today()->toDateString();
+        $soon = today()->addDays(Product::EXPIRY_WARNING_DAYS)->toDateString();
+
+        $prescribed = PrescriptionItem::query()->whereHas('consultation', fn ($q) => $q->whereBetween('consulted_at', [$from, $to]));
+
+        return [
+            'medicines' => $sales('pharmacy'),
+            'products' => $sales('product'),
+            'top' => $top,
+            'purchases' => [
+                'quantity' => (int) (clone $purchases)->sum('change'),
+                // Only restocks entered with a purchase price count towards the amount.
+                'amount' => round((float) (clone $purchases)->whereNotNull('unit_cost')->selectRaw('coalesce(sum(`change` * unit_cost), 0) as total')->value('total'), 2),
+            ],
+            'on_hand' => [
+                'items' => (clone $shelf)->where('stock_quantity', '>', 0)->count(),
+                'units' => (int) (clone $shelf)->sum('stock_quantity'),
+                'value_at_cost' => round((float) (clone $shelf)->selectRaw('coalesce(sum(stock_quantity * coalesce(cost_price, 0)), 0) as total')->value('total'), 2),
+                'value_at_price' => round((float) (clone $shelf)->selectRaw('coalesce(sum(stock_quantity * price), 0) as total')->value('total'), 2),
+                'low' => (clone $shelf)->whereColumn('stock_quantity', '<=', 'low_stock_threshold')->count(),
+                'expired' => (clone $shelf)->where('stock_quantity', '>', 0)->whereDate('expires_on', '<', $today)->count(),
+                'expiring_soon' => (clone $shelf)->where('stock_quantity', '>', 0)->whereDate('expires_on', '>=', $today)->whereDate('expires_on', '<=', $soon)->count(),
+            ],
+            'prescriptions' => [
+                'medicines' => (clone $prescribed)->count(),
+                'given_in_full' => (clone $prescribed)->whereColumn('dispensed_quantity', '>=', 'quantity')->count(),
+                // The clinic's own medicines prescribed but not yet (all) given.
+                'still_due' => (clone $prescribed)->whereNotNull('product_id')->whereColumn('dispensed_quantity', '<', 'quantity')->count(),
+            ],
         ];
     }
 

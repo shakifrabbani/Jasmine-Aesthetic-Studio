@@ -122,14 +122,17 @@ export const CLINIC_RESOURCES = {
     title: 'Consultations', singular: 'consultation', resource: 'consultations', module: 'consultations', search: 'Search patient, complaint or diagnosis…', dates: true,
     columns: [
       { key: 'patient', label: 'Patient', as: 'ref', sub: 'mrn' }, { key: 'consulted_at', label: 'Date', as: 'datetime' }, { key: 'staff', label: 'Doctor', as: 'ref' },
-      { key: 'complaint', label: 'Complaint' }, { key: 'diagnosis', label: 'Diagnosis' }, { key: 'status', label: 'Status', as: 'status' },
+      { key: 'complaint', label: 'Complaint' }, { key: 'diagnosis', label: 'Diagnosis' }, { key: 'medicines', label: 'Medicines', as: 'medicines' }, { key: 'status', label: 'Status', as: 'status' },
     ],
     filters: [{ key: 'status', label: 'All statuses', options: options({ open: 'Open', completed: 'Completed' }) }],
     fields: [
       patientField, staffField, { name: 'consulted_at', label: 'Date & time', type: 'datetime', required: true, initial: now },
       { name: 'status', label: 'Status', type: 'select', options: options({ open: 'Open', completed: 'Completed' }), initial: 'open', required: true },
       { name: 'complaint', label: 'Presenting complaint', type: 'textarea', wide: true, required: true }, { name: 'findings', label: 'Examination findings', type: 'textarea', wide: true },
-      { name: 'diagnosis', label: 'Diagnosis', type: 'textarea', wide: true }, { name: 'plan', label: 'Treatment plan', type: 'textarea', wide: true }, { name: 'prescription', label: 'Prescription', type: 'textarea', wide: true },
+      { name: 'diagnosis', label: 'Diagnosis', type: 'textarea', wide: true }, { name: 'plan', label: 'Treatment plan', type: 'textarea', wide: true },
+      // Medicines picked from the pharmacy reach the POS counter to be given; the note is for anything else.
+      { name: 'medicines', label: 'Medicines', type: 'medicines', wide: true },
+      { name: 'prescription', label: 'Prescription notes', type: 'textarea', wide: true },
     ],
   },
   assessments: {

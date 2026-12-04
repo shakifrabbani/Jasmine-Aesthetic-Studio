@@ -7,6 +7,8 @@ import { useToast } from '@/hooks/useToast'
 import { cn } from '@/utils/cn'
 import { PricingFields } from '@/components/pricing/PricingFields'
 import { MediaField } from '@/components/clinic/MediaField'
+import { MedicinesField } from '@/components/clinic/MedicinesField'
+import { medicinesPayload, medicinesValue } from '@/utils/medicines'
 import { pricingErrors, pricingPayload, pricingValues } from '@/utils/pricing'
 
 /** An API timestamp as the value of a datetime-local input, in local time. */
@@ -21,6 +23,7 @@ function initialValue(field, record, preset) {
   if (record) {
     if (field.type === 'image' || field.type === 'media') return null
     if (field.type === 'pricing') return pricingValues(record)
+    if (field.type === 'medicines') return medicinesValue(record)
     if (field.type === 'patient' || field.type === 'lookup') return record[field.from]?.uuid ?? ''
     if (field.type === 'datetime') return toLocalInput(record[field.name])
     if (field.type === 'checkbox') return Boolean(record[field.name])
@@ -28,6 +31,7 @@ function initialValue(field, record, preset) {
   }
   const initial = typeof field.initial === 'function' ? field.initial() : field.initial
   if (field.type === 'pricing') return pricingValues(null)
+  if (field.type === 'medicines') return []
   return initial ?? (field.type === 'checkbox' ? false : field.type === 'image' || field.type === 'media' ? null : '')
 }
 
@@ -195,6 +199,8 @@ function FormBody({ config, record, preset, presetPatient, onClose, hidden }) {
         // The photo or video, and for a video the still taken from it.
         if (v?.file) payload[f.name] = v.file
         if (v?.poster) payload.poster = v.poster
+      } else if (f.type === 'medicines') {
+        payload[f.name] = medicinesPayload(v)
       } else if (f.type === 'pricing') {
         Object.assign(payload, Object.fromEntries(Object.entries(pricingPayload(v)).map(([k, x]) => [k, x === '' ? null : x])))
       } else payload[f.name] = v === '' ? null : v
@@ -215,7 +221,8 @@ function FormBody({ config, record, preset, presetPatient, onClose, hidden }) {
           const flat = Object.fromEntries(Object.entries(fieldErrors).map(([k, m]) => [k.startsWith('price_options') ? 'price_options' : k, m[0]]))
           setErrors(flat)
           const pricingKeys = ['price', 'max_price', 'price_options', 'price_note']
-          const unseen = Object.entries(flat).filter(([k]) => !fields.some((f) => f.name === k) && !(pricingKeys.includes(k) && fields.some((f) => f.type === 'pricing')))
+          // A list's row errors ("medicines.0.quantity") show on the list's own field.
+          const unseen = Object.entries(flat).filter(([k]) => !fields.some((f) => f.name === k.split('.')[0]) && !(pricingKeys.includes(k) && fields.some((f) => f.type === 'pricing')))
           if (unseen.length > 0) toast.error('Not saved', unseen[0][1])
         } else toast.error('Not saved', error.response?.data?.message ?? 'Please check your connection and try again.')
       },
@@ -257,6 +264,8 @@ function FormBody({ config, record, preset, presetPatient, onClose, hidden }) {
                   <Checkbox label={f.label} checked={values[f.name]} onChange={(e) => set(f.name, e.target.checked)} />
                   {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
                 </div>
+              ) : f.type === 'medicines' ? (
+                <MedicinesField value={values[f.name]} errors={errors} onChange={(next) => set(f.name, next)} />
               ) : f.type === 'pricing' ? (
                 <PricingFields value={values[f.name]} onChange={(next) => set(f.name, next)} errors={errors} presets={false} />
               ) : f.type === 'media' ? (

@@ -52,6 +52,12 @@ abstract class ClinicModel extends Model
     /** Relations loaded and shown as {uuid, name}. */
     public const array LOADS = [];
 
+    /** Other relations loaded with a list, so toApi() doesn't query once per row. */
+    public const array WITH = [];
+
+    /** Request fields that aren't columns: the record saves them itself, in saveExtra(). */
+    public const array EXTRA = [];
+
     /** request field => [column, disk, directory]. */
     public const array UPLOADS = [];
 
@@ -161,6 +167,14 @@ abstract class ClinicModel extends Model
 
         return $data;
     }
+
+    /**
+     * Saves the EXTRA fields the request sent (only those it sent), after the
+     * record itself, in the same transaction.
+     *
+     * @param  array<string, mixed>  $extra
+     */
+    public function saveExtra(array $extra, ?User $user): void {}
 
     /** Extra fields shown wherever this record appears inside another. */
     public function summary(): array

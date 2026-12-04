@@ -75,7 +75,7 @@ class ResourceController extends Controller
     public function index(Request $request, string $resource): JsonResponse
     {
         $class = $this->authorized($request, $resource, 'view');
-        $query = $class::query()->with($class::LOADS);
+        $query = $class::query()->with([...$class::LOADS, ...$class::WITH]);
 
         if ($term = Like::term($request->query('search'))) {
             $query->matching($term);
@@ -196,6 +196,8 @@ class ResourceController extends Controller
             'type' => ['required', 'in:restock,adjustment'],
             'change' => ['required', 'integer', 'not_in:0', 'min:-99999', 'max:99999'],
             'note' => ['required_if:type,adjustment', 'nullable', 'string', 'max:255'],
+            // A restock's purchase price for one; it becomes the item's cost price.
+            'unit_cost' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
         ]);
         if ($data['type'] === 'restock' && $data['change'] < 0) {
             throw ValidationException::withMessages(['change' => ['A restock adds stock. Use "adjustment" to take some off.']]);
@@ -203,7 +205,11 @@ class ResourceController extends Controller
 
         $updated = DB::transaction(function () use ($product, $data, $request): Product {
             $locked = Product::query()->lockForUpdate()->findOrFail($product->id);
-            $locked->move($data['change'], $data['type'], $request->user(), $data['note'] ?? null);
+            $unitCost = $data['type'] === 'restock' && isset($data['unit_cost']) ? round((float) $data['unit_cost'], 2) : null;
+            if ($unitCost !== null) {
+                $locked->forceFill(['cost_price' => $unitCost])->saveQuietly();
+            }
+            $locked->move($data['change'], $data['type'], $request->user(), $data['note'] ?? null, null, $unitCost);
             ClinicLog::audit($request->user(), 'stock', 'products', "Stock of {$locked->name} changed by {$data['change']}", $locked);
 
             return $locked;
@@ -215,12 +221,17 @@ class ResourceController extends Controller
     public function stockHistory(Request $request, string $uuid): JsonResponse
     {
         $product = $this->find($request, 'products', $uuid, 'view');
+        // A purchase price is shown only to those who see cost prices.
+        $columns = ['m.type', 'm.change', 'm.balance', 'm.note', 'm.created_at', 'u.name as user'];
+        if (ClinicAccess::can($request->user(), 'products', 'manage')) {
+            $columns[] = 'm.unit_cost';
+        }
 
         return $this->success(DB::table('clinic_stock_movements as m')
             ->leftJoin('users as u', 'u.id', '=', 'm.user_id')
             ->where('m.product_id', $product->id)
             ->orderByDesc('m.id')->limit(100)
-            ->get(['m.type', 'm.change', 'm.balance', 'm.note', 'm.created_at', 'u.name as user']));
+            ->get($columns));
     }
 
     /** Short lists for the forms' pickers; patients are searched, never all sent. */
@@ -281,6 +292,9 @@ class ResourceController extends Controller
         $openingStock = (int) ($data['opening_stock'] ?? 0);
         unset($data['opening_stock']);
 
+        $extra = array_intersect_key($data, array_flip($class::EXTRA));
+        $data = array_diff_key($data, $extra);
+
         $stored = [];
         $replaced = [];
         foreach ($class::UPLOADS as $field => [$column, $disk, $directory]) {
@@ -297,7 +311,7 @@ class ResourceController extends Controller
         try {
             // One transaction: when two saves meet in the database it runs again (QA 2026-12-04), each time
             // on the record as the database has it, never on a copy changed by a try that was rolled back.
-            $record = DatabaseConflicts::retry(fn (): ClinicModel => DB::transaction(function () use ($class, $existing, $data, $openingStock, $user): ClinicModel {
+            $record = DatabaseConflicts::retry(fn (): ClinicModel => DB::transaction(function () use ($class, $existing, $data, $openingStock, $extra, $user): ClinicModel {
                 $existing = $existing?->fresh();
                 $record = $existing ?? new $class;
                 $record->fill($class::prepare($data, $existing));
@@ -307,6 +321,7 @@ class ResourceController extends Controller
                     $record->setOpeningStock($openingStock);
                 }
                 $record->afterSave($existing === null, $user);
+                $record->saveExtra($extra, $user);
                 ClinicLog::audit($user, $existing ? 'updated' : 'created', $class::MODULE,
                     $class::LABEL.($existing ? ' updated: ' : ' added: ').$this->describe($record->load($class::LOADS)), $record,
                     $existing ? array_values(array_diff($changed, ['phone_key'])) : []);
@@ -324,7 +339,7 @@ class ResourceController extends Controller
             $this->uploads->delete($path, $disk);
         }
 
-        return $record->refresh()->load($class::LOADS);
+        return $record->refresh()->load([...$class::LOADS, ...$class::WITH]);
     }
 
     private function describe(ClinicModel $record): string
@@ -338,7 +353,7 @@ class ResourceController extends Controller
     {
         $class = $this->authorized($request, $resource, $ability);
 
-        return $class::query()->with($class::LOADS)->where('uuid', $uuid)->firstOrFail();
+        return $class::query()->with([...$class::LOADS, ...$class::WITH])->where('uuid', $uuid)->firstOrFail();
     }
 
     /** @return class-string<ClinicModel> */

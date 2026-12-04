@@ -69,7 +69,8 @@ export function addItem(lines, item, kind) {
       },
     ]
   }
-  const at = lines.findIndex((l) => l.uuid === item.uuid && l.kind === kind && !l.pricing)
+  // A medicine given against a prescription keeps its own line: a tap on its tile is one more over the counter.
+  const at = lines.findIndex((l) => l.uuid === item.uuid && l.kind === kind && !l.pricing && !l.rxItem)
   if (at >= 0) return lines.map((l, i) => (i === at && (l.max === undefined || l.quantity < l.max) ? { ...l, quantity: l.quantity + 1 } : l))
   return [
     ...lines,
@@ -86,6 +87,24 @@ export function addItem(lines, item, kind) {
     },
   ]
 }
+
+/**
+ * A medicine the doctor prescribed this patient (GET patients/{uuid}/medicines-due),
+ * given against that prescription: its own line, as many as are still due and
+ * in stock. The doctor's prescription is the one seen, so it needs no tick.
+ */
+export function addPrescribed(lines, due) {
+  if (!due.product || due.product.is_expired || lines.some((l) => l.rxItem === due.uuid)) return lines
+  const max = Math.min(due.due, Number(due.product.stock_quantity ?? 0))
+  if (max < 1) return lines
+  return [
+    ...lines,
+    { id: newKey(), kind: 'product', uuid: due.product.uuid, name: due.product.name, unit_price: due.product.price, quantity: max, max, rx: false, rxItem: due.uuid, dosage: due.dosage },
+  ]
+}
+
+/** Another patient chosen: the last one's prescribed medicines leave the bill (they were theirs). */
+export const withoutPrescribed = (lines) => lines.filter((l) => !l.rxItem)
 
 /** A consultation or anything else, at the price the counter types. */
 export function addCustom(lines, { kind, description, unit_price: price }) {
@@ -162,10 +181,11 @@ export function invoicePayload(bill) {
   return {
     idempotency_key: bill.key,
     patient_uuid: bill.patient?.uuid ?? null,
-    items: bill.lines.map(({ kind, uuid, description, unit_price: price, quantity, option, pricing }) => ({
+    items: bill.lines.map(({ kind, uuid, description, unit_price: price, quantity, option, pricing, rxItem }) => ({
       kind,
       uuid: uuid ?? null,
       quantity,
+      ...(rxItem ? { prescription_item_uuid: rxItem } : {}),
       ...(kind === 'consultation' || kind === 'other' || pricing ? { unit_price: Number(price) } : {}),
       ...(description ? { description } : {}),
       ...(option ? { option } : {}),

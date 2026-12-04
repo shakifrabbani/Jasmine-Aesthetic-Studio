@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Clinic\Invoice;
 use App\Models\Clinic\Patient;
+use App\Models\Clinic\PrescriptionItem;
 use App\Models\Clinic\Setting;
 use App\Models\User;
 use App\Services\ClinicBilling;
@@ -70,6 +71,8 @@ class ClinicController extends Controller
             // A treatment priced by option (e.g. a body area), the option chosen.
             'items.*.option' => ['nullable', 'string', 'max:60'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:500'],
+            // A medicine given against the doctor's prescription (GET patients/{uuid}/medicines-due).
+            'items.*.prescription_item_uuid' => ['nullable', 'uuid'],
             'discount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'paid_amount' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'method' => [Rule::requiredIf((float) $request->input('paid_amount') > 0), 'nullable', Rule::in(ClinicBilling::METHODS)],
@@ -85,6 +88,21 @@ class ClinicController extends Controller
         }
 
         return $this->created($this->billing->create($data, $patient, $request->user())->toApi($request->user()), 'Invoice saved.');
+    }
+
+    /**
+     * The medicines the doctor prescribed this patient that haven't all been
+     * given yet, for the till to dispense. Whoever bills sees them; nothing
+     * else from the consultation (no complaint, no diagnosis) is sent.
+     */
+    public function medicinesDue(Request $request, string $uuid): JsonResponse
+    {
+        $this->allow($request, 'billing', 'manage');
+        $patient = Patient::query()->where('uuid', $uuid)->firstOrFail();
+
+        return $this->success(PrescriptionItem::query()->due()->where('patient_id', $patient->id)->whereHas('consultation')
+            ->with(['product', 'consultation.staff'])->orderByDesc('id')->limit(100)->get()
+            ->map(fn (PrescriptionItem $item) => $item->toCounter())->all());
     }
 
     public function payInvoice(Request $request, string $uuid): JsonResponse

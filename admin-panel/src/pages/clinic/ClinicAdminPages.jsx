@@ -48,9 +48,66 @@ export function ClinicReportsPage() {
             <Breakdown title="Top treatments" rows={data.top_treatments.map((t) => [t.name, `${t.count}`])} />
             <Breakdown title="Appointments" rows={Object.entries(data.appointments.by_status).filter(([, n]) => n > 0).map(([k, n]) => [words(k), n])} />
           </div>
+          {data.stock && <StockReport stock={data.stock} />}
         </>
       )}
     </div>
+  )
+}
+
+/**
+ * Medicines and products: sales over the dates against what they cost (each
+ * sale's cost price at the time), purchases (restocks entered with a price),
+ * what the shelf holds now, and how much of what the doctors prescribed was given.
+ */
+function StockReport({ stock }) {
+  const sales = (label, s) => [
+    [`${label} sold`, `${formatNumber(s.quantity)} · ${formatCurrency(s.sales)}`],
+    ['Their cost', formatCurrency(s.cost)],
+    ['Profit', formatCurrency(s.margin)],
+    ...(s.uncosted > 0 ? [['Sold with no cost price entered', formatCurrency(s.uncosted)]] : []),
+  ]
+  const { on_hand: shelf } = stock
+
+  return (
+    <>
+      <h2 className="pt-2 font-display text-lg font-semibold text-gray-900">Medicines &amp; stock</h2>
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Breakdown title="Medicines (pharmacy)" rows={sales('Medicines', stock.medicines)} />
+        <Breakdown title="Products" rows={sales('Products', stock.products)} />
+        <Breakdown
+          title="Bought in (restocks)"
+          rows={[
+            ['Units added', formatNumber(stock.purchases.quantity)],
+            ['Purchase amount', formatCurrency(stock.purchases.amount)],
+          ]}
+        />
+        <Breakdown
+          title="On the shelf now"
+          rows={[
+            ['Items in stock', `${formatNumber(shelf.items)} · ${formatNumber(shelf.units)} units`],
+            ['Value at cost', formatCurrency(shelf.value_at_cost)],
+            ['Value at selling price', formatCurrency(shelf.value_at_price)],
+            ['Low on stock', formatNumber(shelf.low)],
+            ['Expiring in 30 days', formatNumber(shelf.expiring_soon)],
+            ['Expired, still on the shelf', formatNumber(shelf.expired)],
+          ]}
+        />
+        <Breakdown
+          title="Doctors' prescriptions"
+          rows={[
+            ['Medicines prescribed', formatNumber(stock.prescriptions.medicines)],
+            ['Given in full', formatNumber(stock.prescriptions.given_in_full)],
+            ['Still to give (our pharmacy)', formatNumber(stock.prescriptions.still_due)],
+          ]}
+        />
+        <Breakdown title="Best sellers" rows={stock.top.map((t) => [t.name, `${formatNumber(t.quantity)} · ${formatCurrency(t.sales)}`])} />
+      </div>
+      <p className="text-xs text-gray-500">
+        Profit counts only sales whose item had a cost price. Enter the purchase price when restocking (Pharmacy → Stock) to keep it right. Purchases count
+        restocks entered with a price.
+      </p>
+    </>
   )
 }
 

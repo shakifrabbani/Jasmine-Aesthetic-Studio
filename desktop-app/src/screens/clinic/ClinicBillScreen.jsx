@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/Button'
 import { SelectField, TextField } from '../../components/ui/Field'
 import { ErrorBanner, Spinner } from '../../components/ui/Feedback'
 import { PatientPicker } from '../../components/clinic/PatientPicker'
+import { PrescribedMedicines } from '../../components/clinic/PrescribedMedicines'
 import { ClinicReceiptView } from '../../components/receipt/ClinicReceiptView'
 import { BillFooter, BillItems, BillLineRow, BillPanel, ClearBillButton, PartPayment, QuantityStepper, SectionLabel, SingleBillHeader } from '../../components/sale/BillParts'
 import { MenuGrid } from '../../components/sale/MenuGrid'
@@ -16,7 +17,7 @@ import { MenuTabs } from '../../components/sale/MenuTabs'
 import { ProductTiles } from '../../components/sale/ProductGrid'
 import { PaymentControl } from '../../components/sale/PaymentControls'
 import { formatMoney } from '../../lib/format'
-import { METHOD_LABELS, addCustom, addItem, billProblem, countsOnBill, invoicePayload, linePriceProblem, paisa, priceLabel, removeOne, totals } from '../../lib/clinicBill'
+import { METHOD_LABELS, addCustom, addItem, addPrescribed, billProblem, countsOnBill, invoicePayload, linePriceProblem, paisa, priceLabel, removeOne, totals, withoutPrescribed } from '../../lib/clinicBill'
 
 const money = (value) => formatMoney(value)
 
@@ -234,7 +235,7 @@ export function ClinicBillScreen({ prefs }) {
                   onRemoveOne={takeOne('product')}
                   stockOf={(p) => Number(p.stock_quantity ?? 0)}
                   unavailable={(p) => (p.is_expired ? 'Expired' : null)}
-                  tag={(p) => (p.requires_prescription ? 'Prescription' : null)}
+                  tag={(p) => [p.requires_prescription && 'Prescription', p.expires_soon && 'Expires soon'].filter(Boolean).join(' · ') || null}
                   searchPlaceholder={tab === 'pharmacy' ? 'Search medicines — name or code…' : 'Search products — name or code…'}
                   emptyTitle={tab === 'pharmacy' ? 'No medicines yet' : 'No products yet'}
                   emptyDescription="They are added in the admin panel (Skin Clinic → Products / Pharmacy)."
@@ -253,8 +254,16 @@ export function ClinicBillScreen({ prefs }) {
         <div className="scrollbar-thin flex-1 space-y-5 overflow-y-auto px-6 py-5">
           <div>
             <SectionLabel>Patient</SectionLabel>
-            <PatientPicker patient={bill.patient} onChange={(patient) => updateBill({ patient })} />
+            <PatientPicker
+              patient={bill.patient}
+              onChange={(patient) => {
+                updateBill((prev) => ({ patient, lines: patient?.uuid === prev.patient?.uuid ? prev.lines : withoutPrescribed(prev.lines) }))
+                setErrors({})
+              }}
+            />
             {errors.patient_uuid && <p className="mt-1 text-xs text-error">{errors.patient_uuid}</p>}
+            {/* What the doctor prescribed this patient and the counter hasn't given yet. */}
+            {bill.patient && <PrescribedMedicines patient={bill.patient} lines={bill.lines} onAdd={(due) => setLines((lines) => due.reduce(addPrescribed, lines))} />}
             {bill.appointment && (
               <p className="mt-2 rounded-lg bg-primary-tint px-3 py-2 text-xs text-primary-text">
                 From the appointment at {new Date(bill.appointment.scheduled_at).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })}. It is marked done when this bill is saved.
@@ -267,7 +276,7 @@ export function ClinicBillScreen({ prefs }) {
               <BillLineRow
                 key={line.id}
                 label={line.name}
-                detail={line.pricing ? line.category : `${money(line.unit_price)} each`}
+                detail={line.pricing ? line.category : line.rxItem ? `${money(line.unit_price)} each · prescribed${line.dosage ? `: ${line.dosage}` : ''}` : `${money(line.unit_price)} each`}
                 stepper={
                   <QuantityStepper
                     label={line.name}
