@@ -375,3 +375,28 @@ Checked after the deploy:
 - `~/backup-qa-202612030723`
 
 Each holds the replaced backend files and `composer.lock`, from which `composer install` restores the previous vendor.
+
+---
+
+## G. Follow-up, 4 December 2026
+
+Reported by the owner: a booking made on the website did not show on the POS.
+
+| ID | Module | Severity | Description, cause and fix | Verified by |
+|---|---|---|---|---|
+| BUG-20 | POS (both tabs) | **High** | A website booking for a later day never appeared on the till. The live booking was saved (a pending clinic appointment for the next day). The cause: Appointments opens on today and shows one day, and its "waiting to be confirmed" count was for that day only. Now requests waiting on **any other day from today on** are listed above the day (Confirm there, or Open day). The subtitle counts them all, and the sidebar's Appointments shows the number waiting, refreshed every minute, on any screen | `tests/e2e/pos-appointments.spec.js`: books tomorrow on both websites; checks the sidebar count, the list with the right day and time, Confirm, and the appointment confirmed on its day |
+| BUG-21 | POS (Studio) | Medium | After Day Open, the first tap on another menu item was undone: opening the counter finished by sending the screen to Services (also from Deals & Packages). Day Open now sends nowhere; the chosen screen shows once the counter is open | Reproduced with a script (first tap undone, second worked); passes after the fix |
+| BUG-22 | API | Medium | Website bookings (studio and clinic), clinic bills, payments, cancellations and clinic records had no retry when two requests met in the database, and answered "An unexpected error occurred". They now run again, as the Studio's checkout already did; a clinic bill keeps its one-bill-per-key rule | Seen on the test database under parallel tests; all 626 API tests pass after the fix |
+
+Also done at the owner's request on 3–4 December:
+- The POS's Skin Clinic tab now has the Studio's layout: menu, bill panel, Appointments and Invoices, built from shared parts.
+- POS 2.0.2 was built with these changes, and with Electron 43.8.13 from the security update.
+
+Re-run on 4 December:
+- POS browser tests: 11 of 11, including the new appointments test.
+- POS logic: 88 of 88.
+- API: 626 of 626.
+
+Deployed:
+- The API to jasmineskinclinic.com. Backup: `~/backup-pos-202612040705`.
+- POS 2.0.2 to the admin panel's download link.
