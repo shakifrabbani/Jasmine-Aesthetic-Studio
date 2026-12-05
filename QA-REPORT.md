@@ -661,7 +661,10 @@ All additive; nothing was deleted or reset.
 
 ### I6. Known limitations and decisions for the owner
 
-- **The POS installer is not built yet.** The shop's POS 2.0.2 keeps working; its medicine sales go by the base unit. The pack picker and prescription dispensing reach the till with the next installer, which is built when the owner asks.
+- **POS 2.0.3** was built on 5 December at the owner's request.
+  - Installer: `Jasmine-POS-Setup-2.0.3.exe`, sha256 `7db4dcd4…3d41`.
+  - It is in the admin panel's download link, and the server reports 2.0.3. `.env` backup: `~/env-backup-before-pos-2.0.3-*`.
+  - Each shop PC installs it over 2.0.2. Its bills stay on the till.
 - **Tax** is 0% unless a medicine has a rate, and it is added on top of the bill. The rate, and whether tax applies to medicines at all, is the owner's decision.
 - **Returns** can be made by the clinic admin or the pharmacist, not the counter (the same as cancelling a bill). The rule is the owner's to change.
 - **Not built:**
