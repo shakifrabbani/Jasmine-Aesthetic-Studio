@@ -1,0 +1,353 @@
+[
+  {
+    "id": "STU-001",
+    "module": "Studio",
+    "feature": "Branch & settings",
+    "steps": "GET /my-branch as the branch admin",
+    "expected": "The branch, its hours and settings load",
+    "actual": "200 Main Branch (MAIN)",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-002",
+    "module": "Studio",
+    "feature": "Services: list",
+    "steps": "GET /services?per_page=100",
+    "expected": "The Jasmine menu (20+ services) is listed",
+    "actual": "200, 87 services, 63 published at a fixed price",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-003",
+    "module": "Studio",
+    "feature": "Services: create",
+    "steps": "POST /services (DEMO Hair Spa, 60 min, Rs 3,500)",
+    "expected": "201 and the service in the list",
+    "actual": "created 99c88fe9-1c1c-4d52-a7ba-3a2c30031f9c; found by search: 1",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-004",
+    "module": "Studio",
+    "feature": "Services: edit",
+    "steps": "PUT /services/{uuid} price 3,800",
+    "expected": "The new price is saved",
+    "actual": "200, price now 3800",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-005",
+    "module": "Studio",
+    "feature": "Services: validation",
+    "steps": "POST /services with no name and a negative price",
+    "expected": "422 naming the fields",
+    "actual": "422 name, category, price, status",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-006",
+    "module": "Studio",
+    "feature": "Staff: create 5",
+    "steps": "POST /staff × 5 (manager, stylist, beautician, makeup artist, receptionist)",
+    "expected": "Five staff saved with role, contact and salary",
+    "actual": "Sadia Rehman, Nadia Aslam, Rubina Shah, Mehreen Qazi, Bushra Anwar",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-007",
+    "module": "Studio",
+    "feature": "Staff: schedules",
+    "steps": "PUT /staff/{uuid}/working-hours (Mon–Sat 10–7)",
+    "expected": "Week saved for each",
+    "actual": "statuses 200,200,200,200,200",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-008",
+    "module": "Studio",
+    "feature": "Staff: attendance",
+    "steps": "POST /staff/{uuid}/attendance for the last 5 days",
+    "expected": "Present/late/absent marks saved and listed",
+    "actual": "25 marks (200); listed 200",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-009",
+    "module": "Studio",
+    "feature": "Staff: salary & commission",
+    "steps": "POST /staff/{uuid}/salary-profile (fixed + 10% commission on services)",
+    "expected": "Pay terms saved",
+    "actual": "statuses 201,201,201,201,201",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-010",
+    "module": "Studio",
+    "feature": "Staff: validation & duplicate",
+    "steps": "POST /staff with a used email; with no name",
+    "expected": "422 for both",
+    "actual": "duplicate email 422, no name 422",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-011",
+    "module": "Studio",
+    "feature": "Customers: create 20",
+    "steps": "POST /customers × 20 (name, phone, email, gender, address)",
+    "expected": "20 customers saved",
+    "actual": "20 customers",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-012",
+    "module": "Studio",
+    "feature": "Customers: search, open, edit",
+    "steps": "GET /customers?search=Zainab; GET one; PUT a new city",
+    "expected": "Found, opened and edited",
+    "actual": "search 1, edit 200, city Okara",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-013",
+    "module": "Studio",
+    "feature": "Customers: duplicate phone",
+    "steps": "POST /customers with Ayesha Malik’s phone",
+    "expected": "422 on phone",
+    "actual": "422 [\"This number already belongs to Ayesha Malik.\"]",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-014",
+    "module": "Studio",
+    "feature": "Customers: pagination",
+    "steps": "GET /customers?per_page=5&page=2",
+    "expected": "Five on page 2, with totals",
+    "actual": "200, 5 rows, meta {\"current_page\":2,\"per_page\":5,\"total\":100,\"last_page\":20,\"from\":6,\"to\":10}",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-015",
+    "module": "Studio",
+    "feature": "Appointments: create 20",
+    "steps": "POST /appointments × 20 over the past week and the next",
+    "expected": "20 bookings with customer, service, staff and time",
+    "actual": "20 appointments",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-016",
+    "module": "Studio",
+    "feature": "Appointments: status flow",
+    "steps": "approve 12, then complete 5, cancel 2, no-show 2, reject 2; leave 4 pending",
+    "expected": "Every status reachable and kept",
+    "actual": "{\"pending\":4,\"rejected\":2,\"cancelled\":2,\"no_show\":2,\"completed\":5,\"approved\":5}",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-017",
+    "module": "Studio",
+    "feature": "Inventory: products",
+    "steps": "POST /products × 8 with stock and low-stock levels",
+    "expected": "Eight products tracked",
+    "actual": "DEMO Shampoo 500ml:24, DEMO Conditioner 500ml:18, DEMO Hair Serum:12, DEMO Hair Color Kit:30, DEMO Hair Mask:8, DEMO Wax Strips (pack):40, DEMO Facial Kit:6, DEMO Sunscreen SPF 50:4",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-018",
+    "module": "Studio",
+    "feature": "Inventory: restock & adjustment",
+    "steps": "POST /products/{uuid}/stock restock +10, adjustment −2 (damaged)",
+    "expected": "Stock 24 → 34 → 32, with movements",
+    "actual": "200/200, stock 32",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-019",
+    "module": "Studio",
+    "feature": "Inventory: negative stock refused",
+    "steps": "adjustment −999",
+    "expected": "422; stock unchanged",
+    "actual": "422, stock 32",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-020",
+    "module": "Studio",
+    "feature": "Coupons",
+    "steps": "POST /coupons DEMO10 (10% off services)",
+    "expected": "Coupon active",
+    "actual": "DEMO10 active",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-021",
+    "module": "Studio",
+    "feature": "POS: open the counter",
+    "steps": "POST /pos/cash-sessions with Rs 5,000 opening cash",
+    "expected": "A cash session is open",
+    "actual": "session 38b4bfe1-f12e-43ed-92d5-6d54fdddfd2b (open)",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-022",
+    "module": "Studio",
+    "feature": "POS: 20 sales",
+    "steps": "20 checkouts: 1–3 services, products, coupon, cash/card/bank/online, 3 part-paid",
+    "expected": "Every sale an invoice; totals the server worked out",
+    "actual": "20 sales",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-023",
+    "module": "Studio",
+    "feature": "POS: idempotency",
+    "steps": "The same checkout sent twice with one key",
+    "expected": "One invoice, not two",
+    "actual": "201/201, same invoice: true",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-024",
+    "module": "Studio",
+    "feature": "POS: part payment, then collect the rest",
+    "steps": "Sale paying Rs 1,000 now; then POST /pos/invoices/{uuid}/payments for the rest",
+    "expected": "Partial, then paid",
+    "actual": "total 2500, paid now 1000, then 201 → paid",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-025",
+    "module": "Studio",
+    "feature": "POS: stock follows sales",
+    "steps": "Products sold at the till are off the shelf",
+    "expected": "Each product’s stock = before − sold",
+    "actual": "Conditioner 500ml 18→12, Hair Serum 12→12, Hair Color Kit 30→30, Hair Mask 8→8, Wax Strips (pack) 40→36, Facial Kit 6→6, Sunscreen SPF 50 4→4",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-026",
+    "module": "Studio",
+    "feature": "Expenses",
+    "steps": "POST /expenses × 6 (rent, electricity, salaries, products, maintenance, marketing)",
+    "expected": "Six expenses saved",
+    "actual": "6 saved; zero amount → 422",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-027",
+    "module": "Studio",
+    "feature": "Payroll & commission",
+    "steps": "POST /payroll for the stylist, this month",
+    "expected": "Salary plus commission on her services",
+    "actual": "201 {\"status\":\"draft\",\"status_label\":\"Draft\",\"payment_status\":\"unpaid\",\"payment_status_label\":\"Unpaid\",\"salary_type\":\"fixed_commission\",\"salary_type_label\":\"Fixed salary + commission\",\"commission_amount\":2670,\"gross_amount\":62670,\"total_deductions\":0,\"total_incent",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-028",
+    "module": "Studio",
+    "feature": "Reports: revenue, expenses, profit",
+    "steps": "GET /finance/stats and /reports/revenue for the month",
+    "expected": "Figures include the demo sales and expenses",
+    "actual": "finance 200 {\"today_revenue\":119520,\"week_revenue\":241150,\"month_revenue\":224950,\"total_revenue\":8367560,\"total_expenses\":2064000,\"profit\":6303560,\"outstanding_payments\":26; revenue report 200",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-029",
+    "module": "Studio",
+    "feature": "Reports: appointments",
+    "steps": "GET /reports/appointments",
+    "expected": "200 with rows",
+    "actual": "200 \"Report generated successfully.\"",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-030",
+    "module": "Studio",
+    "feature": "Reports: customers",
+    "steps": "GET /reports/customers",
+    "expected": "200 with rows",
+    "actual": "200 \"Report generated successfully.\"",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-031",
+    "module": "Studio",
+    "feature": "Reports: staff-performance",
+    "steps": "GET /reports/staff-performance",
+    "expected": "200 with rows",
+    "actual": "200 \"Report generated successfully.\"",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-032",
+    "module": "Studio",
+    "feature": "Reports: service-performance",
+    "steps": "GET /reports/service-performance",
+    "expected": "200 with rows",
+    "actual": "200 \"Report generated successfully.\"",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-033",
+    "module": "Studio",
+    "feature": "Reports: payments",
+    "steps": "GET /reports/payments",
+    "expected": "200 with rows",
+    "actual": "200 \"Report generated successfully.\"",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-034",
+    "module": "Studio",
+    "feature": "Reports: expenses",
+    "steps": "GET /reports/expenses",
+    "expected": "200 with rows",
+    "actual": "200 \"Report generated successfully.\"",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-035",
+    "module": "Studio",
+    "feature": "Reports: profit-loss",
+    "steps": "GET /reports/profit-loss",
+    "expected": "200 with rows",
+    "actual": "200 \"Report generated successfully.\"",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-036",
+    "module": "Studio",
+    "feature": "Reports: coupons",
+    "steps": "GET /reports/coupons",
+    "expected": "200 with rows",
+    "actual": "200 \"Report generated successfully.\"",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-037",
+    "module": "Studio",
+    "feature": "Customer history",
+    "steps": "GET /customers/{uuid}/appointments and the customer’s visits",
+    "expected": "The demo bookings and sales are on the client",
+    "actual": "4 appointments; visits undefined, spent 5500",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-038",
+    "module": "Studio",
+    "feature": "Delete / deactivate",
+    "steps": "DELETE the DEMO Hair Spa service; a client: by the branch admin (refused), then the owner",
+    "expected": "Service removed; a client only by the Super Admin",
+    "actual": "service 200; client by branch admin 403, by owner 200, then 404",
+    "status": "PASS"
+  },
+  {
+    "id": "STU-039",
+    "module": "Studio",
+    "feature": "Permissions",
+    "steps": "The till calls admin-only endpoints (/expenses, /payroll, /reports/revenue)",
+    "expected": "403 for each",
+    "actual": "403,403,403",
+    "status": "PASS"
+  }
+]

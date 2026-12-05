@@ -1,0 +1,254 @@
+[
+    {
+        "module": "Studio",
+        "check": "Invoice subtotal = its lines",
+        "rule": "subtotal = Σ invoice_items.amount",
+        "checked": 1664,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Studio",
+        "check": "Invoice total = subtotal − discount + tax",
+        "rule": "total = subtotal − discount_amount + tax_amount",
+        "checked": 1664,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Studio",
+        "check": "Paid amount = its payments",
+        "rule": "paid_amount = Σ payments (not refunded)",
+        "checked": 1664,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Studio",
+        "check": "Payment status agrees with the money",
+        "rule": "unpaid \/ partial \/ paid from paid_amount vs total",
+        "checked": 1664,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Studio",
+        "check": "Product stock = its movements",
+        "rule": "stock = Σ quantity_change = last balance_after, never < 0",
+        "checked": 8,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Studio",
+        "check": "Coupon uses = redemptions",
+        "rule": "usage_count = live coupon_redemptions",
+        "checked": 9,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Studio",
+        "check": "No invoice lines without an invoice",
+        "rule": "select count(*) from invoice_items i left join invoices v on v.id = i.invoice_id where v.id is null",
+        "checked": 1,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Studio",
+        "check": "No payments without an invoice",
+        "rule": "select count(*) from payments p left join invoices v on v.id = p.invoice_id where p.invoice_id is not null and v.id is null",
+        "checked": 1,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Studio",
+        "check": "No invoices with a missing customer",
+        "rule": "select count(*) from invoices v left join customers c on c.id = v.customer_id where v.customer_id is not null and c.id is null",
+        "checked": 1,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Studio",
+        "check": "No bookings with a missing customer or service",
+        "rule": "select count(*) from bookings b left join customers c on c.id = b.customer_id left join services s on s.id = b.service_id where c.id is null or s.id is null",
+        "checked": 1,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Studio",
+        "check": "No POS invoices without a branch",
+        "rule": "select count(*) from invoices where branch_id is null and source = 'kiosk'",
+        "checked": 1,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Studio",
+        "check": "Booking statuses are known ones",
+        "rule": "status ∈ BookingStatus",
+        "checked": 6397,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Clinic",
+        "check": "Invoice = its lines − discount",
+        "rule": "subtotal = Σ lines; total = subtotal − discount",
+        "checked": 41,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Clinic",
+        "check": "Paid = payments − refunds; status agrees",
+        "rule": "paid_amount = Σ payments − Σ refunds; void bills refunded in full",
+        "checked": 41,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Pharmacy",
+        "check": "Medicine stock = its movements",
+        "rule": "stock = Σ change = last balance, never < 0",
+        "checked": 30,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Pharmacy",
+        "check": "What was billed left the shelf",
+        "rule": "Σ billed qty (live bills) = −Σ sale+return movements",
+        "checked": 5,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Pharmacy",
+        "check": "Prescriptions: given = billed ≤ prescribed",
+        "rule": "dispensed_quantity = Σ live billed lines, ≤ quantity",
+        "checked": 11,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Pharmacy",
+        "check": "A prescription is billed to its own patient",
+        "rule": "invoice.patient = prescription.patient",
+        "checked": 8,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Pharmacy",
+        "check": "Sales keep the cost price",
+        "rule": "unit_cost set wherever the item had a cost price",
+        "checked": 10,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Clinic",
+        "check": "No clinic invoice lines without an invoice",
+        "rule": "select count(*) from clinic_invoice_items i left join clinic_invoices v on v.id = i.invoice_id where v.id is null",
+        "checked": 1,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Clinic",
+        "check": "No clinic payments without an invoice",
+        "rule": "select count(*) from clinic_payments p left join clinic_invoices v on v.id = p.invoice_id where v.id is null",
+        "checked": 1,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Clinic",
+        "check": "No appointments without a patient",
+        "rule": "select count(*) from clinic_appointments a left join clinic_patients p on p.id = a.patient_id where p.id is null",
+        "checked": 1,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Clinic",
+        "check": "No consultations without a patient",
+        "rule": "select count(*) from clinic_consultations c left join clinic_patients p on p.id = c.patient_id where p.id is null",
+        "checked": 1,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Clinic",
+        "check": "No prescriptions without a consultation",
+        "rule": "select count(*) from clinic_prescription_items r left join clinic_consultations c on c.id = r.consultation_id where c.id is null",
+        "checked": 1,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Clinic",
+        "check": "No packages without an invoice",
+        "rule": "select count(*) from clinic_patient_packages k left join clinic_invoices v on v.id = k.invoice_id where k.invoice_id is not null and v.id is null",
+        "checked": 1,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Clinic",
+        "check": "Appointment statuses are known ones",
+        "rule": "status ∈ Appointment::STATUSES",
+        "checked": 25,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Clinic",
+        "check": "A cancelled bill’s package is cancelled",
+        "rule": "no active package on a void invoice",
+        "checked": 6,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Both",
+        "check": "Clinic sales use clinic stock only",
+        "rule": "clinic lines point at clinic_products",
+        "checked": 1,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    }
+]

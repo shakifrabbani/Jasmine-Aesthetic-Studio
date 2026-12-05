@@ -1,0 +1,263 @@
+[
+  {
+    "id": "CLI-001",
+    "module": "Clinic",
+    "feature": "Clinic profile & settings",
+    "steps": "GET /clinic/settings; PUT a tagline",
+    "expected": "Profile saved",
+    "actual": "200/200 Jasmine Skin Clinic, booking online: true",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-002",
+    "module": "Clinic",
+    "feature": "Doctors & staff: create 6",
+    "steps": "POST /clinic/staff × 6 (2 dermatologists, aesthetic physician, nurse, receptionist, manager)",
+    "expected": "Six staff with role and title",
+    "actual": "6 saved, 6 found by search",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-003",
+    "module": "Clinic",
+    "feature": "Treatments: list",
+    "steps": "GET /clinic/lookup/treatments",
+    "expected": "15+ active treatments",
+    "actual": "24 treatments, 21 at a fixed price",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-004",
+    "module": "Clinic",
+    "feature": "Treatments: create, edit, duplicate",
+    "steps": "POST DEMO Dermaplaning; PUT its price; POST it again",
+    "expected": "Saved, edited; the copy refused",
+    "actual": "edit 200 → 4800.00; duplicate 422",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-005",
+    "module": "Clinic",
+    "feature": "Packages",
+    "steps": "POST DEMO Laser package (6 sessions, 180 days)",
+    "expected": "Package saved",
+    "actual": "DEMO Laser Hair Removal ×6, Rs 30000.00",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-006",
+    "module": "Clinic",
+    "feature": "Patients: register 30",
+    "steps": "POST /clinic/patients × 30 (as reception) with DOB, allergies, history — fictional",
+    "expected": "30 patients, each with a file number",
+    "actual": "30 patients, file numbers P-00001…P-00030",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-007",
+    "module": "Clinic",
+    "feature": "Patients: search, open, edit, duplicate",
+    "steps": "Search by phone; open; edit city; register the same phone again",
+    "expected": "Found, edited; a shared phone gets its own file number",
+    "actual": "search 1, open 200, city Lahore; same phone → 201, own file no. P-00031",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-008",
+    "module": "Clinic",
+    "feature": "Patients: validation & pagination",
+    "steps": "POST with no phone; GET page 2 of 10",
+    "expected": "422; ten on page 2",
+    "actual": "no phone 422; page 2: 10 rows, total 31",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-009",
+    "module": "Clinic",
+    "feature": "Doctor appointments: 25",
+    "steps": "POST /clinic/appointments × 25: consultations, treatments, follow-ups; past and coming",
+    "expected": "25 appointments with patient, doctor, type",
+    "actual": "25 appointments",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-010",
+    "module": "Clinic",
+    "feature": "Doctor appointments: statuses",
+    "steps": "Mark 10 completed, 4 cancelled, 3 no-show, 4 confirmed; 4 stay pending",
+    "expected": "Each status saved",
+    "actual": "{\"completed\":10,\"cancelled\":4,\"no_show\":3,\"confirmed\":4,\"pending\":4}",
+    "status": "PASS"
+  },
+  {
+    "id": "PHA-011",
+    "module": "Pharmacy",
+    "feature": "Medicine inventory: 30 items",
+    "steps": "POST /clinic/products × 30 (8 categories; cost, price, opening stock, expiry; 2 expired, 3 near expiry, 3 low)",
+    "expected": "30 items, each with an opening-stock movement",
+    "actual": "30 items in 8 categories; opening movement: restock +20",
+    "status": "PASS"
+  },
+  {
+    "id": "PHA-012",
+    "module": "Pharmacy",
+    "feature": "Medicine inventory: flags",
+    "steps": "GET /clinic/products?low=1 and the expiry flags",
+    "expected": "Low stock listed; expired and near-expiry flagged",
+    "actual": "low 3, expired 2, expiring within 30 days 3",
+    "status": "PASS"
+  },
+  {
+    "id": "PHA-013",
+    "module": "Pharmacy",
+    "feature": "Purchases (restock with price)",
+    "steps": "As the pharmacist: restock 5 items with a purchase price",
+    "expected": "Stock up; cost price follows the purchase",
+    "actual": "Cetirizine 20→30 @140.00, Tretinoin 2→17 @870.00, Sunscreen 50→70 @1520.00, Clindamycin 30→55 @440.00, Doxycycline 30→60 @320.00",
+    "status": "PASS"
+  },
+  {
+    "id": "PHA-014",
+    "module": "Pharmacy",
+    "feature": "Stock adjustment & no negative stock",
+    "steps": "Adjustment −1 (damaged), then −999",
+    "expected": "−1 saved with a reason; −999 refused",
+    "actual": "−1 200 (now 59); no reason 422; −999 422",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-015",
+    "module": "Clinic",
+    "feature": "Medical records: consultations with prescriptions",
+    "steps": "As a doctor: 12 consultations (complaint, findings, diagnosis, plan), 8 with medicines from the pharmacy",
+    "expected": "Saved and on the patient",
+    "actual": "12 consultations, 11 medicines prescribed; patient 1's file: 1",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-016",
+    "module": "Clinic",
+    "feature": "Medical records: assessments, sessions, follow-ups",
+    "steps": "Skin assessments × 5, treatment sessions × 4, follow-ups × 6",
+    "expected": "Saved and listed",
+    "actual": "assessments 5, sessions 4, follow-ups 6",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-017",
+    "module": "Clinic",
+    "feature": "Medical privacy",
+    "steps": "The counter (a POS login) asks for consultations and assessments",
+    "expected": "403: nothing medical reaches the till",
+    "actual": "consultations 403, assessments 403",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-018",
+    "module": "Clinic",
+    "feature": "Billing: 20 bills",
+    "steps": "At the counter: consultations, single and several treatments, a package, discounts, full and part payments, every method",
+    "expected": "20 invoices, totals worked out by the server",
+    "actual": "30 invoices: unpaid 20, paid 7, partial 3",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-019",
+    "module": "Clinic",
+    "feature": "Billing: collect later",
+    "steps": "POST /clinic/invoices/{uuid}/payments on a part-paid bill; then over-pay it",
+    "expected": "Settled; over-payment refused",
+    "actual": "due 1500; over-pay 422; paid → paid",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-020",
+    "module": "Clinic",
+    "feature": "Billing: idempotency",
+    "steps": "The same bill sent twice with one key",
+    "expected": "One invoice",
+    "actual": "201/201 same: true",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-021",
+    "module": "Clinic",
+    "feature": "Billing: permissions",
+    "steps": "A doctor tries to bill; the counter tries to cancel a bill",
+    "expected": "403 for both",
+    "actual": "doctor bills 403; counter cancels 403",
+    "status": "PASS"
+  },
+  {
+    "id": "PHA-022",
+    "module": "Pharmacy",
+    "feature": "Dispensing against the prescription",
+    "steps": "Counter: the patient’s due medicines; bill them against the prescription",
+    "expected": "Stock down, the prescription counts them given, unit cost kept",
+    "actual": "Aliya: 1 item(s), SC-2026-00032; Bisma: 1 item(s), SC-2026-00033; Chandni: 1 item(s), SC-2026-00034; Dania: 1 item(s), SC-2026-00035; Erum: 1 item(s), SC-2026-00036; Fareeha: 1 item(s), SC-2026-00037; Ghazala: 1 item(s), SC-2026-00038; Huma: 1 item(s), SC-2026-00039",
+    "status": "PASS"
+  },
+  {
+    "id": "PHA-023",
+    "module": "Pharmacy",
+    "feature": "Direct sale (no prescription in the system)",
+    "steps": "A prescription-only item over the counter: without, then with “seen the prescription”",
+    "expected": "Refused, then sold",
+    "actual": "without 422; with SC-2026-00040; sunscreen (no prescription needed) SC-2026-00041",
+    "status": "PASS"
+  },
+  {
+    "id": "PHA-024",
+    "module": "Pharmacy",
+    "feature": "Expired and over-stock refused",
+    "steps": "Sell the expired Isotretinoin; sell more Hydroquinone than is left",
+    "expected": "422 for both; stock unchanged",
+    "actual": "expired 422 ({\"items.0\":[\"\\\"DEMO Isotretinoin 20mg (30 caps)\\\" has expired and can't be sold.); over-stock 422; stock 2→2",
+    "status": "PASS"
+  },
+  {
+    "id": "PHA-025",
+    "module": "Pharmacy",
+    "feature": "Return (bill cancelled)",
+    "steps": "The clinic admin cancels a medicine bill",
+    "expected": "Refund recorded, stock back, the medicine due again",
+    "actual": "200 void; sunscreen 68→70; refunds 1",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-026",
+    "module": "Clinic",
+    "feature": "Clinic expenses",
+    "steps": "POST /clinic/expenses × 4",
+    "expected": "Saved",
+    "actual": "4 expenses",
+    "status": "PASS"
+  },
+  {
+    "id": "PHA-027",
+    "module": "Pharmacy",
+    "feature": "Pharmacy reports",
+    "steps": "GET /clinic/reports (this month)",
+    "expected": "Medicine sales, cost, profit, purchases, shelf value, expiry, prescriptions",
+    "actual": "medicines {\"sales\":11480,\"quantity\":13,\"cost\":7900,\"margin\":3580,\"uncosted\":0}; purchases {\"quantity\":1156,\"amount\":1097170}; shelf at cost 1091830, at price 1593230, low 2, expired 2, soon 3; prescriptions {\"medicines\":11,\"given_in_full\":8,\"still_due\":0}",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-028",
+    "module": "Clinic",
+    "feature": "Clinic reports & dashboard",
+    "steps": "GET /clinic/reports and /clinic/dashboard",
+    "expected": "Received, billed, outstanding, net and the day",
+    "actual": "received 156480, billed 443480, outstanding 287000, expenses 185000, net -28520, invoices 40; dashboard 200",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-029",
+    "module": "Clinic",
+    "feature": "Patient history",
+    "steps": "Open a patient’s consultations, invoices and medicines given",
+    "expected": "The file shows the visits, bills and dispensing",
+    "actual": "1 invoice(s), 1 consultation(s), 1 medicine(s) given",
+    "status": "PASS"
+  }
+]
