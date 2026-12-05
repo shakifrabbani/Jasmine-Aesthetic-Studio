@@ -3,7 +3,7 @@
         "module": "Studio",
         "check": "Invoice subtotal = its lines",
         "rule": "subtotal = Σ invoice_items.amount",
-        "checked": 1664,
+        "checked": 1606,
         "problems": 0,
         "examples": [],
         "status": "PASS"
@@ -12,7 +12,7 @@
         "module": "Studio",
         "check": "Invoice total = subtotal − discount + tax",
         "rule": "total = subtotal − discount_amount + tax_amount",
-        "checked": 1664,
+        "checked": 1606,
         "problems": 0,
         "examples": [],
         "status": "PASS"
@@ -21,7 +21,7 @@
         "module": "Studio",
         "check": "Paid amount = its payments",
         "rule": "paid_amount = Σ payments (not refunded)",
-        "checked": 1664,
+        "checked": 1606,
         "problems": 0,
         "examples": [],
         "status": "PASS"
@@ -30,7 +30,7 @@
         "module": "Studio",
         "check": "Payment status agrees with the money",
         "rule": "unpaid \/ partial \/ paid from paid_amount vs total",
-        "checked": 1664,
+        "checked": 1606,
         "problems": 0,
         "examples": [],
         "status": "PASS"
@@ -102,7 +102,7 @@
         "module": "Studio",
         "check": "Booking statuses are known ones",
         "rule": "status ∈ BookingStatus",
-        "checked": 6397,
+        "checked": 6218,
         "problems": 0,
         "examples": [],
         "status": "PASS"
@@ -111,7 +111,7 @@
         "module": "Clinic",
         "check": "Invoice = its lines − discount",
         "rule": "subtotal = Σ lines; total = subtotal − discount",
-        "checked": 41,
+        "checked": 43,
         "problems": 0,
         "examples": [],
         "status": "PASS"
@@ -120,7 +120,7 @@
         "module": "Clinic",
         "check": "Paid = payments − refunds; status agrees",
         "rule": "paid_amount = Σ payments − Σ refunds; void bills refunded in full",
-        "checked": 41,
+        "checked": 43,
         "problems": 0,
         "examples": [],
         "status": "PASS"
@@ -136,9 +136,45 @@
     },
     {
         "module": "Pharmacy",
-        "check": "What was billed left the shelf",
-        "rule": "Σ billed qty (live bills) = −Σ sale+return movements",
-        "checked": 5,
+        "check": "Stock = its batches, none below zero",
+        "rule": "stock_quantity = Σ batch quantities",
+        "checked": 30,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Pharmacy",
+        "check": "Each sale came from batches, in full",
+        "rule": "Σ batch allocations = the line's base units",
+        "checked": 13,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Pharmacy",
+        "check": "Nothing sold from an expired batch",
+        "rule": "batch.expires_on ≥ the bill's date",
+        "checked": 13,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Pharmacy",
+        "check": "Purchases = their lines, returns and payments",
+        "rule": "total = Σ lines; returned = Σ returns; paid = Σ payments",
+        "checked": 4,
+        "problems": 0,
+        "examples": [],
+        "status": "PASS"
+    },
+    {
+        "module": "Pharmacy",
+        "check": "Returns from patients add up on the bill",
+        "rule": "returned_amount = Σ returns = Σ their items",
+        "checked": 43,
         "problems": 0,
         "examples": [],
         "status": "PASS"
@@ -146,7 +182,7 @@
     {
         "module": "Pharmacy",
         "check": "Prescriptions: given = billed ≤ prescribed",
-        "rule": "dispensed_quantity = Σ live billed lines, ≤ quantity",
+        "rule": "dispensed (base units) = Σ live billed base units less returns, ≤ prescribed",
         "checked": 11,
         "problems": 0,
         "examples": [],
@@ -165,7 +201,7 @@
         "module": "Pharmacy",
         "check": "Sales keep the cost price",
         "rule": "unit_cost set wherever the item had a cost price",
-        "checked": 10,
+        "checked": 13,
         "problems": 0,
         "examples": [],
         "status": "PASS"

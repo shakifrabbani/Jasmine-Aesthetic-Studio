@@ -92,14 +92,41 @@
   {
     "id": "PHA-011",
     "module": "Pharmacy",
-    "feature": "Medicine inventory: 30 items",
-    "steps": "POST /clinic/products × 30 (8 categories; cost, price, opening stock, expiry; 2 expired, 3 near expiry, 3 low)",
-    "expected": "30 items, each with an opening-stock movement",
-    "actual": "30 items in 8 categories; opening movement: restock +20",
+    "feature": "Suppliers",
+    "steps": "POST /clinic/suppliers × 3 (one with an opening balance)",
+    "expected": "Three suppliers; a duplicate name refused",
+    "actual": "DEMO Medi Traders, DEMO Derma Distributors, DEMO Care Supplies; duplicate 422",
     "status": "PASS"
   },
   {
     "id": "PHA-012",
+    "module": "Pharmacy",
+    "feature": "Medicine inventory: 30 items with packs",
+    "steps": "POST /clinic/products × 30: generic, strength, form, base unit, packs with their own prices (tablet/strip/box, bottle, tube, vial/box…)",
+    "expected": "30 items, each with its packs",
+    "actual": "30 items in 8 categories; counted in tablet, capsule, bottle, tube, vial, piece, pack",
+    "status": "PASS"
+  },
+  {
+    "id": "PHA-013",
+    "module": "Pharmacy",
+    "feature": "Purchases into batches",
+    "steps": "4 supplier invoices: each line in its purchase pack with a batch and expiry (3 near expiry, 3 low, Cetirizine in two batches at two prices)",
+    "expected": "Stock in base units; batches; cost per base unit",
+    "actual": "4 purchases (PO-2026-00001 Rs 26420.00, PO-2026-00002 Rs 186900.00, PO-2026-00003 Rs 135420.00, PO-2026-00004 Rs 6720.00); Cetirizine 300 tablets in 2 batches, cost 15.00/tablet",
+    "status": "PASS"
+  },
+  {
+    "id": "PHA-014",
+    "module": "Pharmacy",
+    "feature": "Expired stock on record",
+    "steps": "Opening stock already past its expiry for Isotretinoin and Vitamin C",
+    "expected": "Recorded, flagged expired, never sellable",
+    "actual": "Isotretinoin: 20 on the shelf, 0 sellable, expired true",
+    "status": "PASS"
+  },
+  {
+    "id": "PHA-015",
     "module": "Pharmacy",
     "feature": "Medicine inventory: flags",
     "steps": "GET /clinic/products?low=1 and the expiry flags",
@@ -108,25 +135,43 @@
     "status": "PASS"
   },
   {
-    "id": "PHA-013",
+    "id": "PHA-016",
     "module": "Pharmacy",
-    "feature": "Purchases (restock with price)",
-    "steps": "As the pharmacist: restock 5 items with a purchase price",
-    "expected": "Stock up; cost price follows the purchase",
-    "actual": "Cetirizine 20→30 @140.00, Tretinoin 2→17 @870.00, Sunscreen 50→70 @1520.00, Clindamycin 30→55 @440.00, Doxycycline 30→60 @320.00",
+    "feature": "Supplier payment and balance",
+    "steps": "Pay part of an invoice; check what is owed",
+    "expected": "Paid down; balance = purchases − returns − payments (+ opening)",
+    "actual": "paid 2,000 of 186900.00; over-payment 422; owed 184900",
     "status": "PASS"
   },
   {
-    "id": "PHA-014",
+    "id": "PHA-017",
+    "module": "Pharmacy",
+    "feature": "Purchase return",
+    "steps": "Send 1 box (30 capsules) of Doxycycline back to the supplier",
+    "expected": "Off its batch; the purchase and balance drop by its cost",
+    "actual": "60→30 capsules; returned 900.00",
+    "status": "PASS"
+  },
+  {
+    "id": "PHA-018",
     "module": "Pharmacy",
     "feature": "Stock adjustment & no negative stock",
-    "steps": "Adjustment −1 (damaged), then −999",
-    "expected": "−1 saved with a reason; −999 refused",
-    "actual": "−1 200 (now 59); no reason 422; −999 422",
+    "steps": "Damaged −1 (with a reason), without a reason, then −999",
+    "expected": "−1 saved; no reason and −999 refused",
+    "actual": "−1 200 (now 5); no reason 422; −999 422",
     "status": "PASS"
   },
   {
-    "id": "CLI-015",
+    "id": "PHA-019",
+    "module": "Pharmacy",
+    "feature": "Selling by the pack",
+    "steps": "A bill of 2 strips + 3 tablets of Cetirizine, first expiry first",
+    "expected": "23 tablets off the batch expiring first",
+    "actual": "SC-2026-00001 Rs 414.00: 300→277 tablets, from DEMO-B1-A",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-020",
     "module": "Clinic",
     "feature": "Medical records: consultations with prescriptions",
     "steps": "As a doctor: 12 consultations (complaint, findings, diagnosis, plan), 8 with medicines from the pharmacy",
@@ -135,7 +180,7 @@
     "status": "PASS"
   },
   {
-    "id": "CLI-016",
+    "id": "CLI-021",
     "module": "Clinic",
     "feature": "Medical records: assessments, sessions, follow-ups",
     "steps": "Skin assessments × 5, treatment sessions × 4, follow-ups × 6",
@@ -144,7 +189,7 @@
     "status": "PASS"
   },
   {
-    "id": "CLI-017",
+    "id": "CLI-022",
     "module": "Clinic",
     "feature": "Medical privacy",
     "steps": "The counter (a POS login) asks for consultations and assessments",
@@ -153,7 +198,7 @@
     "status": "PASS"
   },
   {
-    "id": "CLI-018",
+    "id": "CLI-023",
     "module": "Clinic",
     "feature": "Billing: 20 bills",
     "steps": "At the counter: consultations, single and several treatments, a package, discounts, full and part payments, every method",
@@ -162,7 +207,7 @@
     "status": "PASS"
   },
   {
-    "id": "CLI-019",
+    "id": "CLI-024",
     "module": "Clinic",
     "feature": "Billing: collect later",
     "steps": "POST /clinic/invoices/{uuid}/payments on a part-paid bill; then over-pay it",
@@ -171,7 +216,7 @@
     "status": "PASS"
   },
   {
-    "id": "CLI-020",
+    "id": "CLI-025",
     "module": "Clinic",
     "feature": "Billing: idempotency",
     "steps": "The same bill sent twice with one key",
@@ -180,7 +225,7 @@
     "status": "PASS"
   },
   {
-    "id": "CLI-021",
+    "id": "CLI-026",
     "module": "Clinic",
     "feature": "Billing: permissions",
     "steps": "A doctor tries to bill; the counter tries to cancel a bill",
@@ -189,43 +234,61 @@
     "status": "PASS"
   },
   {
-    "id": "PHA-022",
+    "id": "PHA-027",
     "module": "Pharmacy",
     "feature": "Dispensing against the prescription",
     "steps": "Counter: the patient’s due medicines; bill them against the prescription",
     "expected": "Stock down, the prescription counts them given, unit cost kept",
-    "actual": "Aliya: 1 item(s), SC-2026-00032; Bisma: 1 item(s), SC-2026-00033; Chandni: 1 item(s), SC-2026-00034; Dania: 1 item(s), SC-2026-00035; Erum: 1 item(s), SC-2026-00036; Fareeha: 1 item(s), SC-2026-00037; Ghazala: 1 item(s), SC-2026-00038; Huma: 1 item(s), SC-2026-00039",
+    "actual": "Aliya: 1 item(s), SC-2026-00033; Bisma: 1 item(s), SC-2026-00034; Chandni: 1 item(s), SC-2026-00035; Dania: 1 item(s), SC-2026-00036; Erum: 1 item(s), SC-2026-00037; Fareeha: 1 item(s), SC-2026-00038; Ghazala: 1 item(s), SC-2026-00039; Huma: 1 item(s), SC-2026-00040",
     "status": "PASS"
   },
   {
-    "id": "PHA-023",
+    "id": "PHA-028",
     "module": "Pharmacy",
     "feature": "Direct sale (no prescription in the system)",
     "steps": "A prescription-only item over the counter: without, then with “seen the prescription”",
     "expected": "Refused, then sold",
-    "actual": "without 422; with SC-2026-00040; sunscreen (no prescription needed) SC-2026-00041",
+    "actual": "without 422; with SC-2026-00041; sunscreen (no prescription needed) SC-2026-00042",
     "status": "PASS"
   },
   {
-    "id": "PHA-024",
+    "id": "PHA-029",
     "module": "Pharmacy",
     "feature": "Expired and over-stock refused",
     "steps": "Sell the expired Isotretinoin; sell more Hydroquinone than is left",
     "expected": "422 for both; stock unchanged",
-    "actual": "expired 422 ({\"items.0\":[\"\\\"DEMO Isotretinoin 20mg (30 caps)\\\" has expired and can't be sold.); over-stock 422; stock 2→2",
+    "actual": "expired 422 ({\"items.0\":[\"\\\"DEMO Isotretinoin 20mg\\\" has expired and can't be sold.\"]}); over-stock 422; stock 2→2",
     "status": "PASS"
   },
   {
-    "id": "PHA-025",
+    "id": "PHA-030",
     "module": "Pharmacy",
     "feature": "Return (bill cancelled)",
     "steps": "The clinic admin cancels a medicine bill",
     "expected": "Refund recorded, stock back, the medicine due again",
-    "actual": "200 void; sunscreen 68→70; refunds 1",
+    "actual": "200 void; sunscreen 4→6; refunds 1",
     "status": "PASS"
   },
   {
-    "id": "CLI-026",
+    "id": "PHA-031",
+    "module": "Pharmacy",
+    "feature": "Return by item (sales return)",
+    "steps": "Sell 3 strips of Cetirizine; 1 comes back unopened, 1 opened",
+    "expected": "Refund for both; only the unopened strip back on the shelf, into its batch",
+    "actual": "SR-2026-00001 +10 tablets, SR-2026-00002 not restocked; 227→237; bill returned 360.00, paid now 180.00; counter 403",
+    "status": "PASS"
+  },
+  {
+    "id": "PHA-032",
+    "module": "Pharmacy",
+    "feature": "All 17 pharmacy reports",
+    "steps": "GET /clinic/pharmacy-reports/{type} for each",
+    "expected": "Each answers from the records",
+    "actual": "stock 30, stock-by-category 8, stock-by-batch 30, low-stock 3, expiring 3, expired 2, purchases 4, purchase-returns 0, sales 12, dispensing 8, sales-returns 2, movements 48, valuation 29, profitability 5, supplier-outstanding 3, daily-sales 1, monthly-sales 1",
+    "status": "PASS"
+  },
+  {
+    "id": "CLI-033",
     "module": "Clinic",
     "feature": "Clinic expenses",
     "steps": "POST /clinic/expenses × 4",
@@ -234,25 +297,25 @@
     "status": "PASS"
   },
   {
-    "id": "PHA-027",
+    "id": "PHA-034",
     "module": "Pharmacy",
     "feature": "Pharmacy reports",
     "steps": "GET /clinic/reports (this month)",
     "expected": "Medicine sales, cost, profit, purchases, shelf value, expiry, prescriptions",
-    "actual": "medicines {\"sales\":11480,\"quantity\":13,\"cost\":7900,\"margin\":3580,\"uncosted\":0}; purchases {\"quantity\":1156,\"amount\":1097170}; shelf at cost 1091830, at price 1593230, low 2, expired 2, soon 3; prescriptions {\"medicines\":11,\"given_in_full\":8,\"still_due\":0}",
+    "actual": "medicines {\"sales\":12056,\"quantity\":21,\"cost\":8086,\"margin\":3970,\"uncosted\":0}; purchases {\"quantity\":1008,\"amount\":355460,\"invoices\":4}; shelf at cost 361914, at price 515734, low 3, expired 2, soon 3; prescriptions {\"medicines\":11,\"given_in_full\":8,\"still_due\":0}",
     "status": "PASS"
   },
   {
-    "id": "CLI-028",
+    "id": "CLI-035",
     "module": "Clinic",
     "feature": "Clinic reports & dashboard",
     "steps": "GET /clinic/reports and /clinic/dashboard",
     "expected": "Received, billed, outstanding, net and the day",
-    "actual": "received 156480, billed 443480, outstanding 287000, expenses 185000, net -28520, invoices 40; dashboard 200",
+    "actual": "received 156696, billed 444056, outstanding 287000, expenses 185000, net -28304, invoices 42; dashboard 200",
     "status": "PASS"
   },
   {
-    "id": "CLI-029",
+    "id": "CLI-036",
     "module": "Clinic",
     "feature": "Patient history",
     "steps": "Open a patient’s consultations, invoices and medicines given",

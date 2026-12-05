@@ -23,7 +23,7 @@
     "feature": "Services: create",
     "steps": "POST /services (DEMO Hair Spa, 60 min, Rs 3,500)",
     "expected": "201 and the service in the list",
-    "actual": "created 99c88fe9-1c1c-4d52-a7ba-3a2c30031f9c; found by search: 1",
+    "actual": "created fc2d18a1-b0bc-42d0-8033-09edf0acb9b1; found by search: 1",
     "status": "PASS"
   },
   {
@@ -185,7 +185,7 @@
     "feature": "POS: open the counter",
     "steps": "POST /pos/cash-sessions with Rs 5,000 opening cash",
     "expected": "A cash session is open",
-    "actual": "session 38b4bfe1-f12e-43ed-92d5-6d54fdddfd2b (open)",
+    "actual": "session 50fa31df-1be0-4d4a-8acc-93d643ca33b9 (open)",
     "status": "PASS"
   },
   {
@@ -239,7 +239,7 @@
     "feature": "Payroll & commission",
     "steps": "POST /payroll for the stylist, this month",
     "expected": "Salary plus commission on her services",
-    "actual": "201 {\"status\":\"draft\",\"status_label\":\"Draft\",\"payment_status\":\"unpaid\",\"payment_status_label\":\"Unpaid\",\"salary_type\":\"fixed_commission\",\"salary_type_label\":\"Fixed salary + commission\",\"commission_amount\":2670,\"gross_amount\":62670,\"total_deductions\":0,\"total_incent",
+    "actual": "201 {\"status\":\"draft\",\"status_label\":\"Draft\",\"payment_status\":\"unpaid\",\"payment_status_label\":\"Unpaid\",\"salary_type\":\"fixed_commission\",\"salary_type_label\":\"Fixed salary + commission\",\"commission_amount\":2770,\"gross_amount\":62770,\"total_deductions\":0,\"total_incent",
     "status": "PASS"
   },
   {
@@ -248,7 +248,7 @@
     "feature": "Reports: revenue, expenses, profit",
     "steps": "GET /finance/stats and /reports/revenue for the month",
     "expected": "Figures include the demo sales and expenses",
-    "actual": "finance 200 {\"today_revenue\":119520,\"week_revenue\":241150,\"month_revenue\":224950,\"total_revenue\":8367560,\"total_expenses\":2064000,\"profit\":6303560,\"outstanding_payments\":26; revenue report 200",
+    "actual": "finance 200 {\"today_revenue\":123230,\"week_revenue\":239300,\"month_revenue\":237200,\"total_revenue\":8140610,\"total_expenses\":1922900,\"profit\":6217710,\"outstanding_payments\":31; revenue report 200",
     "status": "PASS"
   },
   {

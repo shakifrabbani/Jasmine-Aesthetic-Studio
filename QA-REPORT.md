@@ -400,3 +400,267 @@ Re-run on 4 December:
 Deployed:
 - The API to jasmineskinclinic.com. Backup: `~/backup-pos-202612040705`.
 - POS 2.0.2 to the admin panel's download link.
+
+## H. Full QA with demo data, 4–5 December 2026
+
+Requested by the owner: audit both modules (Aesthetic Studio = the salon, and Skin Clinic with its pharmacy), fill them with linked demo data, test every feature and workflow, fix what breaks, and report.
+
+**Where it ran:** the isolated test environment only: a throwaway SQLite database built by `tests/support/start-api.mjs`. The live database was not read or written. Every demo record is marked DEMO, and every medical record says "DEMO DATA, fictional record, not a real patient".
+
+### H1. How it was tested
+
+| Layer | Tool | What it covers |
+|---|---|---|
+| Demo data + functional walkthrough | `tests/demo/studio.mjs`, `tests/demo/clinic.mjs` (run by `tests/demo/run.mjs`) | Every module through its real API, as each role would use it: create, list, open, edit, search, pagination, validation, duplicates, delete or deactivate, status flows, permissions, then POS sales, billing, dispensing, stock and reports, checked against what was entered |
+| Database integrity | `tests/demo/integrity.php` (read-only) | Invoice totals against their lines, paid amounts against payments and refunds, payment status, stock against movements, coupon uses, prescriptions against what was billed, orphans, unknown statuses, and module separation |
+| Browser (UI) | Playwright, `tests/e2e/` | Websites at 7 screen sizes, every admin page for every role, the POS on both tabs, sign-in and access |
+| API | Playwright, `tests/integration/` | All 359 API routes: unknown ids, bad input, odd searches and sorts, no leaks |
+| Unit / feature | PHPUnit (636), POS logic (96), admin logic | Rules, calculations, permissions, concurrency |
+
+The full step-by-step log, with ID, steps, expected and actual result for each step, is in `test-results/demo/TESTING-LOG.md`.
+
+### H2. Demo data inserted (actual counts from the database)
+
+| Studio | Count | Skin Clinic & pharmacy | Count |
+|---|---|---|---|
+| Staff (manager, stylist, beautician, makeup artist, receptionist), with week schedules, salary and commission terms | 5 | Doctors & staff (2 dermatologists, aesthetic physician, nurse, receptionist, manager) | 6 |
+| Attendance marks (present, late, absent, half day) | 25 | Patients (with DOB, allergies, history; fictional) | 30 |
+| Services on the menu (Jasmine menu + 1 demo, then deleted) | 79 | Treatments (24 + DEMO Dermaplaning) | 25 |
+| Customers | 20 | Appointments (consultation, treatment, follow-up) | 25 |
+| Appointments | 20 | Consultations (8 with prescribed medicines) | 12 |
+| Bookings, including services sold at the till | 50 | Skin assessments / treatment sessions / follow-ups | 5 / 4 / 6 |
+| POS invoices (cash, card, bank, online; coupon; part-paid) | 22 | Invoices (consultation, treatments, package, medicines, discounts, part and full payments) | 41 |
+| Invoices from completed appointments | 5 | Pharmacy items in 8 categories (2 expired, 3 near expiry, 3 low) | 30 |
+| Products with stock | 8 | Purchases (restocks with a purchase price) | 5 |
+| Expenses (rent, electricity, salaries, products, maintenance, marketing) | 6 | Prescribed medicines / dispensing lines | 11 / 8 |
+| Payroll run with commission | 1 | Clinic expenses | 4 |
+
+### H3. Results
+
+| Area | Tests | Passed | Failed |
+|---|---|---|---|
+| Studio walkthrough (demo data + every feature) | 39 | 39 | 0 |
+| Clinic & pharmacy walkthrough | 29 | 29 | 0 |
+| Database integrity checks | 28 | 28 | 0 |
+| Browser: websites | 33 | 33 | 0 |
+| Browser: POS (both tabs, prescription dispensing) | 14 | 14 | 0 |
+| Browser: admin panel, every page per role | 16 | 16 | 0 (3 runs were cut short by the test machine: its API timed out, and once the PC went to sleep. Each test then passed on its own) |
+| API sweep, 359 routes | 5 | 5 | 0 |
+| PHPUnit | 636 | 636 | 0 |
+| POS logic | 96 | 96 | 0 |
+
+The application logged no server errors during the walkthrough (0 entries in the test API's error log).
+
+| Module | Feature | Status | Result |
+|---|---|---|---|
+| Studio | Branch & settings | PASS | Branch, hours and settings load |
+| Studio | Services | PASS | Create, edit price, search, validation, delete |
+| Studio | Staff | PASS | 5 created; schedules, attendance, salary and commission; duplicate email and empty name refused |
+| Studio | Customers | PASS | 20 created; search, open, edit, pagination; duplicate phone refused; only the Super Admin deletes |
+| Studio | Appointments | PASS | 20 booked inside staff hours; the break overlap is refused; pending, approved, completed, cancelled, no-show and rejected all reached and kept |
+| Studio | Inventory | PASS | Restock and adjustment recorded; negative stock refused; sales take stock off (checked per product) |
+| Studio | POS billing | FIXED & RETESTED | 22 sales; the same sale sent twice makes one invoice; part payment then the rest collected. BUG-23 below |
+| Studio | Coupons | PASS | 10% coupon applied; uses = redemptions |
+| Studio | Expenses, payroll | PASS | 6 expenses (a zero amount is refused); payroll with commission Rs 2,050 |
+| Studio | Reports | PASS | Finance stats and all 9 report types answer with the demo figures |
+| Studio | Permissions | PASS | The till gets 403 on expenses, payroll and reports |
+| Clinic | Profile & settings | PASS | Saved |
+| Clinic | Doctors & staff | PASS | 6 created and found by search |
+| Clinic | Patients | PASS | 30 with file numbers P-00001…; search, open, edit, validation, pagination |
+| Clinic | Doctor appointments | PASS | 25; completed 10, cancelled 4, no-show 3, confirmed 4, pending 4 |
+| Clinic | Medical records | PASS | Consultations with prescriptions, assessments, sessions and follow-ups, on the patient's file |
+| Clinic | Medical privacy | PASS | The counter gets 403 on consultations and assessments |
+| Clinic | Treatments & packages | PASS | Create, edit; a duplicate name is refused |
+| Clinic | Billing | PASS | 41 invoices; totals worked out by the server; over-payment refused; one invoice per key; a doctor can't bill, the counter can't cancel |
+| Pharmacy | Medicine inventory | PASS | 30 items; low, expired and near-expiry flagged |
+| Pharmacy | Purchases | PASS | Restock with price; the cost price follows |
+| Pharmacy | Medicine dispensing | PASS | The patient's due medicines billed against the prescription; stock down; counted as given |
+| Pharmacy | Stock management | PASS | Adjustment needs a reason; no negative stock; expired and over-stock sales refused; a cancelled bill puts stock back and refunds |
+| Pharmacy | Reports | PASS | Sales, cost, profit, purchases, shelf value, expiry, prescriptions |
+
+### H4. Bug found and fixed
+
+| ID | Module | Severity | Description, cause and fix | Verified by |
+|---|---|---|---|---|
+| BUG-23 | POS (Studio), API | **High** | POS checkout (`PosService`) sold a **draft** service, and one priced "on request" with no price as a Rs 0 line. A bill whose services came to Rs 0 then answered **500**: a division by zero when spreading the discount. Fix: a draft or archived service is refused (flagged for review on an offline sale, as other menu changes are); a line with no price asks for one; the discount spread is guarded. On the live menu no published service had a Rs 0 price, so no live sale was affected. | New PHPUnit test; demo walkthrough re-run; commit `945b611` |
+
+### H5. What the application does not have (decisions needed, not invented)
+
+These were asked for in the test plan but don't exist. They involve pharmacy, accounting or clinic rules that are the owner's to decide, so they were not built on assumption.
+
+| # | Missing | What exists now | Decision needed |
+|---|---|---|---|
+| 1 | Pharmacy **batches**: batch number, batch expiry, first-expiry-first-out | One expiry date per item; an expired item can't be sold | Track batches? (A larger change: stock per batch) |
+| 2 | **Suppliers, purchase orders, purchase invoices, purchase returns, supplier balances** (pharmacy and salon) | Restock with quantity, purchase price and a note (supplier or invoice number); purchases appear in reports | Is a supplier ledger needed? |
+| 3 | Medicine fields: generic name, brand, unit, manufacturing date | Name, code (SKU), category, price, cost, stock, low level, expiry, prescription flag | Which fields? |
+| 4 | **Tax** on clinic bills and on POS sales | The Studio's admin-made invoices take a tax rate; POS and clinic bills have no tax | Rate and where it applies |
+| 5 | **Partial returns** (some items of a bill) | Cancel a whole bill (stock back, refund); refund a payment | Allow item returns? |
+| 6 | Appointment statuses **checked-in / in progress** | Studio: pending → approved → completed (or cancelled, no-show, rejected). Clinic: pending → confirmed → completed (or cancelled, no-show, rescheduled) | Add them? |
+| 7 | Per-doctor consultation fee; "served by" (doctor) on a clinic bill | A consultation is billed at the price the counter types | Fixed fee per doctor? |
+| 8 | Duplicate patient warning | Patients may share a phone (families); each gets their own file number | Warn on a shared phone? |
+
+### H6. Waiting for the owner's approval
+
+- **BUG-23 fix on the live site.** Held for approval on 4 December; deployed on 5 December with the pharmacy work, after the owner asked (I5).
+- **A new POS installer.** It would carry this week's POS changes: the website theme, the clinic bill tabs, prescription dispensing and category pictures. The installer is built only when the owner asks.
+
+### H7. Production readiness
+
+**READY WITH MINOR ISSUES.**
+- Every implemented feature in both modules, including the pharmacy, passed with demo data, the data checks and the full regression suites.
+- The one bug found (BUG-23) is fixed and retested.
+- What stands between this and "READY" is not a defect. It is:
+  - the BUG-23 deploy and the new POS installer, both waiting for approval (H6);
+  - the business decisions in H5, which shape features the application doesn't have yet.
+
+### H8. Demo logins (isolated test environment only)
+
+These accounts exist only in the throwaway test database. They never exist on the live site. The password for all of them is the test password in `tests/support/config.mjs`.
+
+| Role | Email |
+|---|---|
+| Super Admin (both businesses) | e2e.owner@example.test |
+| Studio branch admin | main@e2e.example.test |
+| Studio till (POS login) | main.pos@e2e.example.test |
+| Till allowed the clinic tab | clinic.counter@example.test |
+| Clinic admin | clinic.admin@example.test |
+| Doctor | clinic.doctor@example.test |
+| Receptionist | clinic.reception@example.test |
+| Pharmacist | clinic.pharmacy@example.test |
+
+To rebuild the demo:
+1. Start `node tests/support/start-api.mjs`.
+2. Run `node tests/demo/run.mjs`.
+
+## I. Pharmacy: packs, batches, purchases and returns (5 December 2026)
+
+Requested by the owner: a proper pharmacy. Medicines are bought in packs, stored, priced, sold or dispensed by the tablet, strip or box, and returned, with batches and expiry tracked throughout.
+
+### I1. What the system had before (audit)
+
+| Area | Before | Problem |
+|---|---|---|
+| Medicine record | Name, code, free-text category, one price, cost, stock, one expiry, prescription flag | No generic name, brand, strength, form, barcode, MRP or tax |
+| Packaging | None: every item had a single unit | No tablet, strip or box conversion; no price per pack |
+| Suppliers and purchases | Only a "restock" (quantity, price, note) | No supplier, purchase invoice, batch, payment or supplier balance |
+| Batches and expiry | One expiry per item | Stock in different batches couldn't be told apart; nothing was sold first-expiry-first-out |
+| Returns | Only cancelling a whole bill | No return of some items or a quantity; no return to the supplier |
+| Reports | One summary | No stock, batch, expiry, purchase, profit or supplier reports |
+
+### I2. What was built
+
+**Medicine form** (Admin → Pharmacy), in sections:
+- Basic information: name, generic name, brand, manufacturer, strength, dosage form, category, code, barcode, prescription flag, status, description.
+- Packaging and selling prices:
+  - the base unit stock is counted in (tablet, capsule, ml, tube, vial…) and its price;
+  - each pack it comes in (strip of 10, box of 100, carton of 12…), with its own selling price and purchase price;
+  - a per-base-unit preview, a suggested price, and warnings for a price below cost or above the MRP.
+- Cost, limits and tax: cost, MRP, lowest price, tax %, low-stock level.
+- Opening stock, entered as a batch with its number and expiry.
+- Rules: no box size is assumed. The same name and strength can't be entered twice. Changes to a price or cost are kept in a history.
+
+**Batches and stock**
+- Every stock figure is in base units and lives in batches, each with its own expiry, cost and supplier. An item's stock is the sum of its batches.
+- Stock going out is taken first expiry, first out, split across batches when needed. An expired batch is never sold.
+- Every change is a movement recorded per batch, with its type, reference, pack and user:
+  - opening, purchase, sale, dispensing, purchase return, sales return, count correction, damage, expired write-off.
+- Corrections, damage and write-offs need a reason.
+
+**Purchases** (Admin → Purchases)
+- A supplier invoice is entered line by line: pack, number of packs, price per pack, discount, tax, batch number, manufacturing date and expiry.
+- Packs are converted to base units: 10 boxes × 100 = 1,000 tablets, at the cost of one tablet after discount and tax. The newest purchase sets the item's cost price.
+- The supplier can be paid against an invoice or on account. Stock can be sent back to the supplier from its batch.
+
+**Suppliers** (Admin → Suppliers): contact details and what is owed to each:
+- opening balance + purchases − returns − payments.
+
+**POS, Pharmacy tab**
+- Search by name, generic name, brand, code or barcode.
+- A medicine sold in packs opens a pack picker: tablet, strip or box, each with its price and the quantity still available from good stock.
+- One bill can hold several packs and several medicines. A prescription written in strips is billed in strips.
+
+**Bills**
+- Each line keeps its pack, the pack's size, its price, cost and tax, and the batches it came from.
+- A new price never changes an old bill.
+
+**Returns from patients** (Admin → Invoices → a bill):
+- Return by item, quantity and condition.
+- Only unopened stock goes back to the shelf, into the batch it came from. Opened, damaged or expired stock does not.
+- Money is refunded up to what was paid; the rest of the value lowers what is owed.
+- Cancelling the bill later puts back only what was not already returned.
+
+**Reports** (Admin → Pharmacy Reports), 17 of them, each from the records, with CSV download:
+- stock and valuation: current stock, stock by category, stock by batch, low stock, expiring, expired, valuation;
+- purchases: purchases, purchase returns, what is owed to suppliers;
+- sales: medicine sales, dispensing on prescription, returns from patients, profit by item, daily sales, monthly sales;
+- stock movements.
+
+Money is kept apart: charged, discount share, tax, returns, net sales, cost (from the batches sold) and gross profit.
+
+### I3. Database changes
+
+All additive; nothing was deleted or reset.
+
+- **New tables:**
+  - `clinic_product_units`, `clinic_product_price_history`;
+  - `clinic_suppliers`, `clinic_supplier_payments`;
+  - `clinic_purchases`, `clinic_purchase_items`, `clinic_purchase_returns`, `clinic_purchase_return_items`;
+  - `clinic_batches`, `clinic_invoice_item_batches`;
+  - `clinic_sales_returns`, `clinic_sales_return_items`.
+- **New columns:**
+  - `clinic_products`: details, base unit, MRP, tax, "needs packaging review";
+  - `clinic_invoice_items`: pack, pack size, base quantity, tax, returned quantity;
+  - `clinic_invoices`: tax, returned amount;
+  - `clinic_stock_movements`: batch, reference, pack;
+  - `clinic_prescription_items`: pack and base quantity.
+- **Indexes:** barcode; batches by item and expiry; movements by reference.
+- **Existing data:**
+  - Existing stock becomes an OPENING batch per item.
+  - Existing medicines are flagged "Set up its packs", because their packs couldn't be guessed.
+  - At the time of the deploy, the live database had 0 medicines.
+
+### I4. Test results
+
+| Suite | Tests | Passed | Failed |
+|---|---|---|---|
+| PHPUnit (14 new pharmacy tests: owner's scenarios S1–S10, FEFO split, purchase and sales returns, prices on old bills, validation, permissions, duplicates, the 17 reports) | 650 | 650 | 0 |
+| POS logic (packs, prescriptions in packs) | 98 | 98 | 0 |
+| Admin logic (incl. the guard below) | 16 | 16 | 0 |
+| POS browser (new: pharmacy by the pack) | 17 | 17 | 0 |
+| Admin browser, every page for every role (incl. Purchases, Suppliers, Pharmacy Reports) | 16 | 16 | 0 |
+| Demo walkthrough on the isolated API (studio 39, clinic & pharmacy 36) | 75 | 75 | 0 |
+| Database integrity (stock = batches = movements; each sale fully from batches, none expired; purchases and returns add up; prescriptions in base units) | 32 | 32 | 0 |
+
+**Pharmacy demo data in the isolated database:**
+- 30 medicines in 8 categories, all with packs;
+- 3 suppliers;
+- 4 purchase invoices, giving 31 batches (Cetirizine in 2 batches at 2 prices);
+- 2 medicines with expired stock and 3 near expiry;
+- sales by the pack;
+- 8 lines dispensed against prescriptions;
+- 1 purchase return and 2 returns from patients.
+
+**Bug found and fixed during the work (BUG-24, would have been High):**
+- A constant was used by the medicine form's field list before it existed when the module loaded. It blanked every admin page.
+- The browser tests caught it before it was deployed. It was fixed, and a unit test now guards it.
+
+### I5. Deployed on 5 December
+
+- API and migration to jasmineskinclinic.com.
+  - Backup first: `~/backup-pharmacy-202612050852`, which holds the full database dump and the files that were replaced.
+  - Also deployed: BUG-23 (the POS checkout fix) and the clinic changes since 4 December.
+- Admin panel.
+- Checked live:
+  - the new tables are present;
+  - existing records are unchanged;
+  - the public API answers;
+  - the admin panel loads with no errors.
+
+### I6. Known limitations and decisions for the owner
+
+- **The POS installer is not built yet.** The shop's POS 2.0.2 keeps working; its medicine sales go by the base unit. The pack picker and prescription dispensing reach the till with the next installer, which is built when the owner asks.
+- **Tax** is 0% unless a medicine has a rate, and it is added on top of the bill. The rate, and whether tax applies to medicines at all, is the owner's decision.
+- **Returns** can be made by the clinic admin or the pharmacist, not the counter (the same as cancelling a bill). The rule is the owner's to change.
+- **Not built:**
+  - **Purchase orders** sent before goods arrive. A purchase is recorded when the goods are received.
+  - **Stock transfers** between branches. The clinic has a single branch.

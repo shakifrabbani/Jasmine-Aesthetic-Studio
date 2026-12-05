@@ -38,7 +38,12 @@ const COUNTS = {
   'Clinic treatments': 'select count(*) from clinic_treatments where deleted_at is null',
   'Clinic invoices': 'select count(*) from clinic_invoices',
   'Pharmacy items (DEMO)': "select count(*) from clinic_products where name like 'DEMO %'",
-  'Pharmacy purchases (restocks with a price)': "select count(*) from clinic_stock_movements where type = 'restock' and unit_cost is not null and note like 'DEMO supplier%'",
+  'Pharmacy items with packs': "select count(distinct product_id) from clinic_product_units where deleted_at is null",
+  'Suppliers (DEMO)': "select count(*) from clinic_suppliers where name like 'DEMO %'",
+  'Purchase invoices': 'select count(*) from clinic_purchases',
+  'Batches': 'select count(*) from clinic_batches',
+  'Purchase returns': 'select count(*) from clinic_purchase_returns',
+  'Returns from patients': 'select count(*) from clinic_sales_returns',
   'Prescribed medicines': 'select count(*) from clinic_prescription_items',
   'Dispensing lines (against a prescription)': 'select count(*) from clinic_invoice_items where prescription_item_id is not null',
 }

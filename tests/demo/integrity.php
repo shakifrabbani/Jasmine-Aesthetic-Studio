@@ -101,7 +101,9 @@ foreach ($cInvoices as $v) {
         continue;
     }
     if (abs((float) $p['net'] - $money($v['paid_amount'])) > 0.01) $bad[] = [$v['number'], 'payments' => (float) $p['net'], 'paid_amount' => $v['paid_amount']];
-    $want = $money($v['paid_amount']) + 0.005 >= $money($v['total']) ? 'paid' : ($money($v['paid_amount']) > 0 ? 'partial' : 'unpaid');
+    // What is owed is the total less what came back.
+    $owed = $money($v['total']) - $money($v['returned_amount'] ?? 0);
+    $want = $money($v['paid_amount']) + 0.005 >= $owed ? 'paid' : ($money($v['paid_amount']) > 0 ? 'partial' : 'unpaid');
     if ($v['status'] !== $want) $bad[] = [$v['number'], $v['status'], 'expected' => $want];
 }
 $check('Clinic', 'Paid = payments − refunds; status agrees', 'paid_amount = Σ payments − Σ refunds; void bills refunded in full', $bad, count($cInvoices));
@@ -115,16 +117,35 @@ foreach ($cProducts as $p) {
 $check('Pharmacy', 'Medicine stock = its movements', 'stock = Σ change = last balance, never < 0', $bad, count($cProducts));
 
 $bad = [];
-$sold = $rows("select i.product_id, sum(i.quantity) q from clinic_invoice_items i join clinic_invoices v on v.id = i.invoice_id where i.kind = 'product' and v.status != 'void' group by i.product_id");
-$moved = [];
-foreach ($rows("select product_id, -sum(change) q from clinic_stock_movements where type in ('sale','return') group by product_id") as $r) $moved[$r['product_id']] = (int) $r['q'];
-foreach ($sold as $s) if (($moved[$s['product_id']] ?? 0) !== (int) $s['q']) $bad[] = ['product' => $s['product_id'], 'billed' => (int) $s['q'], 'off the shelf' => $moved[$s['product_id']] ?? 0];
-$check('Pharmacy', 'What was billed left the shelf', 'Σ billed qty (live bills) = −Σ sale+return movements', $bad, count($sold));
+$cProducts2 = $rows('select p.id, p.name, p.stock_quantity, (select coalesce(sum(b.quantity),0) from clinic_batches b where b.product_id = p.id) in_batches, (select count(*) from clinic_batches b where b.product_id = p.id and b.quantity < 0) negative from clinic_products p where p.deleted_at is null');
+foreach ($cProducts2 as $p) if ((int) $p['in_batches'] !== (int) $p['stock_quantity'] || (int) $p['negative'] > 0) $bad[] = [$p['name'], 'stock' => (int) $p['stock_quantity'], 'Σ batches' => (int) $p['in_batches']];
+$check('Pharmacy', 'Stock = its batches, none below zero', 'stock_quantity = Σ batch quantities', $bad, count($cProducts2));
 
 $bad = [];
-$rx = $rows("select r.id, r.name, r.quantity, r.dispensed_quantity, (select coalesce(sum(i.quantity),0) from clinic_invoice_items i join clinic_invoices v on v.id = i.invoice_id where i.prescription_item_id = r.id and v.status != 'void') billed from clinic_prescription_items r");
+$lines = $rows("select i.id, i.description, coalesce(i.base_quantity, i.quantity) base, (select coalesce(sum(a.base_quantity),0) from clinic_invoice_item_batches a where a.invoice_item_id = i.id) allocated, (select count(*) from clinic_invoice_item_batches a where a.invoice_item_id = i.id) n from clinic_invoice_items i where i.kind = 'product'");
+foreach ($lines as $l) if ((int) $l['n'] > 0 && (int) $l['allocated'] !== (int) $l['base']) $bad[] = [$l['description'], 'sold' => (int) $l['base'], 'from batches' => (int) $l['allocated']];
+$check('Pharmacy', 'Each sale came from batches, in full', 'Σ batch allocations = the line\'s base units', $bad, count($lines));
+
+$bad = $rows("select a.id from clinic_invoice_item_batches a join clinic_batches b on b.id = a.batch_id join clinic_invoice_items i on i.id = a.invoice_item_id join clinic_invoices v on v.id = i.invoice_id where b.expires_on is not null and b.expires_on < date(v.issued_at)");
+$check('Pharmacy', 'Nothing sold from an expired batch', 'batch.expires_on ≥ the bill\'s date', $bad, (int) $one('select count(*) from clinic_invoice_item_batches'));
+
+$bad = [];
+foreach ($rows('select p.id, p.number, p.total, p.returned_amount, p.paid_amount, (select coalesce(sum(amount),0) from clinic_purchase_items i where i.purchase_id = p.id) lines, (select coalesce(sum(r.total),0) from clinic_purchase_returns r where r.purchase_id = p.id and r.deleted_at is null) returned, (select coalesce(sum(s.amount),0) from clinic_supplier_payments s where s.purchase_id = p.id and s.deleted_at is null) paid from clinic_purchases p where p.deleted_at is null') as $p) {
+    if (abs($money($p['lines']) - $money($p['total'])) > 0.01 || abs($money($p['returned']) - $money($p['returned_amount'])) > 0.01 || abs($money($p['paid']) - $money($p['paid_amount'])) > 0.01) $bad[] = [$p['number'], 'total' => $p['total'], 'lines' => $p['lines'], 'returned' => [$p['returned_amount'], $p['returned']], 'paid' => [$p['paid_amount'], $p['paid']]];
+}
+$check('Pharmacy', 'Purchases = their lines, returns and payments', 'total = Σ lines; returned = Σ returns; paid = Σ payments', $bad, (int) $one('select count(*) from clinic_purchases'));
+
+$bad = [];
+foreach ($rows("select v.number, v.returned_amount, (select coalesce(sum(r.total),0) from clinic_sales_returns r where r.invoice_id = v.id and r.deleted_at is null) returns, (select coalesce(sum(i.amount),0) from clinic_sales_return_items i join clinic_sales_returns r on r.id = i.sales_return_id where r.invoice_id = v.id) items from clinic_invoices v where v.deleted_at is null") as $v) {
+    if (abs($money($v['returns']) - $money($v['returned_amount'] ?? 0)) > 0.01 || abs($money($v['items']) - $money($v['returns'])) > 0.01) $bad[] = [$v['number'], 'on the bill' => $v['returned_amount'], 'returns' => $v['returns'], 'their items' => $v['items']];
+}
+$check('Pharmacy', 'Returns from patients add up on the bill', 'returned_amount = Σ returns = Σ their items', $bad, count($cInvoices));
+
+$bad = [];
+// All in base units (a prescription in strips is given and kept count of in tablets); what came back is due again.
+$rx = $rows("select r.id, r.name, coalesce(r.base_quantity, r.quantity) quantity, r.dispensed_quantity, (select coalesce(sum(coalesce(i.base_quantity, i.quantity) - i.returned_quantity * i.unit_base_quantity),0) from clinic_invoice_items i join clinic_invoices v on v.id = i.invoice_id where i.prescription_item_id = r.id and v.status != 'void') billed from clinic_prescription_items r");
 foreach ($rx as $r) if ((int) $r['billed'] !== (int) $r['dispensed_quantity'] || (int) $r['dispensed_quantity'] > (int) $r['quantity']) $bad[] = [$r['name'], 'given' => (int) $r['dispensed_quantity'], 'billed' => (int) $r['billed'], 'prescribed' => (int) $r['quantity']];
-$check('Pharmacy', 'Prescriptions: given = billed ≤ prescribed', 'dispensed_quantity = Σ live billed lines, ≤ quantity', $bad, count($rx));
+$check('Pharmacy', 'Prescriptions: given = billed ≤ prescribed', 'dispensed (base units) = Σ live billed base units less returns, ≤ prescribed', $bad, count($rx));
 
 $bad = $rows("select i.id from clinic_invoice_items i join clinic_prescription_items r on r.id = i.prescription_item_id join clinic_invoices v on v.id = i.invoice_id where v.patient_id is null or v.patient_id != r.patient_id");
 $check('Pharmacy', 'A prescription is billed to its own patient', 'invoice.patient = prescription.patient', $bad, (int) $one('select count(*) from clinic_invoice_items where prescription_item_id is not null'));

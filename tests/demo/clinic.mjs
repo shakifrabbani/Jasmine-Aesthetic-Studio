@@ -122,32 +122,83 @@ await step(C, 'Doctor appointments: statuses', 'Mark 10 completed, 4 cancelled, 
 
 // ---------- Pharmacy stock ----------
 const CATS = ['Tablets', 'Capsules', 'Syrups', 'Creams', 'Ointments', 'Injections', 'Skincare Products', 'Medical Supplies']
+// [name, category, selling price of the usual pack, its cost] — the pack below depends on the category.
 const MEDS = [
-  ['DEMO Cetirizine 10mg (10 tabs)', 'Tablets', 180, 120], ['DEMO Doxycycline 100mg (10 caps)', 'Capsules', 420, 300], ['DEMO Azithromycin 250mg (6 caps)', 'Capsules', 520, 380],
-  ['DEMO Isotretinoin 20mg (30 caps)', 'Capsules', 3800, 2900], ['DEMO Biotin 5000mcg (30 tabs)', 'Tablets', 1500, 1000], ['DEMO Zinc Syrup 120ml', 'Syrups', 350, 230],
+  ['DEMO Cetirizine 10mg', 'Tablets', 180, 120], ['DEMO Doxycycline 100mg', 'Capsules', 420, 300], ['DEMO Azithromycin 250mg', 'Capsules', 520, 380],
+  ['DEMO Isotretinoin 20mg', 'Capsules', 3800, 2900], ['DEMO Biotin 5000mcg', 'Tablets', 1500, 1000], ['DEMO Zinc Syrup 120ml', 'Syrups', 350, 230],
   ['DEMO Antihistamine Syrup 60ml', 'Syrups', 280, 190], ['DEMO Tretinoin 0.025% Cream', 'Creams', 1250, 850], ['DEMO Adapalene 0.1% Gel', 'Creams', 1400, 950],
   ['DEMO Hydroquinone 4% Cream', 'Creams', 1100, 700], ['DEMO Azelaic Acid 20% Cream', 'Creams', 1650, 1100], ['DEMO Clindamycin 1% Gel', 'Creams', 650, 420],
   ['DEMO Mometasone 0.1% Ointment', 'Ointments', 520, 350], ['DEMO Fusidic Acid Ointment', 'Ointments', 480, 310], ['DEMO Mupirocin 2% Ointment', 'Ointments', 560, 360],
   ['DEMO Tranexamic Acid Injection', 'Injections', 900, 600], ['DEMO Vitamin C Injection', 'Injections', 750, 480], ['DEMO Glutathione Injection', 'Injections', 2800, 2000],
   ['DEMO Sunscreen SPF 50 Gel', 'Skincare Products', 2200, 1500], ['DEMO Niacinamide 10% Serum', 'Skincare Products', 1900, 1250], ['DEMO Gentle Cleanser 200ml', 'Skincare Products', 1600, 1050],
   ['DEMO Ceramide Moisturiser', 'Skincare Products', 2400, 1600], ['DEMO Salicylic Face Wash', 'Skincare Products', 1300, 850], ['DEMO Hyaluronic Serum', 'Skincare Products', 2100, 1400],
-  ['DEMO Sterile Gauze (pack)', 'Medical Supplies', 150, 80], ['DEMO Microneedling Tips (5)', 'Medical Supplies', 2500, 1700], ['DEMO Disposable Gloves (100)', 'Medical Supplies', 1200, 800],
+  ['DEMO Sterile Gauze', 'Medical Supplies', 150, 80], ['DEMO Microneedling Tips (5)', 'Medical Supplies', 2500, 1700], ['DEMO Disposable Gloves (100)', 'Medical Supplies', 1200, 800],
   ['DEMO Alcohol Swabs (100)', 'Medical Supplies', 450, 280], ['DEMO Numbing Cream 30g', 'Creams', 1800, 1200], ['DEMO Silicone Scar Gel', 'Creams', 2600, 1750],
 ]
-demo.meds = []
-await step(P, 'Medicine inventory: 30 items', 'POST /clinic/products × 30 (8 categories; cost, price, opening stock, expiry; 2 expired, 3 near expiry, 3 low)', '30 items, each with an opening-stock movement', async () => {
-  for (const [i, [name, category, price, cost]] of MEDS.entries()) {
-    const expires = i === 3 || i === 16 ? iso(days(-10)) : [5, 12, 20].includes(i) ? iso(days(20)) : iso(days(300 + i * 5))
-    const stock = [7, 9, 13].includes(i) ? 2 : 20 + (i % 5) * 10
-    demo.meds.push(await create(admin, '/clinic/products', {
-      type: category === 'Skincare Products' || category === 'Medical Supplies' ? 'product' : 'pharmacy', name, sku: `DEMO-RX-${String(i + 1).padStart(3, '0')}`, category, price, cost_price: cost,
-      low_stock_threshold: 3, expires_on: expires, requires_prescription: ['Capsules', 'Injections'].includes(category) || /Tretinoin|Hydroquinone|Isotretinoin|Mometasone/.test(name), status: 'active', opening_stock: stock,
-    }))
+const r2 = (n) => Math.round(n * 100) / 100
+/** Each kind's packs: tablets by the tablet, strip of 10 and box of 100; a syrup by the bottle (bought by the carton of 12)… */
+const packing = (category, price, cost) => {
+  switch (category) {
+    case 'Tablets': return { base: 'tablet', form: 'tablet', price: r2(price / 10), cost: r2(cost / 10), units: [{ name: 'Strip', base_quantity: 10, price }, { name: 'Box', base_quantity: 100, price: r2(price * 9.5), cost_price: cost * 10, is_purchase_unit: true }], buy: 'Box', perBuy: 100 }
+    case 'Capsules': return { base: 'capsule', form: 'capsule', price: r2(price / 10), cost: r2(cost / 10), units: [{ name: 'Strip', base_quantity: 10, price }, { name: 'Box', base_quantity: 30, price: r2(price * 2.9), cost_price: cost * 3, is_purchase_unit: true }], buy: 'Box', perBuy: 30 }
+    case 'Syrups': return { base: 'bottle', form: 'syrup', price, cost, units: [{ name: 'Carton', base_quantity: 12, price: null, cost_price: cost * 12, is_purchase_unit: true }], buy: 'Carton', perBuy: 12 }
+    case 'Injections': return { base: 'vial', form: 'injection', price, cost, units: [{ name: 'Box', base_quantity: 5, price: r2(price * 4.8), cost_price: cost * 5, is_purchase_unit: true }], buy: 'Box', perBuy: 5 }
+    case 'Creams': case 'Ointments': return { base: 'tube', form: category === 'Creams' ? 'cream' : 'ointment', price, cost, units: [{ name: 'Box', base_quantity: 10, price: null, cost_price: cost * 10, is_purchase_unit: true }], buy: 'Box', perBuy: 10 }
+    default: return { base: category === 'Medical Supplies' ? 'pack' : 'piece', form: 'other', price, cost, units: [{ name: 'Carton', base_quantity: 6, price: null, cost_price: cost * 6, is_purchase_unit: true }], buy: 'Carton', perBuy: 6 }
   }
-  const history = await api(admin, 'GET', `/clinic/products/${demo.meds[0].uuid}/stock`)
-  return ok(demo.meds.length === 30 && history.data?.[0]?.type === 'restock', `${demo.meds.length} items in ${CATS.length} categories; opening movement: ${history.data?.[0]?.type} +${history.data?.[0]?.change}`)
+}
+demo.meds = []
+demo.suppliers = []
+await step(P, 'Suppliers', 'POST /clinic/suppliers × 3 (one with an opening balance)', 'Three suppliers; a duplicate name refused', async () => {
+  for (const [i, name] of ['DEMO Medi Traders', 'DEMO Derma Distributors', 'DEMO Care Supplies'].entries()) {
+    demo.suppliers.push(await create(pharmacist, '/clinic/suppliers', { name, contact_person: pick(['Asif', 'Naeem', 'Sobia'], i), phone: `0300${String(5500000 + i)}`, opening_balance: i === 2 ? 15000 : 0, status: 'active', notes: 'DEMO DATA' }))
+  }
+  const dup = await api(pharmacist, 'POST', '/clinic/suppliers', { name: 'DEMO Medi Traders', status: 'active' })
+  return ok(demo.suppliers.length === 3 && dup.status === 422, `${demo.suppliers.map((s) => s.name).join(', ')}; duplicate ${dup.status}`)
+})
+await step(P, 'Medicine inventory: 30 items with packs', 'POST /clinic/products × 30: generic, strength, form, base unit, packs with their own prices (tablet/strip/box, bottle, tube, vial/box…)', '30 items, each with its packs', async () => {
+  for (const [i, [name, category, price, cost]] of MEDS.entries()) {
+    const p = packing(category, price, cost)
+    demo.meds.push(await create(admin, '/clinic/products', {
+      type: category === 'Skincare Products' || category === 'Medical Supplies' ? 'product' : 'pharmacy', name, generic_name: name.replace('DEMO ', '').replace(/ \d.*$/, ''),
+      strength: (name.match(/\d+(\.\d+)?(mg|mcg|%)/) ?? [null])[0], dosage_form: p.form, sku: `DEMO-RX-${String(i + 1).padStart(3, '0')}`, barcode: `899${String(1000000 + i)}`, category,
+      base_unit: p.base, price: p.price, cost_price: p.cost, mrp: r2(p.price * 1.2), low_stock_threshold: 3, status: 'active',
+      requires_prescription: ['Capsules', 'Injections'].includes(category) || /Tretinoin|Hydroquinone|Isotretinoin|Mometasone/.test(name), units: p.units, description: 'DEMO DATA',
+    }))
+    demo.meds.at(-1).pack = p
+  }
+  const forms = [...new Set(demo.meds.map((m) => m.base_unit))]
+  return ok(demo.meds.length === 30 && demo.meds.every((m) => m.units.length >= 1), `${demo.meds.length} items in ${CATS.length} categories; counted in ${forms.join(', ')}`)
 })
 const med = (part) => demo.meds.find((m) => m.name.includes(part))
+const packOf = (m, name) => m.units.find((u) => u.name === name)
+demo.purchases = []
+await step(P, 'Purchases into batches', '4 supplier invoices: each line in its purchase pack with a batch and expiry (3 near expiry, 3 low, Cetirizine in two batches at two prices)', 'Stock in base units; batches; cost per base unit', async () => {
+  const today = iso(days(0))
+  const line = (m, packages, batch, expires, price) => ({ product_uuid: m.uuid, unit_uuid: packOf(m, m.pack.buy)?.uuid ?? null, packages, price_per_package: price ?? m.pack.cost * m.pack.perBuy, batch_number: batch, manufactured_on: iso(days(-60)), expires_on: expires })
+  const groups = [[0, ['Tablets', 'Capsules']], [1, ['Creams', 'Ointments', 'Injections']], [2, ['Syrups', 'Skincare Products', 'Medical Supplies']]]
+  for (const [s, cats] of groups) {
+    const items = demo.meds.map((m, i) => [m, i]).filter(([m, i]) => cats.includes(MEDS[i][1]) && ![3, 16, 7, 9, 13].includes(i))
+      .map(([m, i]) => line(m, 1 + (i % 3), `DEMO-B${i + 1}-A`, [5, 12, 20].includes(i) ? iso(days(20)) : iso(days(300 + i * 5))))
+    demo.purchases.push(await create(pharmacist, '/clinic/purchases', { supplier_uuid: demo.suppliers[s].uuid, supplier_invoice_no: `DEMO-INV-${101 + s}`, purchased_on: today, items, paid_amount: s === 0 ? 5000 : 0, method: 'bank_transfer', notes: 'DEMO DATA' }))
+  }
+  // A second batch of Cetirizine at a new price, expiring later; and small buys that leave three items low.
+  const cet = med('Cetirizine')
+  demo.purchases.push(await create(pharmacist, '/clinic/purchases', {
+    supplier_uuid: demo.suppliers[0].uuid, supplier_invoice_no: 'DEMO-INV-104', purchased_on: today,
+    items: [line(cet, 2, 'DEMO-B1-B', iso(days(500)), cet.pack.cost * 100 + 300), ...[7, 9, 13].map((i) => ({ product_uuid: demo.meds[i].uuid, unit_uuid: null, packages: 2, price_per_package: demo.meds[i].pack.cost, batch_number: `DEMO-B${i + 1}-S`, expires_on: iso(days(200)) }))],
+  }))
+  const shown = (await api(admin, 'GET', `/clinic/products/${cet.uuid}`)).data
+  return ok(demo.purchases.length === 4 && shown.batches.length === 2 && shown.stock_quantity === 300, `${demo.purchases.length} purchases (${demo.purchases.map((p) => `${p.number} Rs ${p.total}`).join(', ')}); Cetirizine ${shown.stock_quantity} tablets in ${shown.batches.length} batches, cost ${shown.cost_price}/tablet`)
+})
+await step(P, 'Expired stock on record', 'Opening stock already past its expiry for Isotretinoin and Vitamin C', 'Recorded, flagged expired, never sellable', async () => {
+  for (const part of ['Isotretinoin', 'Vitamin C']) {
+    const r = await api(pharmacist, 'POST', `/clinic/products/${med(part).uuid}/stock`, { type: 'opening', change: 20, batch_number: 'DEMO-OLD', expires_on: iso(days(-10)), note: 'DEMO found on the shelf' })
+    if (r.status !== 200) throw new Error(`${part}: ${r.status} ${JSON.stringify(r.body?.errors ?? r.body?.message)}`)
+  }
+  const iso2 = (await api(admin, 'GET', `/clinic/products/${med('Isotretinoin').uuid}`)).data
+  return ok(iso2.is_expired && iso2.sellable_quantity === 0 && iso2.expired_quantity === 20, `Isotretinoin: ${iso2.stock_quantity} on the shelf, ${iso2.sellable_quantity} sellable, expired ${iso2.is_expired}`)
+})
 await step(P, 'Medicine inventory: flags', 'GET /clinic/products?low=1 and the expiry flags', 'Low stock listed; expired and near-expiry flagged', async () => {
   const low = await api(admin, 'GET', '/clinic/products?low=1&per_page=100')
   const all = (await api(admin, 'GET', '/clinic/products?per_page=100&search=DEMO')).data ?? []
@@ -155,24 +206,37 @@ await step(P, 'Medicine inventory: flags', 'GET /clinic/products?low=1 and the e
   const soon = all.filter((p) => p.expires_soon).length
   return ok((low.data?.length ?? 0) >= 3 && expired === 2 && soon === 3, `low ${low.data?.length}, expired ${expired}, expiring within 30 days ${soon}`)
 })
-await step(P, 'Purchases (restock with price)', 'As the pharmacist: restock 5 items with a purchase price', 'Stock up; cost price follows the purchase', async () => {
-  const rows = []
-  for (const [i, part] of ['Cetirizine', 'Tretinoin', 'Sunscreen', 'Clindamycin', 'Doxycycline'].entries()) {
-    const m = med(part)
-    const r = await api(pharmacist, 'POST', `/clinic/products/${m.uuid}/stock`, { type: 'restock', change: 10 + i * 5, unit_cost: Number(m.cost_price) + 20, note: `DEMO supplier invoice DS-${1001 + i}` })
-    if (r.status !== 200) throw new Error(`${part}: ${r.status} ${JSON.stringify(r.body?.errors ?? r.body?.message)}`)
-    rows.push(`${part} ${m.stock_quantity}→${r.data.stock_quantity} @${r.data.cost_price}`)
-    Object.assign(m, r.data)
-  }
-  return ok(rows.length === 5, rows.join(', '))
+await step(P, 'Supplier payment and balance', 'Pay part of an invoice; check what is owed', 'Paid down; balance = purchases − returns − payments (+ opening)', async () => {
+  const po = demo.purchases[1]
+  const pay = await api(pharmacist, 'POST', `/clinic/purchases/${po.uuid}/payments`, { amount: 2000, method: 'cash', reference: 'DEMO receipt' })
+  const over = await api(pharmacist, 'POST', `/clinic/purchases/${po.uuid}/payments`, { amount: Number(po.total), method: 'cash' })
+  const s = (await api(pharmacist, 'GET', `/clinic/suppliers/${demo.suppliers[1].uuid}`)).data
+  return ok(pay.status === 200 && over.status === 422 && Number(s.balance) === Number(po.total) - 2000, `paid 2,000 of ${po.total}; over-payment ${over.status}; owed ${s.balance}`)
 })
-await step(P, 'Stock adjustment & no negative stock', 'Adjustment −1 (damaged), then −999', '−1 saved with a reason; −999 refused', async () => {
+await step(P, 'Purchase return', 'Send 1 box (30 capsules) of Doxycycline back to the supplier', 'Off its batch; the purchase and balance drop by its cost', async () => {
+  const dox = med('Doxycycline')
+  const po = demo.purchases[0]
+  const item = po.items.find((it) => it.product.uuid === dox.uuid)
+  const before = (await api(admin, 'GET', `/clinic/products/${dox.uuid}`)).data.stock_quantity
+  const r = await api(pharmacist, 'POST', `/clinic/purchases/${po.uuid}/returns`, { reason: 'DEMO: damaged carton', items: [{ purchase_item_id: item.id, base_quantity: 30 }] })
+  const after = (await api(admin, 'GET', `/clinic/products/${dox.uuid}`)).data.stock_quantity
+  return ok(r.status === 200 && after === before - 30 && Number(r.data.returned_amount) === Math.round(30 * Number(item.cost_per_base) * 100) / 100, `${before}→${after} capsules; returned ${r.data?.returned_amount}`)
+})
+await step(P, 'Stock adjustment & no negative stock', 'Damaged −1 (with a reason), without a reason, then −999', '−1 saved; no reason and −999 refused', async () => {
   const m = med('Gauze')
-  const a = await api(pharmacist, 'POST', `/clinic/products/${m.uuid}/stock`, { type: 'adjustment', change: -1, note: 'DEMO damaged pack' })
-  const noReason = await api(pharmacist, 'POST', `/clinic/products/${m.uuid}/stock`, { type: 'adjustment', change: -1 })
+  const a = await api(pharmacist, 'POST', `/clinic/products/${m.uuid}/stock`, { type: 'damaged', change: -1, note: 'DEMO damaged pack' })
+  const noReason = await api(pharmacist, 'POST', `/clinic/products/${m.uuid}/stock`, { type: 'damaged', change: -1 })
   const b = await api(pharmacist, 'POST', `/clinic/products/${m.uuid}/stock`, { type: 'adjustment', change: -999, note: 'DEMO' })
   Object.assign(m, a.data ?? {})
   return ok(a.status === 200 && noReason.status === 422 && b.status === 422, `−1 ${a.status} (now ${a.data?.stock_quantity}); no reason ${noReason.status}; −999 ${b.status}`)
+})
+await step(P, 'Selling by the pack', 'A bill of 2 strips + 3 tablets of Cetirizine, first expiry first', '23 tablets off the batch expiring first', async () => {
+  const cet = med('Cetirizine')
+  const before = (await api(admin, 'GET', `/clinic/products/${cet.uuid}`)).data
+  const inv = await create(counter, '/clinic/invoices', { idempotency_key: crypto.randomUUID(), items: [{ kind: 'product', uuid: cet.uuid, unit_uuid: packOf(cet, 'Strip').uuid, quantity: 2 }, { kind: 'product', uuid: cet.uuid, quantity: 3 }], paid_amount: 2 * 180 + 3 * 18, method: 'cash' })
+  const after = (await api(admin, 'GET', `/clinic/products/${cet.uuid}`)).data
+  const first = before.batches[0].batch_number
+  return ok(after.stock_quantity === before.stock_quantity - 23 && after.batches.find((b) => b.batch_number === first).quantity === before.batches[0].quantity - 23, `${inv.number} Rs ${inv.total}: ${before.stock_quantity}→${after.stock_quantity} tablets, from ${first}`)
 })
 
 // ---------- Medical records ----------
@@ -180,7 +244,8 @@ demo.consultations = []
 await step(C, 'Medical records: consultations with prescriptions', 'As a doctor: 12 consultations (complaint, findings, diagnosis, plan), 8 with medicines from the pharmacy', 'Saved and on the patient', async () => {
   for (let i = 0; i < 12; i++) {
     const p = demo.patients[i]
-    const medicines = i < 8 ? [{ product_uuid: pick([med('Tretinoin'), med('Clindamycin'), med('Cetirizine'), med('Adapalene')], i).uuid, quantity: 1 + (i % 2), dosage: 'DEMO: as directed (fictional)' }, ...(i % 3 === 0 ? [{ name: 'DEMO outside medicine (fictional)', quantity: 1, dosage: 'DEMO' }] : [])] : []
+    const m = pick([med('Tretinoin'), med('Clindamycin'), med('Cetirizine'), med('Adapalene')], i)
+    const medicines = i < 8 ? [{ product_uuid: m.uuid, unit_uuid: m.units.find((u) => u.name === 'Strip')?.uuid ?? null, quantity: 1 + (i % 2), dosage: 'DEMO: as directed (fictional)' }, ...(i % 3 === 0 ? [{ name: 'DEMO outside medicine (fictional)', quantity: 1, dosage: 'DEMO' }] : [])] : []
     demo.consultations.push(await create(doctor, '/clinic/consultations', {
       patient_uuid: p.uuid, staff_uuid: pick(doctors(), i).uuid, consulted_at: at(-(i % 6) - 1, 11, 0), status: 'completed',
       complaint: `DEMO complaint #${i + 1} (fictional)`, findings: FICTIONAL, diagnosis: `DEMO diagnosis #${i + 1} (fictional)`, plan: 'DEMO plan: review in 4 weeks.', prescription: FICTIONAL, medicines,
@@ -257,15 +322,16 @@ await step(P, 'Dispensing against the prescription', 'Counter: the patient’s d
   const rows = []
   for (const c of demo.consultations.filter((x) => x.medicines.some((m) => m.product))) {
     const due = (await api(counter, 'GET', `/clinic/patients/${c.patient.uuid}/medicines-due`)).data ?? []
-    const give = due.filter((d) => d.product && !d.product.is_expired && d.product.stock_quantity >= d.due)
+    const give = due.filter((d) => d.product && !d.product.is_expired && d.product.stock_quantity >= d.due_base)
     if (!give.length) continue
     const before = give.map((d) => d.product.stock_quantity)
-    const inv = await bill(counter, c.patient, give.map((d) => ({ kind: 'product', uuid: d.product.uuid, quantity: d.due, prescription_item_uuid: d.uuid })), { paid_amount: give.reduce((s, d) => s + Number(d.product.price) * d.due, 0), method: 'cash' })
+    // In the pack prescribed (strips of Cetirizine), else in base units (tubes).
+    const inv = await bill(counter, c.patient, give.map((d) => ({ kind: 'product', uuid: d.product.uuid, unit_uuid: d.give_unit?.uuid ?? null, quantity: d.due, prescription_item_uuid: d.uuid })), { paid_amount: give.reduce((s, d) => s + Number(d.give_unit?.price ?? d.product.price) * d.due, 0), method: 'cash' })
     const after = (await api(counter, 'GET', `/clinic/patients/${c.patient.uuid}/medicines-due`)).data ?? []
     if (after.some((d) => give.some((g) => g.uuid === d.uuid))) throw new Error(`${c.patient.name}: still due after billing`)
     for (const [k, d] of give.entries()) {
       const now = (await api(admin, 'GET', `/clinic/products/${d.product.uuid}`)).data.stock_quantity
-      if (now > before[k] - d.due) throw new Error(`${d.name}: stock ${before[k]} → ${now}, gave ${d.due}`)
+      if (now > before[k] - d.due_base) throw new Error(`${d.name}: stock ${before[k]} → ${now}, gave ${d.due_base}`)
     }
     rows.push(`${c.patient.name.split(' ')[0]}: ${give.length} item(s), ${inv.number}`)
   }
@@ -296,6 +362,31 @@ await step(P, 'Return (bill cancelled)', 'The clinic admin cancels a medicine bi
   const after = (await api(admin, 'GET', `/clinic/products/${sunscreen.uuid}`)).data.stock_quantity
   const refunds = (r.data?.payments ?? []).filter((p) => p.kind === 'refund').length
   return ok(r.status === 200 && r.data?.status === 'void' && after === before + 2 && refunds >= 1, `${r.status} ${r.data?.status}; sunscreen ${before}→${after}; refunds ${refunds}`)
+})
+
+await step(P, 'Return by item (sales return)', 'Sell 3 strips of Cetirizine; 1 comes back unopened, 1 opened', 'Refund for both; only the unopened strip back on the shelf, into its batch', async () => {
+  const cet = med('Cetirizine')
+  const strip = cet.units.find((u) => u.name === 'Strip')
+  const inv = await create(counter, '/clinic/invoices', { idempotency_key: crypto.randomUUID(), patient_uuid: demo.patients[20].uuid, items: [{ kind: 'product', uuid: cet.uuid, unit_uuid: strip.uuid, quantity: 3 }], paid_amount: 540, method: 'cash' })
+  const before = (await api(admin, 'GET', `/clinic/products/${cet.uuid}`)).data.stock_quantity
+  const line = inv.items[0].id
+  const a = await api(admin, 'POST', `/clinic/invoices/${inv.uuid}/returns`, { reason: 'DEMO: unopened', method: 'cash', items: [{ invoice_item_id: line, quantity: 1, condition: 'resalable' }] })
+  const b = await api(admin, 'POST', `/clinic/invoices/${inv.uuid}/returns`, { reason: 'DEMO: opened', method: 'cash', items: [{ invoice_item_id: line, quantity: 1, condition: 'opened' }] })
+  const counterTries = await api(counter, 'POST', `/clinic/invoices/${inv.uuid}/returns`, { reason: 'DEMO x', method: 'cash', items: [{ invoice_item_id: line, quantity: 1, condition: 'resalable' }] })
+  const after = (await api(admin, 'GET', `/clinic/products/${cet.uuid}`)).data.stock_quantity
+  const shown = (await api(admin, 'GET', `/clinic/invoices/${inv.uuid}`)).data
+  return ok(a.status === 201 && b.status === 201 && counterTries.status === 403 && after === before + 10 && shown.returned_amount === '360.00' && shown.paid_amount === '180.00', `${a.data?.return?.number} +10 tablets, ${b.data?.return?.number} not restocked; ${before}→${after}; bill returned ${shown.returned_amount}, paid now ${shown.paid_amount}; counter ${counterTries.status}`)
+})
+await step(P, 'All 17 pharmacy reports', 'GET /clinic/pharmacy-reports/{type} for each', 'Each answers from the records', async () => {
+  const types = ['stock', 'stock-by-category', 'stock-by-batch', 'low-stock', 'expiring', 'expired', 'purchases', 'purchase-returns', 'sales', 'dispensing', 'sales-returns', 'movements', 'valuation', 'profitability', 'supplier-outstanding', 'daily-sales', 'monthly-sales']
+  const out = []
+  for (const t of types) {
+    const r = await api(admin, 'GET', `/clinic/pharmacy-reports/${t}?from=${iso(days(-31))}&to=${iso(days(0))}`)
+    if (r.status !== 200) throw new Error(`${t}: ${r.status}`)
+    out.push(`${t} ${r.data.rows.length}`)
+  }
+  const expired = (await api(admin, 'GET', '/clinic/pharmacy-reports/expired')).data
+  return ok(out.length === 17 && expired.rows.length === 2, out.join(', '))
 })
 
 // ---------- Expenses ----------
