@@ -1,16 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Boxes, Pencil, Plus, Trash2 } from 'lucide-react'
-import { Alert, Button, Card, Checkbox, Drawer, EmptyState, Input, Modal, Pagination, SearchBar, Select, SkeletonTable, Table } from '@/components/ui'
+import { Alert, Button, Card, Checkbox, EmptyState, Input, Modal, Pagination, SearchBar, Select, SkeletonTable, Table } from '@/components/ui'
 import { Cell } from '@/components/clinic/ClinicCells'
-import { words } from '@/utils/words'
-import { formatCurrency } from '@/utils/format'
 import { ClinicFormDrawer } from '@/components/clinic/ClinicForm'
-import { useClinicAccess, useClinicList, useClinicLookup, useClinicMutation, useClinicQuery, useDebounced } from '@/hooks/useClinic'
+import { StockDrawer } from '@/components/clinic/StockDrawer'
+import { useClinicAccess, useClinicList, useClinicLookup, useClinicMutation, useDebounced } from '@/hooks/useClinic'
 import { useToast } from '@/hooks/useToast'
 import { clinicApi } from '@/services/api/clinic'
 import { CLINIC_RESOURCES } from '@/constants/clinic'
-import { formatDateTime } from '@/utils/format'
 
 /** A list filter: fixed options, or (`lookup`) the names of another clinic list, e.g. the categories. */
 function FilterSelect({ filter, value, onChange }) {
@@ -165,70 +163,5 @@ export function IconButton({ icon: Icon, label, onClick, danger }) {
     <button type="button" title={label} aria-label={label} onClick={onClick} className={`rounded-md p-2 text-gray-500 ${danger ? 'hover:bg-red-50 hover:text-red-600' : 'hover:bg-primary-tint hover:text-primary'}`}>
       <Icon size={16} />
     </button>
-  )
-}
-
-function StockDrawer({ product, mayManage, onClose }) {
-  const toast = useToast()
-  const blank = { type: 'restock', change: '', note: '', unit_cost: '' }
-  const [values, setValues] = useState(blank)
-  const [error, setError] = useState(null)
-  const history = useClinicQuery('stock-history', () => clinicApi.stockHistory(product.uuid), { params: product.uuid })
-  const save = useClinicMutation((v) => clinicApi.stock(product.uuid, v))
-
-  const submit = (e) => {
-    e.preventDefault()
-    // A restock's purchase price is optional; it becomes the item's cost price.
-    const unitCost = values.type === 'restock' && values.unit_cost !== '' ? Number(values.unit_cost) : null
-    save.mutate({ type: values.type, change: Number(values.change), note: values.note, unit_cost: unitCost }, {
-      onSuccess: () => {
-        toast.success('Stock updated')
-        setValues(blank)
-        setError(null)
-      },
-      onError: (err) => setError(Object.values(err.response?.data?.errors ?? {})[0]?.[0] ?? 'Please try again.'),
-    })
-  }
-
-  return (
-    <Drawer isOpen onClose={onClose} title={`Stock — ${product.name}`}>
-      <p className="text-sm text-gray-500">In stock now</p>
-      <p className="font-display text-4xl font-semibold text-primary">{product.stock_quantity}</p>
-      {mayManage && (
-        <form onSubmit={submit} className="mt-5 space-y-3 rounded-xl border border-gray-200 p-4">
-          <Select label="Change" value={values.type} onChange={(e) => setValues({ ...values, type: e.target.value })} options={[{ value: 'restock', label: 'Restock (add)' }, { value: 'adjustment', label: 'Adjustment (+ or −)' }]} />
-          <Input label="Quantity" type="number" value={values.change} onChange={(e) => setValues({ ...values, change: e.target.value })} helperText={values.type === 'adjustment' ? 'Use a minus sign to take stock off.' : undefined} />
-          {values.type === 'restock' && (
-            <Input
-              label="Purchase price for one (PKR)"
-              type="number"
-              min="0"
-              step="0.01"
-              value={values.unit_cost}
-              onChange={(e) => setValues({ ...values, unit_cost: e.target.value })}
-              helperText={`What one cost from the supplier. It becomes the cost price${product.cost_price != null ? ` (now ${formatCurrency(product.cost_price)})` : ''}, for the profit in Reports.`}
-            />
-          )}
-          <Input label={values.type === 'adjustment' ? 'Reason *' : 'Note (e.g. supplier, invoice no.)'} value={values.note} onChange={(e) => setValues({ ...values, note: e.target.value })} />
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          <Button type="submit" className="w-full" isLoading={save.isPending} disabled={!Number(values.change)}>Update stock</Button>
-        </form>
-      )}
-      <h3 className="mt-6 text-sm font-semibold text-gray-900">History</h3>
-      <ul className="mt-2 divide-y divide-gray-100">
-        {(history.data ?? []).map((m, i) => (
-          <li key={i} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-            <span>
-              <span className="font-medium text-gray-900">{words(m.type)}</span>
-              <span className="block text-xs text-gray-500">
-                {[m.note, m.unit_cost != null && `${formatCurrency(m.unit_cost)} each`, m.user, formatDateTime(m.created_at)].filter(Boolean).join(' · ')}
-              </span>
-            </span>
-            <span className={m.change < 0 ? 'font-semibold text-red-600' : 'font-semibold text-green-700'}>{m.change > 0 ? `+${m.change}` : m.change}</span>
-          </li>
-        ))}
-        {history.data?.length === 0 && <li className="py-3 text-sm text-gray-500">No stock changes yet.</li>}
-      </ul>
-    </Drawer>
   )
 }

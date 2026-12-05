@@ -63,7 +63,41 @@ export function Cell({ column, record }) {
         '—'
       )
     case 'stock':
-      return <Badge variant={value === 0 ? 'danger' : record.is_low ? 'warning' : 'success'}>{value === 0 ? 'Out of stock' : `${value} in stock`}</Badge>
+      // In base units; what has expired is shown apart (it can't be sold).
+      return (
+        <span className="flex flex-col items-start gap-1">
+          <Badge variant={value === 0 || record.sellable_quantity === 0 ? 'danger' : record.is_low ? 'warning' : 'success'}>
+            {value === 0 ? 'Out of stock' : `${record.sellable_quantity ?? value} ${record.base_unit ?? ''}${(record.sellable_quantity ?? value) === 1 ? '' : 's'} in stock`}
+          </Badge>
+          {record.expired_quantity > 0 && <span className="text-xs text-red-600">{record.expired_quantity} expired</span>}
+        </span>
+      )
+    case 'medicine':
+      return (
+        <span>
+          <span className="block font-medium text-gray-900">
+            {value}
+            {record.strength && <span className="font-normal text-gray-500"> {record.strength}</span>}
+          </span>
+          {(record.generic_name || record.sku) && <span className="block text-xs text-gray-500">{[record.generic_name, record.sku].filter(Boolean).join(' · ')}</span>}
+          {record.needs_packaging_review && <Badge variant="warning">Set up its packs</Badge>}
+        </span>
+      )
+    case 'unitprice':
+      return value == null ? '—' : `${formatCurrencyPrecise(value)} / ${record.base_unit ?? 'unit'}`
+    case 'packs':
+      return value?.length ? (
+        <span className="block space-y-0.5 text-xs text-gray-700">
+          {value.map((u) => (
+            <span key={u.uuid} className="block">
+              {u.name} of {u.base_quantity}
+              {u.price != null ? ` · ${formatCurrencyPrecise(u.price)}` : ' · bought only'}
+            </span>
+          ))}
+        </span>
+      ) : (
+        <span className="text-xs text-gray-400">By the {record.base_unit ?? 'unit'}</span>
+      )
     case 'ref':
       return value ? (
         <span>

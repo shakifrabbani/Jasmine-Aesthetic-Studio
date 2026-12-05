@@ -9,6 +9,8 @@ import { PricingFields } from '@/components/pricing/PricingFields'
 import { MediaField } from '@/components/clinic/MediaField'
 import { MedicinesField } from '@/components/clinic/MedicinesField'
 import { medicinesPayload, medicinesValue } from '@/utils/medicines'
+import { PackagingField } from '@/components/clinic/PackagingField'
+import { packagingPayload, packagingValue } from '@/utils/packaging'
 import { pricingErrors, pricingPayload, pricingValues } from '@/utils/pricing'
 
 /** An API timestamp as the value of a datetime-local input, in local time. */
@@ -24,6 +26,8 @@ function initialValue(field, record, preset) {
     if (field.type === 'image' || field.type === 'media') return null
     if (field.type === 'pricing') return pricingValues(record)
     if (field.type === 'medicines') return medicinesValue(record)
+    if (field.type === 'packaging') return packagingValue(record)
+    if (field.type === 'section') return null
     if (field.type === 'patient' || field.type === 'lookup') return record[field.from]?.uuid ?? ''
     if (field.type === 'datetime') return toLocalInput(record[field.name])
     if (field.type === 'checkbox') return Boolean(record[field.name])
@@ -31,7 +35,8 @@ function initialValue(field, record, preset) {
   }
   const initial = typeof field.initial === 'function' ? field.initial() : field.initial
   if (field.type === 'pricing') return pricingValues(null)
-  if (field.type === 'medicines') return []
+  if (field.type === 'medicines' || field.type === 'packaging') return []
+  if (field.type === 'section') return null
   return initial ?? (field.type === 'checkbox' ? false : field.type === 'image' || field.type === 'media' ? null : '')
 }
 
@@ -199,6 +204,10 @@ function FormBody({ config, record, preset, presetPatient, onClose, hidden }) {
         // The photo or video, and for a video the still taken from it.
         if (v?.file) payload[f.name] = v.file
         if (v?.poster) payload.poster = v.poster
+      } else if (f.type === 'section') {
+        // A heading, not a value.
+      } else if (f.type === 'packaging') {
+        payload[f.name] = packagingPayload(v)
       } else if (f.type === 'medicines') {
         payload[f.name] = medicinesPayload(v)
       } else if (f.type === 'pricing') {
@@ -264,6 +273,13 @@ function FormBody({ config, record, preset, presetPatient, onClose, hidden }) {
                   <Checkbox label={f.label} checked={values[f.name]} onChange={(e) => set(f.name, e.target.checked)} />
                   {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
                 </div>
+              ) : f.type === 'section' ? (
+                <div className="border-b border-gray-200 pb-1 pt-2">
+                  <p className="text-sm font-semibold text-gray-900">{f.label}</p>
+                  {f.hint && <p className="text-xs text-gray-500">{f.hint}</p>}
+                </div>
+              ) : f.type === 'packaging' ? (
+                <PackagingField value={values[f.name]} values={values} errors={errors} onChange={(next) => set(f.name, next)} />
               ) : f.type === 'medicines' ? (
                 <MedicinesField value={values[f.name]} errors={errors} onChange={(next) => set(f.name, next)} />
               ) : f.type === 'pricing' ? (
@@ -283,6 +299,7 @@ function FormBody({ config, record, preset, presetPatient, onClose, hidden }) {
                     max={f.type === 'score' ? 10 : undefined}
                   />
                   {f.suggestions && <datalist id={`clinic-${f.name}`}>{f.suggestions.map((s) => <option key={s} value={s} />)}</datalist>}
+                  {f.help && <p className="mt-1 text-xs text-gray-500">{typeof f.help === 'function' ? f.help(values) : f.help}</p>}
                 </>
               )}
             </div>

@@ -1,6 +1,6 @@
 import {
   Award, BarChart3, Clapperboard, Bell, Boxes, FolderTree, CalendarClock, ClipboardList, FileText, Gift, Home, Images, Package, Pill, Receipt, RotateCcw,
-  ScanFace, ScrollText, Settings, ShieldCheck, ShoppingCart, Sparkles, Stethoscope, Syringe, UserCog, Users, Wallet,
+  ScanFace, ScrollText, Settings, ShieldCheck, ShoppingCart, Sparkles, Stethoscope, Syringe, UserCog, Users, Wallet, Truck, Factory,
 } from 'lucide-react'
 
 export const CLINIC_HOME = '/clinic'
@@ -31,6 +31,9 @@ export const CLINIC_NAV = [
       { label: 'Products', href: clinicPath('products'), icon: Package, module: 'products' },
       { label: 'Pharmacy', href: clinicPath('pharmacy'), icon: Pill, module: 'products' },
       { label: 'Inventory', href: clinicPath('inventory'), icon: Boxes, module: 'products' },
+      { label: 'Purchases', href: clinicPath('purchases'), icon: Truck, module: 'products' },
+      { label: 'Suppliers', href: clinicPath('suppliers'), icon: Factory, module: 'products' },
+      { label: 'Pharmacy Reports', href: clinicPath('pharmacy-reports'), icon: ClipboardList, module: 'products' },
       { label: 'POS / Billing', href: clinicPath('billing'), icon: ShoppingCart, module: 'billing', ability: 'manage' },
       { label: 'Invoices', href: clinicPath('invoices'), icon: FileText, module: 'billing' },
       { label: 'Payments', href: clinicPath('payments'), icon: Wallet, module: 'billing' },
@@ -236,14 +239,24 @@ export const CLINIC_RESOURCES = {
   },
   pharmacy: {
     title: 'Pharmacy', singular: 'medicine', resource: 'products', module: 'products', search: 'Search medicine or code…', fixed: { type: 'pharmacy' }, stock: true,
-    columns: [{ key: 'name', label: 'Medicine', sub: 'sku' }, { key: 'category', label: 'Category' }, { key: 'price', label: 'Price', as: 'money' }, { key: 'stock_quantity', label: 'Stock', as: 'stock' }, { key: 'expires_on', label: 'Expiry', as: 'expiry' }, { key: 'requires_prescription', label: 'Prescription', as: 'bool' }, { key: 'status', label: 'Status', as: 'status' }],
+    columns: [{ key: 'name', label: 'Medicine', sub: 'generic_name', as: 'medicine' }, { key: 'category', label: 'Category' }, { key: 'price', label: 'Price', as: 'unitprice' }, { key: 'units', label: 'Packs', as: 'packs' }, { key: 'stock_quantity', label: 'Stock', as: 'stock' }, { key: 'expires_on', label: 'Next expiry', as: 'expiry' }, { key: 'requires_prescription', label: 'Prescription', as: 'bool' }, { key: 'status', label: 'Status', as: 'status' }],
     filters: [{ key: 'status', label: 'All statuses', options: ACTIVE }],
     fields: productFields('pharmacy'),
+  },
+  suppliers: {
+    title: 'Suppliers', singular: 'supplier', resource: 'suppliers', module: 'products', search: 'Search name, contact or phone…',
+    columns: [{ key: 'name', label: 'Supplier', sub: 'contact_person' }, { key: 'phone', label: 'Phone' }, { key: 'balance', label: 'Owed', as: 'money' }, { key: 'status', label: 'Status', as: 'status' }],
+    filters: [{ key: 'status', label: 'All statuses', options: ACTIVE }],
+    fields: [
+      { name: 'name', label: 'Name', required: true }, { name: 'contact_person', label: 'Contact person' }, { name: 'phone', label: 'Phone' }, { name: 'email', label: 'Email', type: 'email' },
+      { name: 'address', label: 'Address', wide: true }, { name: 'opening_balance', label: 'Owed to them already (PKR)', type: 'money', initial: 0, createOnly: true },
+      { name: 'status', label: 'Status', type: 'select', options: ACTIVE, initial: 'active', required: true }, { name: 'notes', label: 'Notes', type: 'textarea', wide: true },
+    ],
   },
   inventory: {
     title: 'Inventory', singular: 'item', resource: 'products', module: 'products', search: 'Search name or code…', stock: true, noCreate: true, lowToggle: true,
     hint: 'Stock of every product and medicine. Add new items from Products or Pharmacy.',
-    columns: [{ key: 'name', label: 'Item', sub: 'sku' }, { key: 'type', label: 'Type', as: 'words' }, { key: 'stock_quantity', label: 'Stock', as: 'stock' }, { key: 'low_stock_threshold', label: 'Low at' }, { key: 'expires_on', label: 'Expiry', as: 'expiry' }],
+    columns: [{ key: 'name', label: 'Item', sub: 'generic_name', as: 'medicine' }, { key: 'type', label: 'Type', as: 'words' }, { key: 'stock_quantity', label: 'Stock', as: 'stock' }, { key: 'units', label: 'Packs', as: 'packs' }, { key: 'low_stock_threshold', label: 'Low at' }, { key: 'expires_on', label: 'Next expiry', as: 'expiry' }],
     filters: [{ key: 'type', label: 'Products & medicines', options: options({ product: 'Products', pharmacy: 'Medicines' }) }],
     fields: productFields(null),
   },
@@ -306,12 +319,39 @@ export const CLINIC_RESOURCES = {
   },
 }
 
+/**
+ * A medicine or product, in the order a pharmacist sets one up: what it is, the unit its stock is counted
+ * in and the packs it comes in (each with its own price), cost and limits, then the opening stock (a batch).
+ */
 function productFields(type) {
+  // Kept inside: CLINIC_RESOURCES (above) calls this while the module loads, before any const below it exists.
+  const DOSAGE_FORMS = ['tablet', 'capsule', 'syrup', 'suspension', 'drops', 'cream', 'ointment', 'gel', 'lotion', 'injection', 'sachet', 'powder', 'spray', 'soap', 'other']
+  const MEDICINE_CATEGORIES = ['Tablets', 'Capsules', 'Syrups', 'Creams', 'Ointments', 'Gels', 'Injections', 'Drops', 'Skincare Products', 'Medical Supplies']
+  const BASE_UNITS = ['tablet', 'capsule', 'ml', 'bottle', 'tube', 'sachet', 'vial', 'ampoule', 'piece', 'pack']
+  const medicine = type !== 'product'
   return [
-    { name: 'name', label: 'Name', required: true }, { name: 'sku', label: 'Code' }, { name: 'category', label: 'Category' },
-    { name: 'price', label: 'Selling price (PKR)', type: 'money', required: true, initial: 0 }, { name: 'cost_price', label: 'Cost price (PKR)', type: 'money' },
-    { name: 'opening_stock', label: 'Opening stock', type: 'number', initial: 0, createOnly: true }, { name: 'low_stock_threshold', label: 'Warn when stock reaches', type: 'number', required: true, initial: 5 },
-    { name: 'expires_on', label: 'Expiry date', type: 'date' }, { name: 'status', label: 'Status', type: 'select', options: ACTIVE, initial: 'active', required: true },
+    { name: '_basic', type: 'section', label: 'Basic information', wide: true },
+    { name: 'name', label: medicine ? 'Medicine name' : 'Name', required: true, placeholder: medicine ? 'e.g. Panadol' : '' },
+    { name: 'generic_name', label: 'Generic name', placeholder: 'e.g. Paracetamol' },
+    { name: 'brand', label: 'Brand' }, { name: 'manufacturer', label: 'Manufacturer' },
+    { name: 'strength', label: 'Strength', placeholder: 'e.g. 500mg' },
+    { name: 'dosage_form', label: 'Dosage form', type: 'select', options: options(Object.fromEntries(DOSAGE_FORMS.map((f) => [f, f[0].toUpperCase() + f.slice(1)]))) },
+    { name: 'category', label: 'Category', suggestions: MEDICINE_CATEGORIES }, { name: 'sku', label: 'Code (SKU)' }, { name: 'barcode', label: 'Barcode' },
+    { name: 'status', label: 'Status', type: 'select', options: ACTIVE, initial: 'active', required: true },
     { name: 'requires_prescription', label: 'Needs a prescription', type: 'checkbox', initial: type === 'pharmacy' },
+    { name: 'description', label: 'Description', type: 'textarea', wide: true },
+    { name: '_packs', type: 'section', label: 'Packaging & selling prices', hint: 'The unit stock is counted in, its price, and the packs it is bought and sold in.', wide: true },
+    { name: 'base_unit', label: 'Counted in (base unit)', required: true, initial: medicine ? 'tablet' : 'piece', suggestions: BASE_UNITS, help: 'The smallest unit sold: a tablet, a ml, a tube…' },
+    { name: 'price', label: 'Price of one base unit (PKR)', type: 'money', required: true, initial: 0 },
+    { name: 'units', label: 'Packs', type: 'packaging', wide: true },
+    { name: '_cost', type: 'section', label: 'Cost, limits and tax', wide: true },
+    { name: 'cost_price', label: 'Cost of one base unit (PKR)', type: 'money', help: 'Purchases set this to what the latest batch cost.' },
+    { name: 'mrp', label: 'MRP of one base unit (PKR)', type: 'money', help: 'No price may be above it.' },
+    { name: 'min_price', label: 'Lowest selling price (PKR)', type: 'money' }, { name: 'tax_percent', label: 'Tax (%)', type: 'number', initial: 0 },
+    { name: 'low_stock_threshold', label: 'Warn when stock reaches (base units)', type: 'number', required: true, initial: 5 },
+    { name: '_opening', type: 'section', label: 'Opening stock', hint: 'Stock already on the shelf. New stock comes in through Purchases.', wide: true, createOnly: true },
+    { name: 'opening_stock', label: 'Quantity (base units)', type: 'number', initial: 0, createOnly: true },
+    { name: 'opening_batch_number', label: 'Batch number', createOnly: true, placeholder: 'OPENING' },
+    { name: 'expires_on', label: 'Batch expiry', type: 'date', createOnly: true },
   ]
 }

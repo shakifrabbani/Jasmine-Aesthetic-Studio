@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addCustom, addItem, addPrescribed, billProblem, changeQuantity, countsOnBill, emptyBill, groupByCategory, invoicePayload, linePriceProblem, removeOne, totals, withoutPrescribed } from '../src/lib/clinicBill.js'
+import { addCustom, addItem, addPrescribed, baseOnBill, billProblem, changeQuantity, countsOnBill, emptyBill, groupByCategory, invoicePayload, linePriceProblem, removeOne, totals, withoutPrescribed } from '../src/lib/clinicBill.js'
 
 const facial = { uuid: 't1', name: 'HydraFacial', price: '6000.00', price_type: 'fixed' }
 const range = { uuid: 't2', name: 'Laser', price: '6000.00', max_price: '9000.00', price_type: 'range' }
@@ -123,4 +123,34 @@ test('a prescribed medicine is held to the stock, and none is added when out of 
 test("choosing another patient takes the last one's prescribed medicines off the bill", () => {
   const lines = addItem(addPrescribed([], prescribed()), facial, 'treatment')
   assert.deepEqual(withoutPrescribed(lines).map((l) => l.name), [facial.name])
+})
+
+const paracetamol = {
+  uuid: 'p-para', name: 'Paracetamol', price: '6.00', base_unit: 'tablet', stock_quantity: 1050, sellable_quantity: 1000, requires_prescription: false,
+  units: [{ uuid: 'u-strip', name: 'Strip', base_quantity: 10, price: '60.00' }, { uuid: 'u-box', name: 'Box', base_quantity: 100, price: '500.00' }],
+}
+
+test('a medicine by the tablet, the strip or the box: one line per pack, counted in tablets, sent with its pack', () => {
+  const strip = paracetamol.units[0]
+  let lines = addItem([], paracetamol, 'product', strip)
+  lines = addItem(lines, paracetamol, 'product', strip)
+  lines = addItem(lines, paracetamol, 'product')
+  lines = addItem(lines, paracetamol, 'product', paracetamol.units[1])
+  assert.deepEqual(lines.map((l) => [l.unit_name ?? 'tablet', l.quantity, l.unit_price]), [['Strip', 2, '60.00'], ['tablet', 1, '6.00'], ['Box', 1, '500.00']])
+  // 2 strips + 1 tablet + 1 box = 121 tablets; only good stock (1,000, not the 50 expired) can be sold.
+  assert.equal(baseOnBill(lines).get('p-para'), 121)
+  assert.equal(lines[0].max, 100)
+  assert.equal(lines[1].max, 1000)
+  const bill = { ...emptyBill(), lines }
+  assert.equal(totals(bill).subtotal, (120 + 6 + 500) * 100)
+  assert.deepEqual(invoicePayload(bill).items.map((i) => [i.unit_uuid ?? null, i.quantity]), [['u-strip', 2], [null, 1], ['u-box', 1]])
+})
+
+test('a prescription written in strips goes on the bill in strips', () => {
+  const due = { uuid: 'rx-2', due: 2, dosage: 'One every 8 hours', give_unit: { uuid: 'u-strip', name: 'Strip', base_quantity: 10, price: '60.00' }, product: { ...paracetamol, stock_quantity: 1000 } }
+  const [line] = addPrescribed([], due)
+  assert.deepEqual([line.unit_uuid, line.quantity, line.unit_base, line.unit_price, line.max], ['u-strip', 2, 10, '60.00', 2])
+  assert.equal(invoicePayload({ ...emptyBill(), lines: [line] }).items[0].prescription_item_uuid, 'rx-2')
+  // Not enough for whole strips: none goes on.
+  assert.deepEqual(addPrescribed([], { ...due, product: { ...due.product, stock_quantity: 9 } }), [])
 })

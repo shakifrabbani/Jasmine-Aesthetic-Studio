@@ -65,13 +65,19 @@ export function ProductTiles({
   enforceStock = true,
   unavailable = () => null,
   tag = () => null,
+  // More to search by (a medicine's generic name, brand, barcode), a line under the name, and the price as shown.
+  searchText = () => '',
+  subtitle = () => null,
+  priceLabel = null,
   searchPlaceholder = 'Search products — name or code…',
   emptyTitle = 'No products yet',
   emptyDescription,
 }) {
   const [query, setQuery] = useState('')
   const term = query.trim().toLowerCase()
-  const shown = term ? products.filter((p) => p.name.toLowerCase().includes(term) || (p.sku ?? '').toLowerCase().includes(term) || (p.category ?? '').toLowerCase().includes(term)) : products
+  const shown = term
+    ? products.filter((p) => [p.name, p.sku, p.category, searchText(p)].some((field) => String(field ?? '').toLowerCase().includes(term)))
+    : products
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -123,10 +129,11 @@ export function ProductTiles({
                       </span>
                     )}
                     {note && <span className="absolute right-2 top-2 rounded-full bg-warning-tint px-2 py-0.5 text-[11px] font-bold text-warning shadow-sm">{note}</span>}
-                    <span className="absolute bottom-2 right-2 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-bold text-primary-text shadow-sm">{formatMoney(product.price, currency)}</span>
+                    <span className="absolute bottom-2 right-2 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-bold text-primary-text shadow-sm">{priceLabel ? priceLabel(product) : formatMoney(product.price, currency)}</span>
                   </div>
                   <div className="px-3.5 py-3">
                     <p className="text-[15px] font-semibold leading-snug text-neutral-900">{product.name}</p>
+                    {subtitle(product) && <p className="text-xs text-neutral-500">{subtitle(product)}</p>}
                     <p className={`mt-0.5 text-xs ${reason || soldOut ? 'font-semibold text-error' : product.is_low_stock ? 'font-semibold text-warning' : 'text-neutral-500'}`}>
                       {reason ?? (stock === null ? 'Always available' : soldOut ? 'Out of stock' : `${stock} in stock`)}
                     </p>

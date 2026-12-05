@@ -55,11 +55,14 @@ import { ClinicCertificatesPage } from '@/pages/clinic/ClinicCertificatesPage'
 import { ClinicWebsiteGalleryPage } from '@/pages/clinic/ClinicWebsiteGalleryPage'
 import { ClinicBillingPage } from '@/pages/clinic/ClinicBillingPage'
 import { ClinicInvoicesPage } from '@/pages/clinic/ClinicInvoicesPage'
+import { ClinicPurchasesPage } from '@/pages/clinic/ClinicPurchasesPage'
+import { PharmacyReportsPage } from '@/pages/clinic/PharmacyReportsPage'
 import { ClinicAuditPage, ClinicNotificationsPage, ClinicReportsPage, ClinicSettingsPage, ClinicUsersPage } from '@/pages/clinic/ClinicAdminPages'
 
 // The clinic pages drawn by ClinicResourcePage straight from their config.
 const CLINIC_LISTS = [
   'categories',
+  'suppliers',
   'patients',
   'appointments',
   'consultations',
@@ -101,6 +104,8 @@ export function AppRouter() {
             <Route path="website-gallery" element={clinicPage('website', <ClinicWebsiteGalleryPage />)} />
             <Route path="billing" element={clinicPage('billing', <ClinicBillingPage />, 'manage')} />
             <Route path="invoices" element={clinicPage('billing', <ClinicInvoicesPage />)} />
+            <Route path="purchases" element={clinicPage('products', <ClinicPurchasesPage />)} />
+            <Route path="pharmacy-reports" element={clinicPage('products', <PharmacyReportsPage />)} />
             <Route path="reports" element={clinicPage('reports', <ClinicReportsPage />)} />
             <Route path="notifications" element={clinicPage('notifications', <ClinicNotificationsPage />)} />
             <Route path="users" element={clinicPage('users', <ClinicUsersPage />)} />

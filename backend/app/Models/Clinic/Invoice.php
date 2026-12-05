@@ -55,7 +55,8 @@ class Invoice extends ClinicModel
     public function toApi(?User $user): array
     {
         $data = parent::toApi($user) + [
-            'remaining' => $this->status === 'void' ? '0.00' : number_format((float) $this->total - (float) $this->paid_amount, 2, '.', ''),
+            // What is still owed: the total, less what was returned, less what was paid.
+            'remaining' => $this->status === 'void' ? '0.00' : number_format(max(0, (float) $this->total - (float) $this->returned_amount - (float) $this->paid_amount), 2, '.', ''),
         ];
         if ($this->relationLoaded('items')) {
             $data['items'] = $this->items->map(fn (InvoiceItem $i) => $i->only(['id', 'kind', 'description', 'quantity', 'unit_name', 'unit_base_quantity', 'base_quantity', 'unit_price', 'amount', 'tax_amount', 'returned_quantity']))->all();

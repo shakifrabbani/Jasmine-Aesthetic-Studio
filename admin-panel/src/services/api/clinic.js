@@ -32,6 +32,17 @@ export const clinicApi = {
   stock: async (uuid, values) => (await apiClient.post(`/clinic/products/${uuid}/stock`, values)).data.data,
   stockHistory: async (uuid) => (await apiClient.get(`/clinic/products/${uuid}/stock`)).data.data,
 
+  // The pharmacy: purchases into batches, supplier payments, returns either way, and its reports.
+  purchases: async (params) => (await apiClient.get('/clinic/purchases', { params })).data,
+  purchase: async (uuid) => (await apiClient.get(`/clinic/purchases/${uuid}`)).data.data,
+  createPurchase: async (values) => (await apiClient.post('/clinic/purchases', values)).data.data,
+  payPurchase: async (uuid, values) => (await apiClient.post(`/clinic/purchases/${uuid}/payments`, values)).data.data,
+  returnPurchase: async (uuid, values) => (await apiClient.post(`/clinic/purchases/${uuid}/returns`, values)).data.data,
+  paySupplier: async (uuid, values) => (await apiClient.post(`/clinic/suppliers/${uuid}/payments`, values)).data.data,
+  returnSale: async (uuid, values) => (await apiClient.post(`/clinic/invoices/${uuid}/returns`, values)).data.data,
+  saleReturns: async (uuid) => (await apiClient.get(`/clinic/invoices/${uuid}/returns`)).data.data,
+  pharmacyReport: async (type, params) => (await apiClient.get(`/clinic/pharmacy-reports/${type}`, { params })).data.data,
+
   createInvoice: async (values) => (await apiClient.post('/clinic/invoices', values)).data.data,
   payInvoice: async (uuid, values) => (await apiClient.post(`/clinic/invoices/${uuid}/payments`, values)).data.data,
   voidInvoice: async (uuid, values) => (await apiClient.post(`/clinic/invoices/${uuid}/void`, values)).data.data,

@@ -10,6 +10,7 @@ import { SelectField, TextField } from '../../components/ui/Field'
 import { ErrorBanner, Spinner } from '../../components/ui/Feedback'
 import { PatientPicker } from '../../components/clinic/PatientPicker'
 import { PrescribedMedicines } from '../../components/clinic/PrescribedMedicines'
+import { PackPicker } from '../../components/clinic/PackPicker'
 import { ClinicReceiptView } from '../../components/receipt/ClinicReceiptView'
 import { BillFooter, BillItems, BillLineRow, BillPanel, ClearBillButton, PartPayment, QuantityStepper, SectionLabel } from '../../components/sale/BillParts'
 import { BillTabStrip } from '../../components/sale/BillTabs'
@@ -19,7 +20,7 @@ import { MenuTabs } from '../../components/sale/MenuTabs'
 import { ProductTiles } from '../../components/sale/ProductGrid'
 import { PaymentControl } from '../../components/sale/PaymentControls'
 import { formatMoney } from '../../lib/format'
-import { METHOD_LABELS, addCustom, addItem, addPrescribed, billProblem, countsOnBill, invoicePayload, linePriceProblem, paisa, priceLabel, removeOne, totals, withoutPrescribed } from '../../lib/clinicBill'
+import { METHOD_LABELS, addCustom, addItem, addPrescribed, baseOnBill, billProblem, changeQuantity, countsOnBill, invoicePayload, linePriceProblem, paisa, priceLabel, removeOne, sellable, totals, withoutPrescribed } from '../../lib/clinicBill'
 
 const money = (value) => formatMoney(value)
 
@@ -77,6 +78,8 @@ export function ClinicBillScreen({ prefs }) {
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState({})
   const [done, setDone] = useState(null)
+  // The medicine whose pack (tablet, strip, box) is being chosen.
+  const [picking, setPicking] = useState(null)
 
   const counts = useMemo(() => countsOnBill(bill.lines), [bill.lines])
   const onBillOf = (kind) => new Map([...counts].filter(([key]) => key.startsWith(`${kind}:`)).map(([key, n]) => [key.slice(kind.length + 1), n]))
@@ -108,6 +111,15 @@ export function ClinicBillScreen({ prefs }) {
   const setQuantity = (id, value) =>
     setLines((lines) => lines.map((l) => (l.id === id ? { ...l, quantity: Math.max(1, Math.min(l.max ?? Infinity, Math.floor(Number(value)) || 1)) } : l)))
   const add = (kind) => (item) => setLines((lines) => addItem(lines, item, kind))
+  const based = useMemo(() => baseOnBill(bill.lines), [bill.lines])
+  // A medicine sold in packs asks which; one sold only by its base unit goes straight on the bill.
+  const addProduct = (item) => ((item.units ?? []).some((u) => u.price != null) ? setPicking(item) : setLines((lines) => addItem(lines, item, 'product')))
+  const addPack = (item, unit) => setLines((lines) => addItem(lines, item, 'product', unit))
+  const takePack = (item, unit) =>
+    setLines((lines) => {
+      const at = lines.findLastIndex((l) => l.kind === 'product' && l.uuid === item.uuid && (l.unit_uuid ?? null) === (unit?.uuid ?? null) && !l.rxItem)
+      return at < 0 ? lines : changeQuantity(lines, lines[at].id, -1)
+    })
   const takeOne = (kind) => (item) => setLines((lines) => removeOne(lines, item.uuid, kind))
 
   const charge = async () => {
@@ -234,13 +246,16 @@ export function ClinicBillScreen({ prefs }) {
                   key={tab}
                   products={products.filter((p) => (tab === 'pharmacy' ? p.type === 'pharmacy' : p.type !== 'pharmacy'))}
                   currency="PKR"
-                  quantityOf={(p) => counts.get(`product:${p.uuid}`) ?? 0}
-                  onAdd={add('product')}
+                  quantityOf={(p) => based.get(p.uuid) ?? 0}
+                  onAdd={addProduct}
                   onRemoveOne={takeOne('product')}
-                  stockOf={(p) => Number(p.stock_quantity ?? 0)}
+                  stockOf={sellable}
+                  searchText={(p) => [p.generic_name, p.brand, p.barcode, p.strength].filter(Boolean).join(' ')}
+                  subtitle={(p) => [p.generic_name && p.generic_name !== p.name ? p.generic_name : null, p.strength, (p.units ?? []).filter((u) => u.price != null).map((u) => u.name).join(' · ')].filter(Boolean).join(' · ') || null}
+                  priceLabel={(p) => `${money(p.price)} / ${p.base_unit ?? 'unit'}`}
                   unavailable={(p) => (p.is_expired ? 'Expired' : null)}
                   tag={(p) => [p.requires_prescription && 'Prescription', p.expires_soon && 'Expires soon'].filter(Boolean).join(' · ') || null}
-                  searchPlaceholder={tab === 'pharmacy' ? 'Search medicines — name or code…' : 'Search products — name or code…'}
+                  searchPlaceholder={tab === 'pharmacy' ? 'Search medicines — name, generic, brand, code or barcode…' : 'Search products — name, brand, code or barcode…'}
                   emptyTitle={tab === 'pharmacy' ? 'No medicines yet' : 'No products yet'}
                   emptyDescription="They are added in the admin panel (Skin Clinic → Products / Pharmacy)."
                 />
@@ -249,6 +264,8 @@ export function ClinicBillScreen({ prefs }) {
           )}
         </div>
       </div>
+
+      {picking && <PackPicker product={picking} lines={bill.lines} onAdd={addPack} onRemoveOne={takePack} onClose={() => setPicking(null)} />}
 
       {/* The bill: the same panel as the Studio's. The lines scroll; the totals and Charge stay in view. */}
       <BillPanel inert={saving}>

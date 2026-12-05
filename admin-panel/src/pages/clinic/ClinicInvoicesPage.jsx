@@ -7,6 +7,7 @@ import { printInvoice } from '@/components/clinic/printInvoice'
 import { ClinicPageHeader, IconButton } from '@/pages/clinic/ClinicResourcePage'
 import { useClinicAccess, useClinicList, useClinicMutation, useClinicRecord, useDebounced } from '@/hooks/useClinic'
 import { useToast } from '@/hooks/useToast'
+import { SaleReturnForm } from '@/components/clinic/SaleReturnForm'
 import { clinicApi } from '@/services/api/clinic'
 import { PAYMENT_METHODS } from '@/constants/clinic'
 import { formatCurrencyPrecise, formatDateTime } from '@/utils/format'
@@ -85,10 +86,10 @@ function InvoiceDrawer({ uuid, onClose }) {
             <StatusBadge status={invoice.status} />
           </div>
           <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 px-4">
-            {invoice.items.map((i, n) => <li key={n} className="flex justify-between gap-3 py-2.5 text-sm"><span>{i.description} <span className="text-gray-400">× {i.quantity}</span></span><span className="tabular-nums">{formatCurrencyPrecise(i.amount)}</span></li>)}
+            {invoice.items.map((i, n) => <li key={n} className="flex justify-between gap-3 py-2.5 text-sm"><span>{i.description} <span className="text-gray-400">× {i.quantity}{i.returned_quantity > 0 ? ` (${i.returned_quantity} returned)` : ''}</span></span><span className="tabular-nums">{formatCurrencyPrecise(i.amount)}</span></li>)}
           </ul>
           <dl className="space-y-1 text-sm">
-            {[['Subtotal', invoice.subtotal], ['Discount', invoice.discount], ['Total', invoice.total], ['Paid', invoice.paid_amount], ['Due', invoice.remaining]].map(([label, value]) => <div key={label} className={`flex justify-between ${label === 'Total' ? 'text-base font-bold' : 'text-gray-600'}`}><dt>{label}</dt><dd className="tabular-nums">{formatCurrencyPrecise(value)}</dd></div>)}
+            {[['Subtotal', invoice.subtotal], ['Discount', invoice.discount], ...(Number(invoice.tax) > 0 ? [['Tax', invoice.tax]] : []), ['Total', invoice.total], ...(Number(invoice.returned_amount) > 0 ? [['Returned', invoice.returned_amount]] : []), ['Paid', invoice.paid_amount], ['Due', invoice.remaining]].map(([label, value]) => <div key={label} className={`flex justify-between ${label === 'Total' ? 'text-base font-bold' : 'text-gray-600'}`}><dt>{label}</dt><dd className="tabular-nums">{formatCurrencyPrecise(value)}</dd></div>)}
           </dl>
           <Button variant="outline" leadingIcon={Printer} className="w-full" onClick={() => printInvoice(invoice, clinic)}>Print</Button>
 
@@ -108,6 +109,9 @@ function InvoiceDrawer({ uuid, onClose }) {
               </ul>
             </div>
           )}
+
+          {/* Returns move stock and money: the clinic admin or pharmacist. */}
+          {invoice.status !== 'void' && can('billing', 'manage') && can('products', 'manage') && <SaleReturnForm invoice={invoice} />}
 
           {isAdmin && invoice.status !== 'void' && (reason === null ? (
             <Button variant="ghost" leadingIcon={Ban} className="text-red-600" onClick={() => setReason('')}>Cancel this invoice…</Button>

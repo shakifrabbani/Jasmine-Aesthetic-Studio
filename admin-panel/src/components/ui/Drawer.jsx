@@ -12,6 +12,7 @@ const SIDE_STYLES = {
 const SIZE_WIDTHS = {
   md: 'w-full max-w-md',
   lg: 'w-full max-w-2xl',
+  xl: 'w-full max-w-5xl',
 }
 
 export function Drawer({ isOpen, onClose, side = 'right', size = 'md', title, children, footer }) {

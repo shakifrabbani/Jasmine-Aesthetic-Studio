@@ -114,7 +114,7 @@ final class ClinicReports
             'expenses' => round($expenses, 2),
             'net' => round($revenue - $expenses, 2),
             'billed' => round((float) (clone $invoices)->sum('total'), 2),
-            'outstanding' => round((float) (clone $invoices)->sum('total') - (float) (clone $invoices)->sum('paid_amount'), 2),
+            'outstanding' => round((float) (clone $invoices)->sum('total') - (float) (clone $invoices)->sum('returned_amount') - (float) (clone $invoices)->sum('paid_amount'), 2),
             'invoices' => (clone $invoices)->count(),
             'new_patients' => Patient::query()->whereBetween('created_at', [$from, $to])->count(),
             'appointments' => $this->appointmentStats($from, $to),

@@ -51,7 +51,19 @@ export const hasFixedPrice = (item) => !item.price_type || item.price_type === '
  * a treatment priced by range, option or on request is always its own line,
  * with its price to choose there.
  */
-export function addItem(lines, item, kind) {
+export function addItem(lines, item, kind, unit = null) {
+  // A medicine by one of its packs (a strip, a box): its own line, priced as the pack.
+  if (kind === 'product' && unit) {
+    const at = lines.findIndex((l) => l.uuid === item.uuid && l.unit_uuid === unit.uuid && !l.rxItem)
+    if (at >= 0) return lines.map((l, i) => (i === at ? { ...l, quantity: l.quantity + 1 } : l))
+    return [
+      ...lines,
+      {
+        id: newKey(), kind, uuid: item.uuid, name: `${item.name} — ${unit.name} of ${unit.base_quantity}`, unit_price: unit.price, quantity: 1,
+        unit_uuid: unit.uuid, unit_name: unit.name, unit_base: unit.base_quantity, max: Math.floor(sellable(item) / unit.base_quantity), rx: Boolean(item.requires_prescription),
+      },
+    ]
+  }
   if (kind === 'treatment' && !hasFixedPrice(item)) {
     const first = item.price_options?.[0]
     return [
@@ -70,7 +82,7 @@ export function addItem(lines, item, kind) {
     ]
   }
   // A medicine given against a prescription keeps its own line: a tap on its tile is one more over the counter.
-  const at = lines.findIndex((l) => l.uuid === item.uuid && l.kind === kind && !l.pricing && !l.rxItem)
+  const at = lines.findIndex((l) => l.uuid === item.uuid && l.kind === kind && !l.pricing && !l.rxItem && !l.unit_uuid)
   if (at >= 0) return lines.map((l, i) => (i === at && (l.max === undefined || l.quantity < l.max) ? { ...l, quantity: l.quantity + 1 } : l))
   return [
     ...lines,
@@ -82,10 +94,20 @@ export function addItem(lines, item, kind) {
       category: kind === 'treatment' ? item.category : undefined,
       unit_price: item.price,
       quantity: 1,
-      max: kind === 'product' ? Number(item.stock_quantity ?? 0) : undefined,
+      max: kind === 'product' ? sellable(item) : undefined,
       rx: Boolean(item.requires_prescription),
     },
   ]
+}
+
+/** What of an item may be sold, in base units: its stock not past expiry. */
+export const sellable = (item) => Number(item.sellable_quantity ?? item.stock_quantity ?? 0)
+
+/** Base units of each item on the bill (uuid → tablets), across its lines and packs. */
+export function baseOnBill(lines) {
+  const counts = new Map()
+  for (const l of lines) if (l.kind === 'product' && l.uuid) counts.set(l.uuid, (counts.get(l.uuid) ?? 0) + l.quantity * (l.unit_base ?? 1))
+  return counts
 }
 
 /**
@@ -95,11 +117,18 @@ export function addItem(lines, item, kind) {
  */
 export function addPrescribed(lines, due) {
   if (!due.product || due.product.is_expired || lines.some((l) => l.rxItem === due.uuid)) return lines
-  const max = Math.min(due.due, Number(due.product.stock_quantity ?? 0))
+  // In the pack prescribed (2 strips) when whole packs are due, else in base units.
+  const pack = due.give_unit
+  const per = pack?.base_quantity ?? 1
+  const max = Math.min(due.due, Math.floor(Number(due.product.stock_quantity ?? 0) / per))
   if (max < 1) return lines
   return [
     ...lines,
-    { id: newKey(), kind: 'product', uuid: due.product.uuid, name: due.product.name, unit_price: due.product.price, quantity: max, max, rx: false, rxItem: due.uuid, dosage: due.dosage },
+    {
+      id: newKey(), kind: 'product', uuid: due.product.uuid, name: pack ? `${due.product.name} — ${pack.name} of ${pack.base_quantity}` : due.product.name,
+      unit_price: pack ? pack.price : due.product.price, quantity: max, max, rx: false, rxItem: due.uuid, dosage: due.dosage,
+      ...(pack ? { unit_uuid: pack.uuid, unit_name: pack.name, unit_base: per } : {}),
+    },
   ]
 }
 
@@ -181,10 +210,11 @@ export function invoicePayload(bill) {
   return {
     idempotency_key: bill.key,
     patient_uuid: bill.patient?.uuid ?? null,
-    items: bill.lines.map(({ kind, uuid, description, unit_price: price, quantity, option, pricing, rxItem }) => ({
+    items: bill.lines.map(({ kind, uuid, description, unit_price: price, quantity, option, pricing, rxItem, unit_uuid: unitUuid }) => ({
       kind,
       uuid: uuid ?? null,
       quantity,
+      ...(unitUuid ? { unit_uuid: unitUuid } : {}),
       ...(rxItem ? { prescription_item_uuid: rxItem } : {}),
       ...(kind === 'consultation' || kind === 'other' || pricing ? { unit_price: Number(price) } : {}),
       ...(description ? { description } : {}),
