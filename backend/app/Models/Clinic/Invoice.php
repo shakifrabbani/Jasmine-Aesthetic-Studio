@@ -29,7 +29,7 @@ class Invoice extends ClinicModel
 
     protected function casts(): array
     {
-        return ['subtotal' => 'decimal:2', 'discount' => 'decimal:2', 'total' => 'decimal:2', 'paid_amount' => 'decimal:2', 'issued_at' => 'datetime'];
+        return ['subtotal' => 'decimal:2', 'discount' => 'decimal:2', 'tax' => 'decimal:2', 'total' => 'decimal:2', 'returned_amount' => 'decimal:2', 'paid_amount' => 'decimal:2', 'issued_at' => 'datetime'];
     }
 
     public static function rules(?ClinicModel $existing): array
@@ -58,7 +58,7 @@ class Invoice extends ClinicModel
             'remaining' => $this->status === 'void' ? '0.00' : number_format((float) $this->total - (float) $this->paid_amount, 2, '.', ''),
         ];
         if ($this->relationLoaded('items')) {
-            $data['items'] = $this->items->map(fn (InvoiceItem $i) => $i->only(['kind', 'description', 'quantity', 'unit_price', 'amount']))->all();
+            $data['items'] = $this->items->map(fn (InvoiceItem $i) => $i->only(['id', 'kind', 'description', 'quantity', 'unit_name', 'unit_base_quantity', 'base_quantity', 'unit_price', 'amount', 'tax_amount', 'returned_quantity']))->all();
         }
         if ($this->relationLoaded('payments')) {
             $data['payments'] = $this->payments->map(fn (Payment $p) => $p->toApi($user))->all();

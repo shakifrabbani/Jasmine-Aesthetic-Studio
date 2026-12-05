@@ -56,6 +56,7 @@ class ResourceController extends Controller
         'packages' => Package::class,
         'patient-packages' => PatientPackage::class,
         'products' => Product::class,
+        'suppliers' => \App\Models\Clinic\Supplier::class,
         'staff' => Staff::class,
         'certificates' => Certificate::class,
         'gallery' => GalleryItem::class,
@@ -189,57 +190,88 @@ class ResourceController extends Controller
         ]);
     }
 
+    /**
+     * Stock in or out by hand, always into or out of a batch, with a movement for each:
+     * - restock / opening: in, into a new batch (batch number, expiry) or an existing one;
+     * - adjustment: in or out (a count correction), with a reason;
+     * - damaged: out, with a reason; expired: out of expired batches only (a write-off), with a reason.
+     * The quantity may be in one of the item's packs (unit_uuid): 2 boxes of 100 = 200 base units.
+     */
     public function adjustStock(Request $request, string $uuid): JsonResponse
     {
         $product = $this->find($request, 'products', $uuid, 'manage');
         $data = $request->validate([
-            'type' => ['required', 'in:restock,adjustment'],
+            'type' => ['required', 'in:restock,opening,adjustment,damaged,expired'],
             'change' => ['required', 'integer', 'not_in:0', 'min:-99999', 'max:99999'],
-            'note' => ['required_if:type,adjustment', 'nullable', 'string', 'max:255'],
-            // A restock's purchase price for one; it becomes the item's cost price.
+            'note' => ['required_if:type,adjustment,damaged,expired', 'nullable', 'string', 'max:255'],
+            // A purchase price for one (of the pack, when unit_uuid is given); it becomes the item's cost price.
             'unit_cost' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'unit_uuid' => ['nullable', 'uuid'],
+            'batch_uuid' => ['nullable', 'uuid'],
+            'batch_number' => ['nullable', 'string', 'max:60'],
+            'expires_on' => ['nullable', 'date'],
+            'manufactured_on' => ['nullable', 'date', 'before_or_equal:today'],
         ]);
-        if ($data['type'] === 'restock' && $data['change'] < 0) {
+        if (in_array($data['type'], ['restock', 'opening'], true) && $data['change'] < 0) {
             throw ValidationException::withMessages(['change' => ['A restock adds stock. Use "adjustment" to take some off.']]);
         }
+        if (in_array($data['type'], ['damaged', 'expired'], true) && $data['change'] > 0) {
+            throw ValidationException::withMessages(['change' => ['Damaged or expired stock is taken off: enter a minus quantity.']]);
+        }
 
-        $updated = DB::transaction(function () use ($product, $data, $request): Product {
+        $updated = DatabaseConflicts::retry(fn (): Product => DB::transaction(function () use ($product, $data, $request): Product {
             $locked = Product::query()->lockForUpdate()->findOrFail($product->id);
-            $unitCost = $data['type'] === 'restock' && isset($data['unit_cost']) ? round((float) $data['unit_cost'], 2) : null;
-            if ($unitCost !== null) {
-                $locked->forceFill(['cost_price' => $unitCost])->saveQuietly();
+            $unit = null;
+            if (! empty($data['unit_uuid'])) {
+                $unit = $locked->units()->where('uuid', $data['unit_uuid'])->first()
+                    ?? throw ValidationException::withMessages(['unit_uuid' => ['That pack is not one of this item\'s.']]);
             }
-            $locked->move($data['change'], $data['type'], $request->user(), $data['note'] ?? null, null, $unitCost);
-            ClinicLog::audit($request->user(), 'stock', 'products', "Stock of {$locked->name} changed by {$data['change']}", $locked);
+            $per = $unit?->base_quantity ?? 1;
+            $batch = null;
+            if (! empty($data['batch_uuid'])) {
+                $batch = $locked->batches()->where('uuid', $data['batch_uuid'])->first()
+                    ?? throw ValidationException::withMessages(['batch_uuid' => ['That batch is not one of this item\'s.']]);
+            }
+            $unitCost = in_array($data['type'], ['restock', 'opening'], true) && isset($data['unit_cost']) ? round((float) $data['unit_cost'] / $per, 4) : null;
+            if ($unitCost !== null) {
+                $locked->forceFill(['cost_price' => round($unitCost, 2)])->saveQuietly();
+            }
+            $locked->move($data['change'] * $per, $data['type'], $request->user(), $data['note'] ?? null, null, $unitCost, $batch, [
+                'batch_number' => trim((string) ($data['batch_number'] ?? '')) ?: null, 'expires_on' => $data['expires_on'] ?? null,
+                'manufactured_on' => $data['manufactured_on'] ?? null,
+            ], $unit?->name ?? $locked->base_unit, abs($data['change']));
+            ClinicLog::audit($request->user(), 'stock', 'products', "Stock of {$locked->name}: {$data['type']} ".($data['change'] > 0 ? '+' : '').$data['change'].' '.($unit?->name ?? $locked->base_unit).($data['note'] ?? '' ? " ({$data['note']})" : ''), $locked);
 
             return $locked;
-        });
+        }));
 
-        return $this->success($updated->toApi($request->user()), 'Stock updated.');
+        return $this->success($updated->load([...Product::WITH])->toApi($request->user()), 'Stock updated.');
     }
 
     public function stockHistory(Request $request, string $uuid): JsonResponse
     {
         $product = $this->find($request, 'products', $uuid, 'view');
         // A purchase price is shown only to those who see cost prices.
-        $columns = ['m.type', 'm.change', 'm.balance', 'm.note', 'm.created_at', 'u.name as user'];
+        $columns = ['m.type', 'm.change', 'm.balance', 'm.note', 'm.unit_name', 'm.unit_quantity', 'm.reference_type', 'm.created_at', 'u.name as user', 'b.batch_number', 'b.expires_on as batch_expires_on', 'v.number as invoice'];
         if (ClinicAccess::can($request->user(), 'products', 'manage')) {
             $columns[] = 'm.unit_cost';
         }
 
         return $this->success(DB::table('clinic_stock_movements as m')
             ->leftJoin('users as u', 'u.id', '=', 'm.user_id')
+            ->leftJoin('clinic_batches as b', 'b.id', '=', 'm.batch_id')
+            ->leftJoin('clinic_invoices as v', 'v.id', '=', 'm.invoice_id')
             ->where('m.product_id', $product->id)
-            ->orderByDesc('m.id')->limit(100)
+            ->orderByDesc('m.id')->limit(200)
             ->get($columns));
     }
 
     /** Short lists for the forms' pickers; patients are searched, never all sent. */
     public function lookup(Request $request, string $resource): JsonResponse
     {
-        abort_unless(in_array($resource, ['patients', 'staff', 'treatments', 'categories', 'packages', 'products', 'patient-packages'], true), Response::HTTP_NOT_FOUND);
+        abort_unless(in_array($resource, ['patients', 'staff', 'treatments', 'categories', 'packages', 'products', 'patient-packages', 'suppliers'], true), Response::HTTP_NOT_FOUND);
         $class = $this->authorized($request, $resource, 'view');
-        $query = $class::query();
+        $query = $class::query()->with($class::WITH);
         if ($term = Like::term($request->query('search'))) {
             $query->matching($term);
         }
@@ -289,9 +321,7 @@ class ResourceController extends Controller
             }
         }
 
-        $openingStock = (int) ($data['opening_stock'] ?? 0);
-        unset($data['opening_stock']);
-
+        // Fields that aren't columns (a product's packs and opening stock, a consultation's medicines) are the record's own to save.
         $extra = array_intersect_key($data, array_flip($class::EXTRA));
         $data = array_diff_key($data, $extra);
 
@@ -311,15 +341,12 @@ class ResourceController extends Controller
         try {
             // One transaction: when two saves meet in the database it runs again (QA 2026-12-04), each time
             // on the record as the database has it, never on a copy changed by a try that was rolled back.
-            $record = DatabaseConflicts::retry(fn (): ClinicModel => DB::transaction(function () use ($class, $existing, $data, $openingStock, $extra, $user): ClinicModel {
+            $record = DatabaseConflicts::retry(fn (): ClinicModel => DB::transaction(function () use ($class, $existing, $data, $extra, $user): ClinicModel {
                 $existing = $existing?->fresh();
                 $record = $existing ?? new $class;
                 $record->fill($class::prepare($data, $existing));
                 $changed = array_keys($record->getDirty());
                 $record->save();
-                if ($record instanceof Product) {
-                    $record->setOpeningStock($openingStock);
-                }
                 $record->afterSave($existing === null, $user);
                 $record->saveExtra($extra, $user);
                 ClinicLog::audit($user, $existing ? 'updated' : 'created', $class::MODULE,

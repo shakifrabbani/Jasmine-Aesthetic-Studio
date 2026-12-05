@@ -177,9 +177,11 @@ class ClinicPharmacyTest extends TestCase
         $this->as('admin');
         $stock = $this->getJson(self::API.'/reports?from='.today()->toDateString().'&to='.today()->toDateString())->assertOk()->json('data.stock');
 
-        $this->assertEquals(['sales' => 3600, 'quantity' => 3, 'cost' => 2550, 'margin' => 1050, 'uncosted' => 0], $stock['medicines']);
-        $this->assertEquals(['quantity' => 15, 'amount' => 4250], $stock['purchases']);
-        $this->assertEquals(12 * 850, $stock['on_hand']['value_at_cost']);
+        // First expiry, first out: the 3 came from the opening batch, bought at 800 each (not the newer 850).
+        $this->assertEquals(['sales' => 3600, 'quantity' => 3, 'cost' => 2400, 'margin' => 1200, 'uncosted' => 0], $stock['medicines']);
+        $this->assertEquals(['quantity' => 15, 'amount' => 4250, 'invoices' => 0], $stock['purchases']);
+        // Each batch at what it cost: 7 left of the opening batch at 800, the 5 bought at 850.
+        $this->assertEquals(7 * 800 + 5 * 850, $stock['on_hand']['value_at_cost']);
         $this->assertEquals(12 * 1200, $stock['on_hand']['value_at_price']);
         $this->assertEquals(['medicines' => 1, 'given_in_full' => 1, 'still_due' => 0], $stock['prescriptions']);
         $this->assertSame('Tretinoin 0.025% cream', $stock['top'][0]['name']);
@@ -187,7 +189,8 @@ class ClinicPharmacyTest extends TestCase
 
     public function test_a_medicine_close_to_its_expiry_is_flagged(): void
     {
-        $this->cream->update(['expires_on' => today()->addDays(20)]);
+        // Expiry belongs to the batch the stock is in.
+        $this->cream->batches()->update(['expires_on' => today()->addDays(20)]);
         $this->as('counter');
         $listed = collect($this->getJson(self::API.'/lookup/products')->assertOk()->json('data'))->firstWhere('uuid', $this->cream->uuid);
 

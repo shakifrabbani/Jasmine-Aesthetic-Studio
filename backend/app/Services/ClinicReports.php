@@ -159,7 +159,10 @@ final class ClinicReports
             ->orderByDesc('quantity')->limit(5)->get()
             ->map(fn ($row) => ['name' => $row->name, 'type' => $row->type, 'quantity' => (int) $row->quantity, 'sales' => round((float) $row->sales, 2)])->all();
 
-        $purchases = DB::table('clinic_stock_movements')->where('type', 'restock')->whereBetween('created_at', [$from, $to]);
+        // Bought in: purchase invoices, and restocks entered by hand with a price.
+        $restocks = DB::table('clinic_stock_movements')->where('type', 'restock')->whereBetween('created_at', [$from, $to]);
+        $invoices = DB::table('clinic_purchases')->whereNull('deleted_at')->whereBetween('purchased_on', [$from->toDateString(), $to->toDateString()]);
+        $batches = DB::table('clinic_batches as b')->join('clinic_products as p', 'p.id', '=', 'b.product_id')->whereNull('p.deleted_at')->where('p.status', 'active')->where('b.quantity', '>', 0);
 
         $shelf = Product::query()->where('status', 'active');
         $today = today()->toDateString();
@@ -172,18 +175,20 @@ final class ClinicReports
             'products' => $sales('product'),
             'top' => $top,
             'purchases' => [
-                'quantity' => (int) (clone $purchases)->sum('change'),
-                // Only restocks entered with a purchase price count towards the amount.
-                'amount' => round((float) (clone $purchases)->whereNotNull('unit_cost')->selectRaw('coalesce(sum(`change` * unit_cost), 0) as total')->value('total'), 2),
+                'quantity' => (int) (clone $restocks)->sum('change') + (int) DB::table('clinic_purchase_items')->whereIn('purchase_id', (clone $invoices)->select('id'))->sum('base_quantity'),
+                // Restocks count towards the amount only when entered with a purchase price.
+                'amount' => round((float) (clone $restocks)->whereNotNull('unit_cost')->selectRaw('coalesce(sum(`change` * unit_cost), 0) as total')->value('total') + (float) (clone $invoices)->sum('total'), 2),
+                'invoices' => (clone $invoices)->count(),
             ],
             'on_hand' => [
                 'items' => (clone $shelf)->where('stock_quantity', '>', 0)->count(),
                 'units' => (int) (clone $shelf)->sum('stock_quantity'),
-                'value_at_cost' => round((float) (clone $shelf)->selectRaw('coalesce(sum(stock_quantity * coalesce(cost_price, 0)), 0) as total')->value('total'), 2),
-                'value_at_price' => round((float) (clone $shelf)->selectRaw('coalesce(sum(stock_quantity * price), 0) as total')->value('total'), 2),
+                // Each batch at what it cost; good stock at today's price.
+                'value_at_cost' => round((float) (clone $batches)->selectRaw('coalesce(sum(b.quantity * coalesce(b.cost_per_base, p.cost_price, 0)), 0) as total')->value('total'), 2),
+                'value_at_price' => round((float) (clone $batches)->where(fn ($q) => $q->whereNull('b.expires_on')->orWhereDate('b.expires_on', '>=', $today))->selectRaw('coalesce(sum(b.quantity * p.price), 0) as total')->value('total'), 2),
                 'low' => (clone $shelf)->whereColumn('stock_quantity', '<=', 'low_stock_threshold')->count(),
-                'expired' => (clone $shelf)->where('stock_quantity', '>', 0)->whereDate('expires_on', '<', $today)->count(),
-                'expiring_soon' => (clone $shelf)->where('stock_quantity', '>', 0)->whereDate('expires_on', '>=', $today)->whereDate('expires_on', '<=', $soon)->count(),
+                'expired' => (clone $batches)->whereDate('b.expires_on', '<', $today)->distinct()->count('b.product_id'),
+                'expiring_soon' => (clone $batches)->whereDate('b.expires_on', '>=', $today)->whereDate('b.expires_on', '<=', $soon)->distinct()->count('b.product_id'),
             ],
             'prescriptions' => [
                 'medicines' => (clone $prescribed)->count(),

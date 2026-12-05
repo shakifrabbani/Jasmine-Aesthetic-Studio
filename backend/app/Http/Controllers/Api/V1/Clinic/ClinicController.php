@@ -73,6 +73,8 @@ class ClinicController extends Controller
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:500'],
             // A medicine given against the doctor's prescription (GET patients/{uuid}/medicines-due).
             'items.*.prescription_item_uuid' => ['nullable', 'uuid'],
+            // A medicine sold in one of its packs (strip, box…); quantity is then in that pack.
+            'items.*.unit_uuid' => ['nullable', 'uuid'],
             'discount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'paid_amount' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'method' => [Rule::requiredIf((float) $request->input('paid_amount') > 0), 'nullable', Rule::in(ClinicBilling::METHODS)],
@@ -101,7 +103,7 @@ class ClinicController extends Controller
         $patient = Patient::query()->where('uuid', $uuid)->firstOrFail();
 
         return $this->success(PrescriptionItem::query()->due()->where('patient_id', $patient->id)->whereHas('consultation')
-            ->with(['product', 'consultation.staff'])->orderByDesc('id')->limit(100)->get()
+            ->with(['product.units', 'product.stockBatches', 'consultation.staff'])->orderByDesc('id')->limit(100)->get()
             ->map(fn (PrescriptionItem $item) => $item->toCounter())->all());
     }
 

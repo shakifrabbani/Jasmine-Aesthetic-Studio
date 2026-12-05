@@ -39,7 +39,7 @@ class Consultation extends ClinicModel
 
     public const array LOADS = ['patient', 'staff'];
 
-    public const array WITH = ['medicines.product'];
+    public const array WITH = ['medicines.product.units'];
 
     public const array EXTRA = ['medicines'];
 
@@ -61,6 +61,8 @@ class Consultation extends ClinicModel
             'medicines' => ['nullable', 'array', 'max:30'],
             'medicines.*.uuid' => ['nullable', 'uuid'],
             'medicines.*.product_uuid' => ['nullable', 'uuid'],
+            // The pack prescribed (a strip, a box…); quantity is in it. None: the base unit.
+            'medicines.*.unit_uuid' => ['nullable', 'uuid'],
             'medicines.*.name' => ['nullable', 'string', 'max:255'],
             'medicines.*.quantity' => ['required', 'integer', 'min:1', 'max:999'],
             'medicines.*.dosage' => ['nullable', 'string', 'max:255'],
@@ -105,18 +107,29 @@ class Consultation extends ClinicModel
                 throw ValidationException::withMessages(["medicines.{$i}.name" => ['Choose a medicine from the pharmacy or write its name.']]);
             }
 
+            $unit = null;
+            if ($product && ! empty($row['unit_uuid'])) {
+                $unit = $product->units()->where('uuid', $row['unit_uuid'])->first()
+                    ?? throw ValidationException::withMessages(["medicines.{$i}.unit_uuid" => ['That pack is not one of this medicine\'s.']]);
+            }
+            $per = $unit?->base_quantity ?? 1;
+
             $item = ! empty($row['uuid']) ? $existing->get($row['uuid']) : null;
             $quantity = (int) $row['quantity'];
             if ($item && $item->dispensed_quantity > 0) {
                 if ($item->product_id !== $product?->id) {
                     throw ValidationException::withMessages(["medicines.{$i}.product_uuid" => ["\"{$item->name}\" has already been given, so it can't be changed to another medicine."]]);
                 }
-                if ($quantity < $item->dispensed_quantity) {
-                    throw ValidationException::withMessages(["medicines.{$i}.quantity" => ["{$item->dispensed_quantity} of \"{$item->name}\" have already been given."]]);
+                if ($quantity * $per < $item->dispensed_quantity) {
+                    throw ValidationException::withMessages(["medicines.{$i}.quantity" => ["{$item->dispensed_quantity} ".($product?->base_unit ?? 'unit')."(s) of \"{$item->name}\" have already been given."]]);
                 }
             }
 
-            $values = ['patient_id' => $this->patient_id, 'product_id' => $product?->id, 'name' => $name, 'quantity' => $quantity, 'dosage' => ($row['dosage'] ?? null) ?: null];
+            $values = [
+                'patient_id' => $this->patient_id, 'product_id' => $product?->id, 'name' => $name, 'quantity' => $quantity,
+                'unit_name' => $unit?->name ?? $product?->base_unit, 'unit_base_quantity' => $per, 'base_quantity' => $quantity * $per,
+                'dosage' => ($row['dosage'] ?? null) ?: null,
+            ];
             if ($item) {
                 $item->update($values);
             } else {

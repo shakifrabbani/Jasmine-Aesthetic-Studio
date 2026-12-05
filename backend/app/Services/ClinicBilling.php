@@ -13,7 +13,9 @@ use App\Models\Clinic\Patient;
 use App\Models\Clinic\PatientPackage;
 use App\Models\Clinic\Payment;
 use App\Models\Clinic\PrescriptionItem;
+use App\Models\Clinic\InvoiceItemBatch;
 use App\Models\Clinic\Product;
+use App\Models\Clinic\ProductUnit;
 use App\Models\Clinic\Treatment;
 use App\Models\User;
 use App\Support\ClinicLog;
@@ -68,6 +70,7 @@ final class ClinicBilling
         $invoice->forceFill(['number' => sprintf('SC-%s-%05d', now()->format('Y'), $invoice->id)])->save();
 
         $subtotal = 0;
+        $this->tax = 0;
         foreach ($data['items'] as $index => $line) {
             $subtotal += $this->addLine($invoice, $line, $index, $patient, $user, (bool) ($data['prescription_confirmed'] ?? false));
         }
@@ -77,9 +80,10 @@ final class ClinicBilling
             throw ValidationException::withMessages(['discount' => ['The discount is more than the bill.']]);
         }
 
-        $total = $subtotal - $discount;
+        // Tax (a medicine's own rate, 0 unless set) is added on top of the discounted bill.
+        $total = $subtotal - $discount + $this->tax;
         $invoice->forceFill([
-            'subtotal' => $this->rupees($subtotal), 'discount' => $this->rupees($discount), 'total' => $this->rupees($total),
+            'subtotal' => $this->rupees($subtotal), 'discount' => $this->rupees($discount), 'tax' => $this->rupees($this->tax), 'total' => $this->rupees($total),
             'status' => $total === 0 ? 'paid' : 'unpaid',
         ])->save();
 
@@ -115,18 +119,44 @@ final class ClinicBilling
 
             case 'product':
                 $product = Product::query()->where('uuid', $line['uuid'] ?? '')->where('status', 'active')->lockForUpdate()->first() ?? $fail('This product is not available.');
-                if ($product->isExpired()) {
-                    $fail("\"{$product->name}\" has expired and can't be sold.");
+                // Sold by the base unit (a tablet) or in one of its packs (a strip, a box): `quantity` is in that pack.
+                $unit = null;
+                if (! empty($line['unit_uuid'])) {
+                    $unit = ProductUnit::query()->where('product_id', $product->id)->where('uuid', $line['unit_uuid'])->first()
+                        ?? $fail("\"{$product->name}\": that pack is no longer sold.");
+                    if ($unit->price === null) {
+                        $fail("\"{$product->name}\" isn't sold by the {$unit->name}.");
+                    }
                 }
+                $per = $unit?->base_quantity ?? 1;
+                $base = $quantity * $per;
                 // Given against the doctor's prescription in the system: that is the prescription seen.
-                $prescribed = $this->prescribed($line, $index, $product, $quantity, $patient);
+                $prescribed = $this->prescribed($line, $index, $product, $base, $patient);
                 if ($product->requires_prescription && ! $prescriptionConfirmed && ! $prescribed) {
                     throw ValidationException::withMessages(['prescription_confirmed' => ["\"{$product->name}\" needs a prescription. Confirm you have seen it."]]);
                 }
-                // unit_cost: what one cost the clinic at the time, for the medicine accounts.
-                $item->fill(['product_id' => $product->id, 'prescription_item_id' => $prescribed?->id, 'description' => $product->name, 'unit_price' => $product->price, 'unit_cost' => $product->cost_price]);
-                $product->move(-$quantity, 'sale', $user, $invoice->number, $invoice->id);
-                $prescribed?->increment('dispensed_quantity', $quantity);
+                try {
+                    // First expiry, first out; never from an expired batch.
+                    $parts = $product->move(-$base, $prescribed ? 'dispense' : 'sale', $user, $invoice->number, $invoice->id, null, null, [], $unit?->name ?? $product->base_unit, $quantity);
+                } catch (ValidationException $e) {
+                    $fail(collect($e->errors())->flatten()->first());
+                }
+                // unit_cost: what one (of the pack sold) cost the clinic, from the batches it came from.
+                $cost = 0.0;
+                $known = true;
+                foreach ($parts as $part) {
+                    $perBase = $part['batch']->cost_per_base ?? $product->cost_price;
+                    $known = $known && $perBase !== null;
+                    $cost += $part['quantity'] * (float) $perBase;
+                }
+                $item->fill([
+                    'product_id' => $product->id, 'prescription_item_id' => $prescribed?->id, 'description' => $product->name.($unit ? " ({$unit->name} of {$unit->base_quantity})" : ''),
+                    'unit_price' => $unit ? $unit->price : $product->price, 'unit_cost' => $known ? round($cost / $quantity, 2) : null,
+                    'unit_name' => $unit?->name ?? $product->base_unit, 'unit_base_quantity' => $per, 'base_quantity' => $base,
+                ]);
+                $allocations = array_map(fn ($part) => ['batch_id' => $part['batch']->id, 'base_quantity' => $part['quantity'], 'cost_per_base' => $part['batch']->cost_per_base], $parts);
+                $taxPercent = (float) $product->tax_percent;
+                $prescribed?->increment('dispensed_quantity', $base);
                 break;
 
             case 'package':
@@ -150,7 +180,13 @@ final class ClinicBilling
 
         $amount = $this->paisa($item->unit_price) * $quantity;
         $item->amount = $this->rupees($amount);
+        $lineTax = (int) round($amount * ($taxPercent ?? 0) / 100);
+        $item->tax_amount = $this->rupees($lineTax);
+        $this->tax += $lineTax;
         $item->save();
+        foreach ($allocations ?? [] as $allocation) {
+            InvoiceItemBatch::query()->create(['invoice_item_id' => $item->id, ...$allocation]);
+        }
 
         return $amount;
     }
@@ -159,6 +195,10 @@ final class ClinicBilling
      * The prescription line a medicine is given against, if the till sent one:
      * it must be this patient's, for this medicine, with that many still to give.
      */
+    /** The bill's tax so far, in paisa (worked out line by line). */
+    private int $tax = 0;
+
+    /** `$quantity` is in base units: what is due on a prescription is kept in them. */
     private function prescribed(array $line, int $index, Product $product, int $quantity, ?Patient $patient): ?PrescriptionItem
     {
         if (empty($line['prescription_item_uuid'])) {
@@ -230,14 +270,39 @@ final class ClinicBilling
             }
 
             foreach ($locked->items()->where('kind', 'product')->whereNotNull('product_id')->get() as $item) {
-                Product::withTrashed()->lockForUpdate()->find($item->product_id)?->move($item->quantity, 'return', $user, "Cancelled {$locked->number}", $locked->id);
+                $product = Product::withTrashed()->lockForUpdate()->find($item->product_id);
+                $out = ($item->base_quantity ?? $item->quantity) - $item->returned_quantity * $item->unit_base_quantity;
+                if (! $product || $out <= 0) {
+                    continue;
+                }
+                // Back to the batches it came from (what wasn't returned already); an older bill, to a batch of its own.
+                // (Items returned earlier, resalable or not, are already accounted for: only the rest goes back.)
+                $allocations = InvoiceItemBatch::query()->where('invoice_item_id', $item->id)->orderBy('id')->get();
+                $left = $out;
+                foreach ($allocations as $allocation) {
+                    $back = min($left, $allocation->base_quantity - $allocation->returned_base_quantity);
+                    if ($back > 0) {
+                        $product->move($back, 'return', $user, "Cancelled {$locked->number}", $locked->id, null, \App\Models\Clinic\Batch::query()->find($allocation->batch_id));
+                        $allocation->increment('returned_base_quantity', $back);
+                        $left -= $back;
+                    }
+                }
+                if ($allocations->isEmpty()) {
+                    $product->move($out, 'return', $user, "Cancelled {$locked->number}", $locked->id, null, null, ['batch_number' => 'RETURN-'.$locked->number]);
+                }
                 // A medicine given against a prescription is due again.
                 if ($item->prescription_item_id && ($prescribed = PrescriptionItem::query()->lockForUpdate()->find($item->prescription_item_id))) {
-                    $prescribed->forceFill(['dispensed_quantity' => max(0, $prescribed->dispensed_quantity - $item->quantity)])->save();
+                    $prescribed->forceFill(['dispensed_quantity' => max(0, $prescribed->dispensed_quantity - $out)])->save();
                 }
             }
 
-            if ($this->paisa($locked->paid_amount) > 0) {
+            if ($this->paisa($locked->paid_amount) > 0 && $this->paisa($locked->returned_amount) > 0) {
+                // Part was refunded already on a return: what is left of the payments comes back now.
+                Payment::query()->create([
+                    'invoice_id' => $locked->id, 'kind' => 'refund', 'amount' => $locked->paid_amount, 'method' => $locked->payments()->where('kind', 'payment')->value('method') ?? 'cash',
+                    'reference' => $reason, 'paid_at' => now(), 'received_by' => $user->id,
+                ]);
+            } elseif ($this->paisa($locked->paid_amount) > 0) {
                 foreach ($locked->payments()->where('kind', 'payment')->get() as $payment) {
                     Payment::query()->create([
                         'invoice_id' => $locked->id, 'kind' => 'refund', 'amount' => $payment->amount, 'method' => $payment->method,

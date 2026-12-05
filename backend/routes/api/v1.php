@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\CashRegisterController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\Clinic\ClinicController;
 use App\Http\Controllers\Api\V1\Clinic\PublicClinicController;
+use App\Http\Controllers\Api\V1\Clinic\PharmacyController;
 use App\Http\Controllers\Api\V1\Clinic\ResourceController;
 use App\Http\Controllers\Api\V1\CouponController;
 use App\Http\Controllers\Api\V1\CustomerController;
@@ -140,6 +141,16 @@ Route::middleware(['auth:sanctum', 'branch.context', 'clinic'])->prefix('clinic'
     Route::get('/audit', [ClinicController::class, 'audit'])->name('audit');
     Route::post('/invoices', [ClinicController::class, 'storeInvoice'])->name('invoices.store');
     Route::get('/patients/{uuid}/medicines-due', [ClinicController::class, 'medicinesDue'])->name('patients.medicines-due');
+    // The pharmacy: purchases into batches, supplier payments and returns, returns from patients, reports.
+    Route::get('/purchases', [PharmacyController::class, 'purchases'])->name('purchases.index');
+    Route::post('/purchases', [PharmacyController::class, 'storePurchase'])->name('purchases.store');
+    Route::get('/purchases/{uuid}', [PharmacyController::class, 'showPurchase'])->name('purchases.show');
+    Route::post('/purchases/{uuid}/payments', [PharmacyController::class, 'payPurchase'])->name('purchases.pay');
+    Route::post('/purchases/{uuid}/returns', [PharmacyController::class, 'returnPurchase'])->name('purchases.return');
+    Route::post('/suppliers/{uuid}/payments', [PharmacyController::class, 'paySupplier'])->name('suppliers.pay');
+    Route::get('/invoices/{uuid}/returns', [PharmacyController::class, 'saleReturns'])->name('invoices.returns');
+    Route::post('/invoices/{uuid}/returns', [PharmacyController::class, 'returnSale'])->name('invoices.return');
+    Route::get('/pharmacy-reports/{type}', [PharmacyController::class, 'report'])->name('pharmacy-reports');
     Route::post('/invoices/{uuid}/payments', [ClinicController::class, 'payInvoice'])->name('invoices.pay');
     Route::post('/invoices/{uuid}/void', [ClinicController::class, 'voidInvoice'])->name('invoices.void');
     Route::get('/photos/{uuid}/file', [ResourceController::class, 'photo'])->name('photos.file');

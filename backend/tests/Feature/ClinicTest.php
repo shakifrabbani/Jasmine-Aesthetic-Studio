@@ -255,7 +255,8 @@ class ClinicTest extends TestCase
         $this->bill(['items' => $items, 'paid_amount' => 3000.01, 'method' => 'cash'])->assertStatus(422);
         $this->bill(['items' => $items, 'paid_amount' => 100])->assertStatus(422);
         $this->assertSame(10, $product->refresh()->stock_quantity);
-        $this->assertSame(0, DB::table('clinic_invoices')->count() + DB::table('clinic_stock_movements')->count());
+        // Only each item's opening stock is on record: no bill, and no sale moved anything.
+        $this->assertSame(0, DB::table('clinic_invoices')->count() + DB::table('clinic_stock_movements')->where('type', '!=', 'opening')->count());
     }
 
     public function test_expired_and_prescription_items_are_guarded(): void
