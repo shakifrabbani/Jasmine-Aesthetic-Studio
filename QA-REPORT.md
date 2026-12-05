@@ -573,6 +573,9 @@ Requested by the owner: a proper pharmacy. Medicines are bought in packs, stored
 
 **Suppliers** (Admin → Suppliers): contact details and what is owed to each:
 - opening balance + purchases − returns − payments.
+- A **Pay** button records a payment on account (added and deployed on 5 December, with `7e46742`).
+
+**Admin → POS / Billing** sells by the pack too: a medicine sold in packs opens a chooser (tablet, strip, box). Search covers the generic name, brand, code and barcode. Browser test: 4 of 4.
 
 **POS, Pharmacy tab**
 - Search by name, generic name, brand, code or barcode.
