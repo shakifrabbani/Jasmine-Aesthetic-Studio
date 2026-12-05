@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Minus, Plus, Printer, Search, ShoppingCart, Trash2 } from 'lucide-react'
-import { Button, Checkbox, EmptyState, Input, Select, Tabs } from '@/components/ui'
+import { Button, Checkbox, EmptyState, Input, Modal, Select, Tabs } from '@/components/ui'
 import { PatientPicker } from '@/components/clinic/ClinicForm'
 import { ClinicPageHeader } from '@/pages/clinic/ClinicResourcePage'
 import { useClinicAccess, useClinicLookup, useClinicMutation } from '@/hooks/useClinic'
@@ -62,10 +62,34 @@ export function ClinicBillingPage() {
 
   const resource = tab === 'pharmacy' ? 'products' : tab === 'other' ? 'treatments' : tab
   const { data: catalogue = [] } = useClinicLookup(resource, {}, tab !== 'other')
-  const shown = catalogue.filter((c) => (tab === 'products' ? c.type === 'product' : tab === 'pharmacy' ? c.type === 'pharmacy' : true) && c.name.toLowerCase().includes(term.trim().toLowerCase()))
+  const needle = term.trim().toLowerCase()
+  // A medicine is found by its name, generic name, brand, code or barcode.
+  const shown = catalogue.filter((c) => (tab === 'products' ? c.type === 'product' : tab === 'pharmacy' ? c.type === 'pharmacy' : true)
+    && [c.name, c.generic_name, c.brand, c.sku, c.barcode].some((f) => String(f ?? '').toLowerCase().includes(needle)))
+  // The medicine whose pack (tablet, strip, box) is being chosen.
+  const [choosing, setChoosing] = useState(null)
+  const sellable = (item) => Number(item.sellable_quantity ?? item.stock_quantity ?? 0)
+  const packs = (item) => (item.units ?? []).filter((u) => u.price != null)
 
+  // A medicine by one of its packs: its own line at the pack's price; stock is counted in base units.
+  const addPack = (item, unit) => {
+    setLines((list) => {
+      const at = list.findIndex((l) => l.uuid === item.uuid && l.kind === 'product' && (l.unit_uuid ?? null) === (unit?.uuid ?? null))
+      if (at >= 0) return list.map((l, i) => (i === at ? { ...l, quantity: l.quantity + 1 } : l))
+      const size = unit?.base_quantity ?? 1
+      return [...list, {
+        kind: 'product', uuid: item.uuid, unit_uuid: unit?.uuid, name: unit ? `${item.name} — ${unit.name} of ${size}` : item.name,
+        unit_price: unit ? unit.price : item.price, quantity: 1, max: Math.floor(sellable(item) / size), rx: item.requires_prescription,
+      }]
+    })
+    setErrors({})
+  }
   const add = (item) => {
     const kind = KIND[tab]
+    if (kind === 'product' && packs(item).length > 0) {
+      setChoosing(item)
+      return
+    }
     // A treatment priced as a range, by option or on request is its own line: the cashier sets its price there.
     if (kind === 'treatment' && item.price_type && item.price_type !== 'fixed') {
       const first = item.price_options?.[0]
@@ -80,7 +104,7 @@ export function ClinicBillingPage() {
     setLines((list) => {
       const at = list.findIndex((l) => l.uuid === item.uuid && l.kind === kind)
       if (at >= 0) return list.map((l, i) => (i === at ? { ...l, quantity: l.quantity + 1 } : l))
-      return [...list, { kind, uuid: item.uuid, name: item.name, unit_price: item.price, quantity: 1, max: kind === 'product' ? item.stock_quantity : undefined, rx: item.requires_prescription }]
+      return [...list, { kind, uuid: item.uuid, name: item.name, unit_price: item.price, quantity: 1, max: kind === 'product' ? sellable(item) : undefined, rx: item.requires_prescription }]
     })
     setErrors({})
   }
@@ -113,7 +137,7 @@ export function ClinicBillingPage() {
       {
         idempotency_key: key,
         patient_uuid: patient?.uuid ?? null,
-        items: lines.map(({ kind, uuid, description, unit_price, quantity: q, option }) => ({ kind, uuid, description, unit_price, quantity: q, option })),
+        items: lines.map(({ kind, uuid, unit_uuid, description, unit_price, quantity: q, option }) => ({ kind, uuid, unit_uuid: unit_uuid ?? null, description, unit_price, quantity: q, option })),
         discount: discount || 0,
         paid_amount: paying / 100,
         method,
@@ -164,22 +188,41 @@ export function ClinicBillingPage() {
               <div className="mt-4 max-w-sm"><Input leadingIcon={Search} placeholder="Search…" aria-label="Search the price list" value={term} onChange={(e) => setTerm(e.target.value)} /></div>
               <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
                 {shown.map((item) => {
-                  const unavailable = KIND[tab] === 'product' && (item.stock_quantity < 1 || item.is_expired)
+                  const unavailable = KIND[tab] === 'product' && (sellable(item) < 1 || item.is_expired)
                   return (
                     <button key={item.uuid} type="button" disabled={unavailable} onClick={() => add(item)} className="flex min-h-24 flex-col justify-between rounded-xl border border-clinic-line bg-clinic-canvas p-3.5 text-left transition hover:border-primary/50 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50">
                       <span className="text-sm font-semibold text-gray-900">{item.name}</span>
                       <span className="mt-2 flex items-end justify-between gap-2">
                         <span className="text-xs text-gray-500">
-                          {KIND[tab] === 'product' ? (item.is_expired ? 'Expired' : item.stock_quantity < 1 ? 'Out of stock' : `${item.stock_quantity} in stock`) : item.sessions_count ? `${item.sessions_count} sessions` : `${item.duration_minutes} min`}
+                          {KIND[tab] === 'product' ? (item.is_expired ? 'Expired' : sellable(item) < 1 ? 'Out of stock' : `${sellable(item)} ${item.base_unit ?? ''} in stock`) : item.sessions_count ? `${item.sessions_count} sessions` : `${item.duration_minutes} min`}
+                          {KIND[tab] === 'product' && packs(item).length > 0 && ` · ${packs(item).map((u) => u.name).join(', ')}`}
                           {item.requires_prescription && ' · Rx'}
                         </span>
-                        <span className="text-right text-sm font-bold text-primary">{KIND[tab] === 'treatment' ? priceLabel(item) : formatCurrencyPrecise(item.price)}</span>
+                        <span className="text-right text-sm font-bold text-primary">{KIND[tab] === 'treatment' ? priceLabel(item) : KIND[tab] === 'product' ? `${formatCurrencyPrecise(item.price)}${item.base_unit ? ` / ${item.base_unit}` : ''}` : formatCurrencyPrecise(item.price)}</span>
                       </span>
                     </button>
                   )
                 })}
               </div>
               {shown.length === 0 && <EmptyState title="Nothing here" description={term ? 'Try another search.' : 'Add it first from its own page in the menu.'} />}
+              {choosing && (
+                <Modal isOpen onClose={() => setChoosing(null)} title={`${choosing.name}${choosing.strength ? ` ${choosing.strength}` : ''}`} size="sm">
+                  <p className="text-sm text-gray-600">{sellable(choosing)} {choosing.base_unit ?? 'unit'}s in stock that can be sold.</p>
+                  <div className="mt-3 space-y-2">
+                    {[{ uuid: null, name: choosing.base_unit ?? 'unit', base_quantity: 1, price: choosing.price }, ...packs(choosing)].map((u) => {
+                      const enough = Math.floor(sellable(choosing) / u.base_quantity) > 0
+                      const label = u.uuid ? `${u.name} of ${u.base_quantity}` : `1 ${u.name}`
+                      return (
+                        <button key={u.uuid ?? 'base'} type="button" disabled={!enough} onClick={() => addPack(choosing, u.uuid ? u : null)} className="flex w-full items-center justify-between rounded-lg border border-gray-200 px-4 py-3 text-left text-sm hover:border-primary/50 hover:bg-primary-tint/40 disabled:cursor-not-allowed disabled:opacity-50">
+                          <span className="font-medium text-gray-900">{label}</span>
+                          <span className="font-semibold text-primary">{formatCurrencyPrecise(u.price)}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <Button className="mt-4 w-full" onClick={() => setChoosing(null)}>Done</Button>
+                </Modal>
+              )}
             </>
           )}
         </section>

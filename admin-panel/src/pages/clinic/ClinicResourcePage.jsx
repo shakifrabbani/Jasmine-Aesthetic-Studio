@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Boxes, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Boxes, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
 import { Alert, Button, Card, Checkbox, EmptyState, Input, Modal, Pagination, SearchBar, Select, SkeletonTable, Table } from '@/components/ui'
 import { Cell } from '@/components/clinic/ClinicCells'
 import { ClinicFormDrawer } from '@/components/clinic/ClinicForm'
 import { StockDrawer } from '@/components/clinic/StockDrawer'
+import { SupplierPayment } from '@/components/clinic/SupplierPayment'
 import { useClinicAccess, useClinicList, useClinicLookup, useClinicMutation, useDebounced } from '@/hooks/useClinic'
 import { useToast } from '@/hooks/useToast'
 import { clinicApi } from '@/services/api/clinic'
@@ -46,6 +47,7 @@ function ResourceList({ config }) {
   const [low, setLow] = useState(false)
   const [form, setForm] = useState(null)
   const [stockOf, setStockOf] = useState(null)
+  const [paying, setPaying] = useState(null)
   const [toDelete, setToDelete] = useState(null)
   const search = useDebounced(term)
 
@@ -124,6 +126,7 @@ function ResourceList({ config }) {
                         <Table.Cell>
                           <div className="flex justify-end gap-1">
                             {config.stock && <IconButton icon={Boxes} label="Stock" onClick={() => setStockOf(row)} />}
+                            {config.resource === 'suppliers' && mayManage && <IconButton icon={Wallet} label="Pay" onClick={() => setPaying(row)} />}
                             {mayManage && <IconButton icon={Pencil} label="Edit" onClick={() => setForm({ record: row })} />}
                             {isAdmin && <IconButton icon={Trash2} label="Delete" danger onClick={() => setToDelete(row)} />}
                           </div>
@@ -140,6 +143,7 @@ function ResourceList({ config }) {
       </Card>
 
       <ClinicFormDrawer config={form?.record && config.resource === 'products' ? { ...config, fixed: { type: form.record.type } } : config} record={form?.record} isOpen={Boolean(form)} hidden={hidden} onClose={() => setForm(null)} />
+      {paying && <SupplierPayment supplier={paying} onClose={() => setPaying(null)} />}
       {stockOf && <StockDrawer product={rows.find((r) => r.uuid === stockOf.uuid) ?? stockOf} mayManage={mayManage} onClose={() => setStockOf(null)} />}
       <Modal
         isOpen={Boolean(toDelete)}
