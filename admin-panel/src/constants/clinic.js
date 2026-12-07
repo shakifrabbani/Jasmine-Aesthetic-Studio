@@ -45,6 +45,7 @@ export const CLINIC_NAV = [
       { label: 'Staff', href: clinicPath('staff'), icon: UserCog, module: 'staff' },
       { label: 'Certificates', href: clinicPath('certificates'), icon: Award, module: 'staff' },
       { label: 'Website Gallery', href: clinicPath('website-gallery'), icon: Clapperboard, module: 'website' },
+      { label: 'YouTube Shorts', href: clinicPath('youtube-shorts'), icon: Clapperboard, module: 'website' },
       { label: 'Expenses', href: clinicPath('expenses'), icon: Receipt, module: 'expenses' },
       { label: 'Reports', href: clinicPath('reports'), icon: BarChart3, module: 'reports' },
       { label: 'Notifications', href: clinicPath('notifications'), icon: Bell, module: 'notifications' },
@@ -291,6 +292,22 @@ export const CLINIC_RESOURCES = {
     fields: [
       { name: 'media', label: 'Photo or video', type: 'media', wide: true, requiredOnCreate: true },
       { name: 'title', label: 'Caption', wide: true, placeholder: 'e.g. Our treatment room' },
+      { name: 'show_on_website', label: 'Show on the website', type: 'checkbox', initial: true },
+    ],
+  },
+  'youtube-shorts': {
+    title: 'YouTube Shorts', singular: 'YouTube Short', resource: 'youtube-shorts', module: 'website', search: 'Search Shorts...',
+    hint: 'Videos on the clinic homepage. Add individual YouTube links, edit titles, hide videos or delete them. Lower display orders appear first.',
+    columns: [
+      { key: 'title', label: 'Video', as: 'youtube-short' },
+      { key: 'display_order', label: 'Order' },
+      { key: 'show_on_website', label: 'On website', as: 'bool' },
+    ],
+    filters: [{ key: 'show_on_website', label: 'All visibility', options: options({ 1: 'Shown on website', 0: 'Hidden' }) }],
+    fields: [
+      { name: 'title', label: 'Title', required: true, wide: true },
+      { name: 'youtube_url', label: 'YouTube link', required: true, wide: true, placeholder: 'https://www.youtube.com/shorts/...', help: 'Paste a single video link. Channel links cannot be played as a Short.' },
+      { name: 'display_order', label: 'Display order', type: 'number', help: 'Lower numbers appear first. Leave blank to add at the end.' },
       { name: 'show_on_website', label: 'Show on the website', type: 'checkbox', initial: true },
     ],
   },

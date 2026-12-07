@@ -55,6 +55,8 @@ class PublicClinicController extends Controller
             // The website gallery's photos and videos, in the order the clinic set.
             'gallery' => GalleryItem::query()->where('show_on_website', true)->orderBy('display_order')->orderBy('id')->get()
                 ->map(fn (GalleryItem $g) => collect($g->toApi(null))->only(['uuid', 'kind', 'title', 'media_url', 'poster_url'])),
+            'youtube_shorts' => \App\Models\Clinic\YouTubeShort::query()->where('show_on_website', true)->orderBy('display_order')->orderBy('id')->get()
+                ->map(fn (\App\Models\Clinic\YouTubeShort $short) => collect($short->toApi(null))->only(['uuid', 'title', 'video_id', 'youtube_url', 'thumbnail_url'])),
             'packages' => Package::query()->with('treatment')->where('status', 'active')->where('show_on_website', true)->orderBy('name')->get()
                 ->map(fn (Package $p) => [...$p->only(['uuid', 'name', 'description', 'sessions_count', 'validity_days']), 'price' => $price($p->price), 'treatment' => $p->treatment?->name]),
         ]);

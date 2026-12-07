@@ -10,6 +10,16 @@ https://<your-temp-domain>/backend/      Laravel API (routes at /backend/api/v1/
 
 Sharing one origin means CORS is a non-issue for this setup (browsers only gate cross-*origin* requests — different subpaths on the same domain don't count).
 
+### Combined homepage and YouTube Shorts (December 2026)
+
+The root homepage now keeps both business entrances and adds a shared discovery page underneath, reading each business's existing public CMS data. Booking links retain the correct business and selected service/treatment. Studio price visibility continues to follow Website Settings.
+
+For this release, upload the backend changes and run `php artisan migrate --force` from the backend directory before serving the new public API. Migration `2026_12_07_100000_create_clinic_youtube_shorts_table` creates the Shorts table and adds the 12 verified channel videos once. Subsequent deployments do not re-add deleted videos. Rebuild and upload both the public website and admin panel.
+
+Manage videos at **Clinic → Management → YouTube Shorts**: add a single YouTube video link, edit its title/link/order, hide it, or delete it. Clinic admins and super admins have access. Published Shorts appear on the combined homepage and clinic homepage. New channel uploads are added through this screen; there is no automatic channel synchronization. YouTube controls whether a video may be embedded; each player also links to YouTube.
+
+Shorts play inline in their cards: mouse hover starts a muted preview and leaving stops it; touch and keyboard users can play/stop explicitly. Only one player loads at a time, and it stops when scrolled out of view or when the browser tab is hidden. Sound is available through the embedded player controls.
+
 Steps 1-2 happen in Hostinger's hPanel and over SSH — nothing here can be run for you, since that needs your account access. Come back with the exact error text if anything fails partway; the seeder/command order below has one known real dependency (noted inline) but hasn't been run against a fresh Hostinger MySQL instance yet, so treat step 5 as "run and report back," not "guaranteed to work first try."
 
 ## 1. hPanel — one-time account setup

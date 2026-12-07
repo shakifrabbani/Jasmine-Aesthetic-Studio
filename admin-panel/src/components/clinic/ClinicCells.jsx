@@ -12,6 +12,13 @@ export function StatusBadge({ status }) {
 export function Cell({ column, record }) {
   const value = record[column.key]
   switch (column.as) {
+    case 'youtube-short':
+      return (
+        <a href={record.youtube_url} target="_blank" rel="noopener noreferrer" className="flex max-w-xl items-center gap-3 hover:text-primary">
+          <img src={record.thumbnail_url} alt="" loading="lazy" className="h-20 w-14 shrink-0 rounded-md bg-gray-100 object-cover" />
+          <span><span className="line-clamp-2 font-medium">{value}</span><span className="mt-1 block text-xs text-gray-500">Watch on YouTube ↗</span></span>
+        </a>
+      )
     case 'pricing':
       return (
         <span className="block">

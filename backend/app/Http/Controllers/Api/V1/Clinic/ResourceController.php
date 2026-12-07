@@ -60,6 +60,7 @@ class ResourceController extends Controller
         'staff' => Staff::class,
         'certificates' => Certificate::class,
         'gallery' => GalleryItem::class,
+        'youtube-shorts' => \App\Models\Clinic\YouTubeShort::class,
         'expenses' => Expense::class,
         'invoices' => Invoice::class,
         'payments' => Payment::class,

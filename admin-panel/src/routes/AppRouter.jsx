@@ -61,6 +61,7 @@ import { ClinicAuditPage, ClinicNotificationsPage, ClinicReportsPage, ClinicSett
 
 // The clinic pages drawn by ClinicResourcePage straight from their config.
 const CLINIC_LISTS = [
+  'youtube-shorts',
   'categories',
   'suppliers',
   'patients',

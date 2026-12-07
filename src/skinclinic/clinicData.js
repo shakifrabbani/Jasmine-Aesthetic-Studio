@@ -39,6 +39,7 @@ export const FALLBACK = {
   packages: [],
   certificates: [],
   gallery: [],
+  youtube_shorts: [],
 }
 
 export const ClinicDataContext = createContext({ ...FALLBACK, isLive: false, isLoading: false })

@@ -31,6 +31,7 @@ function get(url, params) {
  * re-filter — this layer is just fetch + unwrap.
  */
 export const publicApi = {
+  clinic: () => get('/public/clinic'),
   home: () => get(ENDPOINTS.public.home),
 
   about: () => get(ENDPOINTS.public.about),

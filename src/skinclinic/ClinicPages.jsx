@@ -12,6 +12,7 @@ import { BRAND_STORY, CLINIC_NAME, mapsLink, money, openingHours, socialLinks, u
 import { SocialIcons } from './SocialIcons'
 import { CertificateGallery } from './Certificates'
 import { MediaGallery } from './MediaGallery'
+import { YouTubeShorts } from './YouTubeShorts'
 import { Reveal } from './Reveal'
 import { priceLabel, priceNote, priceOptions } from '@/utils/priceLabel'
 import { pictureOf, TREATMENT_TYPES, typeOf } from './treatmentTypes'
@@ -322,6 +323,7 @@ export function HomePage() {
         </section>
       )}
       <GalleryBand gallery={gallery} tinted={!beforeGalleryTinted} />
+      <YouTubeShorts />
       <BookBand />
     </>
   )
