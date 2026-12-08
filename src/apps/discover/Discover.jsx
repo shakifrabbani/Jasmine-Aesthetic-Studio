@@ -16,22 +16,23 @@ import { FindUs } from '@/components/common/FindUs'
 import { Reveal } from '@/skinclinic/Reveal'
 import { priceLabel } from '@/utils/priceLabel'
 import { BUSINESS, useDiscover } from './useDiscover'
-import symbol from '@/assets/studio/studio-logo-symbol-crimson.svg'
+import { Logo } from '@/components/ui/Logo'
+import { ThemeToggle } from '@/components/ui/ThemeToggle'
 
 const WRAP = 'mx-auto w-full max-w-7xl px-5 lg:px-8'
 const PILL =
   'inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-colors'
-const PRIMARY = `${PILL} bg-[#7e0f1b] text-white hover:bg-[#45080f]`
-const OUTLINE = `${PILL} border border-[#d6b886] text-[#7e0f1b] hover:bg-[#f0e2ce]`
+const PRIMARY = `${PILL} bg-primary text-white hover:bg-primary-hover dark:ring-1 dark:ring-clinic-gold`
+const OUTLINE = `${PILL} border border-clinic-field-line text-clinic-brand hover:bg-clinic-band`
 
 function Heading({ label, title, text }) {
   return (
     <div className="max-w-2xl">
-      <p className="text-xs font-semibold tracking-[0.24em] text-[#7e0f1b] uppercase">{label}</p>
-      <h2 className="font-display mt-3 text-3xl leading-tight font-medium text-[#45080f] sm:text-4xl">
+      <p className="text-clinic-brand text-xs font-semibold tracking-[0.24em] uppercase">{label}</p>
+      <h2 className="font-display text-clinic-brand mt-3 text-3xl leading-tight font-medium sm:text-4xl">
         {title}
       </h2>
-      {text && <p className="mt-4 max-w-xl text-sm leading-7 text-[#574e50]">{text}</p>}
+      {text && <p className="text-clinic-muted mt-4 max-w-xl text-sm leading-7">{text}</p>}
     </div>
   )
 }
@@ -39,7 +40,7 @@ function Heading({ label, title, text }) {
 function BusinessBadge({ business }) {
   return (
     <span
-      className={`inline-flex rounded-full px-3 py-1 text-[10px] font-semibold tracking-wider uppercase ${business === 'clinic' ? 'bg-[#eee9df] text-[#51432e]' : 'bg-[#f7e4e4] text-[#7e0f1b]'}`}
+      className={`inline-flex rounded-full px-3 py-1 text-[10px] font-semibold tracking-wider uppercase ${business === 'clinic' ? 'bg-clinic-band text-clinic-ink' : 'bg-clinic-band text-clinic-brand'}`}
     >
       {BUSINESS[business].name}
     </span>
@@ -51,7 +52,7 @@ function Filters({ value, onChange, label }) {
     <div
       role="group"
       aria-label={label}
-      className="inline-flex flex-wrap gap-1 rounded-full border border-[#ead9b9] bg-white p-1"
+      className="border-clinic-line bg-clinic-card inline-flex flex-wrap gap-1 rounded-full border p-1"
     >
       {[
         ['all', 'All of Jasmine'],
@@ -63,7 +64,7 @@ function Filters({ value, onChange, label }) {
           type="button"
           aria-pressed={value === id}
           onClick={() => onChange(id)}
-          className={`rounded-full px-4 py-2.5 text-xs font-semibold transition-colors sm:px-5 ${value === id ? 'bg-[#7e0f1b] text-white' : 'text-[#574e50] hover:bg-[#faf5ec]'}`}
+          className={`rounded-full px-4 py-2.5 text-xs font-semibold transition-colors sm:px-5 ${value === id ? 'bg-primary text-white' : 'text-clinic-muted hover:bg-clinic-page'}`}
         >
           {text}
         </button>
@@ -81,8 +82,8 @@ function CatalogCard({ item, currency }) {
       )
     : null
   return (
-    <article className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#ead9b9] bg-white shadow-[0_4px_20px_rgba(69,8,15,0.03)] transition-shadow hover:shadow-[0_12px_30px_rgba(69,8,15,0.12)]">
-      <div className="relative aspect-[4/3] overflow-hidden bg-[#efe6e0]">
+    <article className="group border-clinic-line bg-clinic-card flex min-w-0 flex-col overflow-hidden rounded-2xl border shadow-[0_4px_20px_rgba(69,8,15,0.03)] transition-shadow hover:shadow-[0_12px_30px_rgba(69,8,15,0.12)]">
+      <div className="bg-clinic-band relative aspect-[4/3] overflow-hidden">
         <img
           src={item.image}
           alt=""
@@ -96,23 +97,23 @@ function CatalogCard({ item, currency }) {
       </div>
       <div className="flex flex-1 flex-col p-5">
         {item.category && (
-          <p className="text-[10px] font-medium tracking-widest text-[#75605d] uppercase">
+          <p className="text-clinic-muted text-[10px] font-medium tracking-widest uppercase">
             {item.category}
           </p>
         )}
-        <h3 className="font-display mt-2 text-lg leading-snug font-semibold text-[#45080f]">
+        <h3 className="font-display text-clinic-brand mt-2 text-lg leading-snug font-semibold">
           {item.name}
         </h3>
         {item.description && (
-          <details className="mt-3 text-sm text-[#574e50]">
-            <summary className="cursor-pointer text-xs font-medium text-[#7e0f1b]">
+          <details className="text-clinic-muted mt-3 text-sm">
+            <summary className="text-clinic-brand cursor-pointer text-xs font-medium">
               Explore this {item.business === 'clinic' ? 'treatment' : 'service'}
             </summary>
             <p className="mt-2 leading-6 whitespace-pre-line">{item.description}</p>
           </details>
         )}
         <div className="mt-auto pt-5">
-          <div className="flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#574e50]">
+          <div className="text-clinic-muted flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
             {item.duration_minutes > 0 && (
               <span className="inline-flex items-center gap-1">
                 <Clock size={13} />
@@ -120,11 +121,11 @@ function CatalogCard({ item, currency }) {
               </span>
             )}
             {item.sessions_count > 0 && <span>{item.sessions_count} sessions</span>}
-            {price && <span className="font-semibold text-[#7e0f1b]">{price}</span>}
+            {price && <span className="text-clinic-brand font-semibold">{price}</span>}
           </div>
           <a
             href={item.book}
-            className="mt-4 flex items-center justify-between border-t border-[#efe6e0] pt-4 text-xs font-semibold text-[#7e0f1b] hover:underline"
+            className="border-clinic-line text-clinic-brand mt-4 flex items-center justify-between border-t pt-4 text-xs font-semibold hover:underline"
           >
             {item.sessions_count
               ? 'Explore package'
@@ -176,7 +177,7 @@ function Catalog({ items, isLoading, unavailable, currency }) {
         <div className="relative flex-1">
           <Search
             size={18}
-            className="pointer-events-none absolute top-3.5 left-4 text-[#75605d]"
+            className="text-clinic-muted pointer-events-none absolute top-3.5 left-4"
           />
           <input
             type="search"
@@ -187,7 +188,7 @@ function Catalog({ items, isLoading, unavailable, currency }) {
               setQuery(e.target.value)
               setCount(8)
             }}
-            className="w-full rounded-xl border border-[#d6b886] bg-white py-3 pr-4 pl-11 text-sm outline-none focus:border-[#7e0f1b] focus:ring-1 focus:ring-[#7e0f1b]"
+            className="border-clinic-field-line bg-clinic-field text-clinic-ink placeholder:text-clinic-muted focus:border-clinic-brand focus:ring-clinic-brand w-full rounded-xl border py-3 pr-4 pl-11 text-sm outline-none focus:ring-1"
           />
         </div>
         <select
@@ -197,7 +198,7 @@ function Catalog({ items, isLoading, unavailable, currency }) {
             setCategory(e.target.value)
             setCount(8)
           }}
-          className="rounded-xl border border-[#d6b886] bg-white px-4 py-3 text-sm text-[#574e50] sm:max-w-72"
+          className="border-clinic-field-line bg-clinic-field text-clinic-muted rounded-xl border px-4 py-3 text-sm sm:max-w-72"
         >
           <option value="all">Every category</option>
           {categories.map((c) => (
@@ -208,7 +209,7 @@ function Catalog({ items, isLoading, unavailable, currency }) {
         </select>
       </div>
       {unavailable && (
-        <p role="status" className="mt-4 text-sm text-[#574e50]">
+        <p role="status" className="text-clinic-muted mt-4 text-sm">
           Some services could not be loaded. You can still explore the available collection or visit
           either business above.
         </p>
@@ -218,13 +219,13 @@ function Catalog({ items, isLoading, unavailable, currency }) {
           {[0, 1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-80 animate-pulse rounded-2xl bg-[#efe6e0] motion-reduce:animate-none"
+              className="bg-clinic-band h-80 animate-pulse rounded-2xl motion-reduce:animate-none"
             />
           ))}
         </div>
       ) : (
         <>
-          <p aria-live="polite" className="mt-5 text-xs text-[#75605d]">
+          <p aria-live="polite" className="text-clinic-muted mt-5 text-xs">
             {visible.length} experiences to discover
           </p>
           {visible.length ? (
@@ -234,8 +235,8 @@ function Catalog({ items, isLoading, unavailable, currency }) {
               ))}
             </div>
           ) : (
-            <div className="mt-5 rounded-2xl border border-dashed border-[#d6b886] px-5 py-12 text-center">
-              <p className="text-sm text-[#574e50]">
+            <div className="border-clinic-field-line mt-5 rounded-2xl border border-dashed px-5 py-12 text-center">
+              <p className="text-clinic-muted text-sm">
                 {items.length
                   ? 'No matches yet. Try a different category or search.'
                   : 'Our collection is being updated. Explore the studio or clinic above to plan your visit.'}
@@ -244,7 +245,7 @@ function Catalog({ items, isLoading, unavailable, currency }) {
                 <button
                   type="button"
                   onClick={reset}
-                  className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#7e0f1b]"
+                  className="text-clinic-brand mt-4 inline-flex items-center gap-2 text-sm font-semibold"
                 >
                   <X size={15} /> Clear filters
                 </button>
@@ -270,7 +271,7 @@ function Gallery({ items }) {
   const visible = items.filter((g) => business === 'all' || g.business === business)
   if (!items.length) return null
   return (
-    <section id="discover-gallery" className="scroll-mt-24 bg-[#f1e8df] py-20">
+    <section id="discover-gallery" className="bg-clinic-band scroll-mt-24 py-20">
       <div className={WRAP}>
         <div className="mb-9 flex flex-wrap items-end justify-between gap-6">
           <Heading
@@ -290,7 +291,7 @@ function Gallery({ items }) {
         {visible.length ? (
           <MediaGallery key={business} items={visible.slice(0, count)} />
         ) : (
-          <p className="py-10 text-center text-sm text-[#574e50]">
+          <p className="text-clinic-muted py-10 text-center text-sm">
             New moments from {BUSINESS[business].name} will appear here.
           </p>
         )}
@@ -331,29 +332,30 @@ export function Discover() {
     ['#find-us', 'Find Us'],
   ]
   return (
-    <div id="discover" className="scroll-mt-16 border-t border-[#d2ac67]">
+    <div id="discover" className="border-clinic-gold scroll-mt-16 border-t">
       <nav
         aria-label="Explore Jasmine"
-        className="sticky top-0 z-40 border-b border-[#ead9b9] bg-[#faf5ec]/95 backdrop-blur-lg"
+        className="border-clinic-line bg-clinic-page/95 sticky top-0 z-40 border-b backdrop-blur-lg"
       >
-        <div className={`${WRAP} flex items-center gap-6 py-3`}>
+        <div className={`${WRAP} flex items-center gap-2 py-3 sm:gap-6`}>
           <a
             href="#discover"
             aria-label="Discover Jasmine"
-            className="font-display hidden shrink-0 text-lg font-semibold tracking-widest text-[#7e0f1b] md:block"
+            className="font-display text-clinic-brand hidden shrink-0 text-lg font-semibold tracking-widest md:block"
           >
             JASMINE
           </a>
-          <div className="flex min-w-0 flex-1 gap-5 overflow-x-auto py-2 text-xs font-medium whitespace-nowrap text-[#574e50]">
+          <div className="text-clinic-muted flex min-w-0 flex-1 gap-5 overflow-x-auto py-2 text-xs font-medium whitespace-nowrap">
             {nav.map(([href, name]) => (
-              <a key={href} href={href} className="hover:text-[#7e0f1b] hover:underline">
+              <a key={href} href={href} className="hover:text-clinic-brand hover:underline">
                 {name}
               </a>
             ))}
           </div>
+          <ThemeToggle className="border-clinic-line focus-visible:outline-clinic-brand h-11 w-11 shrink-0 border focus-visible:outline-2 focus-visible:outline-offset-2" />
           <a
             href="#discover-visit"
-            className="shrink-0 rounded-full bg-[#7e0f1b] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#45080f]"
+            className="bg-primary hover:bg-primary-hover shrink-0 rounded-full px-4 py-2.5 text-xs font-semibold text-white"
           >
             Plan a visit
           </a>
@@ -364,14 +366,14 @@ export function Discover() {
         className={`${WRAP} grid items-center gap-10 py-16 sm:py-20 lg:grid-cols-[1.05fr_1fr] lg:gap-16`}
       >
         <Reveal>
-          <p className="text-xs font-semibold tracking-[0.26em] text-[#7e0f1b] uppercase">
+          <p className="text-clinic-brand text-xs font-semibold tracking-[0.26em] uppercase">
             Two worlds. One Jasmine.
           </p>
-          <h2 className="font-display mt-5 text-4xl leading-[1.15] text-[#45080f] sm:text-5xl xl:text-6xl">
+          <h2 className="font-display text-clinic-brand mt-5 text-4xl leading-[1.15] sm:text-5xl xl:text-6xl">
             Beauty, care &<br />
             <span className="font-script text-[1.24em] italic">a little you-time.</span>
           </h2>
-          <p className="mt-6 max-w-md text-sm leading-7 text-[#574e50]">
+          <p className="text-clinic-muted mt-6 max-w-md text-sm leading-7">
             The artistry of our aesthetic studio. The considered care of our skin clinic. Find your
             next moment of confidence, all in one place.
           </p>
@@ -383,7 +385,7 @@ export function Discover() {
               {shorts.length ? 'Watch our stories' : 'Meet Jasmine'}
             </a>
           </div>
-          <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 border-t border-[#ead9b9] pt-5 text-xs text-[#574e50]">
+          <div className="border-clinic-line text-clinic-muted mt-9 flex flex-wrap gap-x-6 gap-y-3 border-t pt-5 text-xs">
             <span className="flex items-center gap-2">
               <Sparkles size={16} /> Beauty & styling
             </span>
@@ -398,7 +400,7 @@ export function Discover() {
         <div className="relative grid grid-cols-2 items-start gap-4 pb-10 sm:gap-5">
           <a
             href={BUSINESS.studio.base}
-            className="group relative mt-10 block overflow-hidden rounded-t-[7rem] rounded-b-2xl bg-[#e8d9ce]"
+            className="group bg-clinic-band relative mt-10 block overflow-hidden rounded-t-[7rem] rounded-b-2xl"
           >
             <img
               src="/hero/jasmine-hero-3.webp"
@@ -406,14 +408,14 @@ export function Discover() {
               loading="lazy"
               className="aspect-[3/4] w-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transform-none"
             />
-            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#45080f]/95 to-transparent px-4 pt-12 pb-5 text-white">
+            <span className="from-brand-maroon/95 absolute inset-x-0 bottom-0 bg-gradient-to-t to-transparent px-4 pt-12 pb-5 text-white">
               <span className="block text-[10px] tracking-widest uppercase">The art of beauty</span>
               <span className="font-script text-2xl italic sm:text-3xl">The Studio</span>
             </span>
           </a>
           <a
             href={BUSINESS.clinic.base}
-            className="group relative block overflow-hidden rounded-t-[7rem] rounded-b-2xl bg-[#e8d9ce]"
+            className="group bg-clinic-band relative block overflow-hidden rounded-t-[7rem] rounded-b-2xl"
           >
             <img
               src="/hero/jasmine-clinic-hero.webp"
@@ -421,7 +423,7 @@ export function Discover() {
               loading="lazy"
               className="aspect-[3/4] w-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transform-none"
             />
-            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#45080f]/95 to-transparent px-4 pt-12 pb-5 text-white">
+            <span className="from-brand-maroon/95 absolute inset-x-0 bottom-0 bg-gradient-to-t to-transparent px-4 pt-12 pb-5 text-white">
               <span className="block text-[10px] tracking-widest uppercase">
                 The science of care
               </span>
@@ -430,7 +432,7 @@ export function Discover() {
           </a>
           <span
             aria-hidden="true"
-            className="font-script absolute bottom-0 left-1/2 flex h-24 w-24 -translate-x-1/2 items-center justify-center rounded-full border-8 border-[#faf5ec] bg-[#7e0f1b] text-center text-xl leading-5 text-[#efddb4] italic"
+            className="font-script border-clinic-page bg-primary text-clinic-gold absolute bottom-0 left-1/2 flex h-24 w-24 -translate-x-1/2 items-center justify-center rounded-full border-8 text-center text-xl leading-5 italic"
           >
             Made
             <br />
@@ -439,7 +441,7 @@ export function Discover() {
         </div>
       </section>
 
-      <div className="font-script border-y border-[#ead9b9] bg-[#f1e8df] px-5 py-5 text-center text-2xl text-[#7e0f1b] italic sm:text-3xl">
+      <div className="font-script border-clinic-line bg-clinic-band text-clinic-brand border-y px-5 py-5 text-center text-2xl italic sm:text-3xl">
         Your beauty. Your wellbeing. Your Jasmine.
       </div>
       <Catalog
@@ -450,7 +452,7 @@ export function Discover() {
       />
 
       {packages.length > 0 && (
-        <section id="discover-packages" className="scroll-mt-24 bg-[#f7ecea] py-20">
+        <section id="discover-packages" className="bg-clinic-band scroll-mt-24 py-20">
           <div className={WRAP}>
             <Heading
               label="A little more to love"
@@ -495,7 +497,7 @@ export function Discover() {
                 }
                 className="group text-center"
               >
-                <div className="mx-auto aspect-square max-w-56 overflow-hidden rounded-full border border-[#d6b886] bg-[#f1e8df] p-2">
+                <div className="border-clinic-field-line bg-clinic-band mx-auto aspect-square max-w-56 overflow-hidden rounded-full border p-2">
                   {p.image ? (
                     <img
                       src={p.image}
@@ -504,11 +506,13 @@ export function Discover() {
                       className="h-full w-full rounded-full object-cover transition-transform group-hover:scale-105 motion-reduce:transform-none"
                     />
                   ) : (
-                    <img src={symbol} alt="" className="h-full w-full p-8" />
+                    <Logo variant="mark" markClassName="w-full" className="h-full p-8" />
                   )}
                 </div>
-                <h3 className="font-display mt-5 text-lg font-semibold text-[#45080f]">{p.name}</h3>
-                {p.role && <p className="mt-1 text-xs text-[#574e50]">{p.role}</p>}
+                <h3 className="font-display text-clinic-brand mt-5 text-lg font-semibold">
+                  {p.name}
+                </h3>
+                {p.role && <p className="text-clinic-muted mt-1 text-xs">{p.role}</p>}
                 <div className="mt-3">
                   <BusinessBadge business={p.business} />
                 </div>
@@ -531,8 +535,8 @@ export function Discover() {
 
       <Gallery items={media} />
       <section id="discover-visit" className={`${WRAP} scroll-mt-24 py-20`}>
-        <div className="relative overflow-hidden rounded-3xl bg-[#45080f] px-6 py-14 text-center text-[#faf5ec] sm:px-12">
-          <p className="text-xs font-semibold tracking-[0.24em] text-[#d2ac67] uppercase">
+        <div className="bg-surface-dark text-background relative overflow-hidden rounded-3xl px-6 py-14 text-center sm:px-12">
+          <p className="text-clinic-gold text-xs font-semibold tracking-[0.24em] uppercase">
             Make some time for you
           </p>
           <h2 className="font-script mx-auto mt-4 max-w-2xl text-4xl leading-tight italic sm:text-6xl">
@@ -540,19 +544,19 @@ export function Discover() {
             <br />
             starts with a hello.
           </h2>
-          <p className="mx-auto mt-5 max-w-lg text-sm leading-7 text-[#ebcfc9]">
+          <p className="text-primary-soft mx-auto mt-5 max-w-lg text-sm leading-7">
             Choose your destination. Our team will help you take the next step.
           </p>
           <div className="mt-9 flex flex-wrap justify-center gap-4">
             <a
               href={`${BUSINESS.studio.base}/book`}
-              className={`${PILL} bg-[#faf5ec] text-[#7e0f1b] hover:bg-[#efddb4]`}
+              className={`${PILL} bg-background text-primary hover:bg-primary-soft`}
             >
               <Sparkles size={17} /> Book the studio <ArrowRight size={16} />
             </a>
             <a
               href={`${BUSINESS.clinic.base}/book`}
-              className={`${PILL} border border-[#d2ac67] text-[#faf5ec] hover:bg-white/10`}
+              className={`${PILL} border-clinic-gold text-background border hover:bg-white/10`}
             >
               <Stethoscope size={17} /> Book the clinic <ArrowRight size={16} />
             </a>
@@ -563,18 +567,18 @@ export function Discover() {
       <YouTubeShorts items={shorts} />
       <FindUs locations={locations} isLoading={isLoading} />
 
-      <footer className="border-t border-[#ead9b9] bg-[#f1e8df]">
+      <footer className="border-clinic-line bg-clinic-band border-t">
         <div className={`${WRAP} grid gap-10 py-12 md:grid-cols-3`}>
           <div>
-            <p className="font-display text-2xl font-semibold tracking-[0.15em] text-[#7e0f1b]">
+            <p className="font-display text-clinic-brand text-2xl font-semibold tracking-[0.15em]">
               JASMINE
             </p>
-            <p className="font-script mt-3 text-xl text-[#574e50] italic">
+            <p className="font-script text-clinic-muted mt-3 text-xl italic">
               Two worlds. One place to feel like you.
             </p>
             <a
               href="#discover"
-              className="mt-5 inline-block text-xs font-semibold text-[#7e0f1b] hover:underline"
+              className="text-clinic-brand mt-5 inline-block text-xs font-semibold hover:underline"
             >
               Back to explore ↑
             </a>
@@ -583,8 +587,8 @@ export function Discover() {
             const info = key === 'clinic' ? clinic?.clinic : settings
             return (
               <div key={key}>
-                <h3 className="font-display text-base font-semibold text-[#45080f]">{b.name}</h3>
-                <div className="mt-4 flex flex-col items-start gap-3 text-sm text-[#574e50]">
+                <h3 className="font-display text-clinic-brand text-base font-semibold">{b.name}</h3>
+                <div className="text-clinic-muted mt-4 flex flex-col items-start gap-3 text-sm">
                   <a href={b.base} className="hover:underline">
                     Explore {b.short.toLowerCase()} <span aria-hidden="true">↗</span>
                   </a>
@@ -605,7 +609,7 @@ export function Discover() {
                   )}
                   <a
                     href={`${b.base}/${key === 'clinic' ? 'contact' : 'book'}`}
-                    className="font-medium text-[#7e0f1b] hover:underline"
+                    className="text-clinic-brand font-medium hover:underline"
                   >
                     Plan your visit →
                   </a>
@@ -614,7 +618,7 @@ export function Discover() {
             )
           })}
         </div>
-        <div className="border-t border-[#ead9b9] px-5 py-5 text-center text-xs text-[#75605d]">
+        <div className="border-clinic-line text-clinic-muted border-t px-5 py-5 text-center text-xs">
           © {new Date().getFullYear()} Jasmine Aesthetic Studio & Skin Clinic · Depalpur
         </div>
       </footer>
