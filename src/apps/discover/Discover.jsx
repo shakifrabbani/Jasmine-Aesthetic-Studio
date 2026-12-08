@@ -13,7 +13,7 @@ import {
 import { MediaGallery } from '@/skinclinic/MediaGallery'
 import { YouTubeShorts } from '@/skinclinic/YouTubeShorts'
 import { FindUs } from '@/components/common/FindUs'
-import { Reveal } from '@/skinclinic/Reveal'
+import { HomeReveal as Reveal } from '../HomeMotion'
 import { priceLabel } from '@/utils/priceLabel'
 import { BUSINESS, useDiscover } from './useDiscover'
 import { Logo } from '@/components/ui/Logo'
@@ -27,13 +27,13 @@ const OUTLINE = `${PILL} border border-clinic-field-line text-clinic-brand hover
 
 function Heading({ label, title, text }) {
   return (
-    <div className="max-w-2xl">
+    <Reveal className="max-w-2xl">
       <p className="text-clinic-brand text-xs font-semibold tracking-[0.24em] uppercase">{label}</p>
       <h2 className="font-display text-clinic-brand mt-3 text-3xl leading-tight font-medium sm:text-4xl">
         {title}
       </h2>
       {text && <p className="text-clinic-muted mt-4 max-w-xl text-sm leading-7">{text}</p>}
-    </div>
+    </Reveal>
   )
 }
 
@@ -73,7 +73,7 @@ function Filters({ value, onChange, label }) {
   )
 }
 
-function CatalogCard({ item, currency }) {
+function CatalogCard({ item, currency, index = 0 }) {
   const price = item.showPrice
     ? priceLabel(
         item,
@@ -82,7 +82,11 @@ function CatalogCard({ item, currency }) {
       )
     : null
   return (
-    <article className="group border-clinic-line bg-clinic-card flex min-w-0 flex-col overflow-hidden rounded-2xl border shadow-[0_4px_20px_rgba(69,8,15,0.03)] transition-shadow hover:shadow-[0_12px_30px_rgba(69,8,15,0.12)]">
+    <Reveal
+      as="article"
+      index={index}
+      className="group border-clinic-line bg-clinic-card flex min-w-0 flex-col overflow-hidden rounded-2xl border shadow-[0_4px_20px_rgba(69,8,15,0.03)] transition-shadow hover:shadow-[0_12px_30px_rgba(69,8,15,0.12)]"
+    >
       <div className="bg-clinic-band relative aspect-[4/3] overflow-hidden">
         <img
           src={item.image}
@@ -136,7 +140,7 @@ function CatalogCard({ item, currency }) {
           </a>
         </div>
       </div>
-    </article>
+    </Reveal>
   )
 }
 
@@ -230,8 +234,8 @@ function Catalog({ items, isLoading, unavailable, currency }) {
           </p>
           {visible.length ? (
             <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {visible.slice(0, count).map((item) => (
-                <CatalogCard key={item.key} item={item} currency={currency} />
+              {visible.slice(0, count).map((item, index) => (
+                <CatalogCard key={item.key} index={index} item={item} currency={currency} />
               ))}
             </div>
           ) : (
@@ -398,7 +402,9 @@ export function Discover() {
           </div>
         </Reveal>
         <div className="relative grid grid-cols-2 items-start gap-4 pb-10 sm:gap-5">
-          <a
+          <Reveal
+            as="a"
+            index={0}
             href={BUSINESS.studio.base}
             className="group bg-clinic-band relative mt-10 block overflow-hidden rounded-t-[7rem] rounded-b-2xl"
           >
@@ -412,8 +418,10 @@ export function Discover() {
               <span className="block text-[10px] tracking-widest uppercase">The art of beauty</span>
               <span className="font-script text-2xl italic sm:text-3xl">The Studio</span>
             </span>
-          </a>
-          <a
+          </Reveal>
+          <Reveal
+            as="a"
+            index={1}
             href={BUSINESS.clinic.base}
             className="group bg-clinic-band relative block overflow-hidden rounded-t-[7rem] rounded-b-2xl"
           >
@@ -429,7 +437,7 @@ export function Discover() {
               </span>
               <span className="font-script text-2xl italic sm:text-3xl">The Clinic</span>
             </span>
-          </a>
+          </Reveal>
           <span
             aria-hidden="true"
             className="font-script border-clinic-page bg-primary text-clinic-gold absolute bottom-0 left-1/2 flex h-24 w-24 -translate-x-1/2 items-center justify-center rounded-full border-8 text-center text-xl leading-5 italic"
@@ -460,8 +468,13 @@ export function Discover() {
               text="Explore studio deals and clinic packages, with the details you need to choose your next visit."
             />
             <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {packages.slice(0, packageCount).map((p) => (
-                <CatalogCard key={p.key} item={p} currency={settings?.currency ?? 'PKR'} />
+              {packages.slice(0, packageCount).map((p, index) => (
+                <CatalogCard
+                  key={p.key}
+                  index={index}
+                  item={p}
+                  currency={settings?.currency ?? 'PKR'}
+                />
               ))}
             </div>
             {packages.length > packageCount && (

@@ -2,6 +2,7 @@ import { useLayoutEffect } from 'react'
 import { ArrowDown, ArrowUpRight, MapPin, Sparkles } from 'lucide-react'
 import { MotionConfig } from 'framer-motion'
 import { Discover } from './discover/Discover'
+import { AnimatedWords, EntranceImage, HomeReveal } from './HomeMotion'
 import symbol from '@/assets/studio/studio-logo-symbol-gold.svg'
 import { ThemeProvider } from '@/providers/ThemeProvider'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
@@ -80,43 +81,52 @@ function GatewayContent() {
             </div>
             <div className="grid items-end gap-5 pt-8 pb-7 sm:pt-10 sm:pb-8 lg:grid-cols-[1.3fr_1fr] lg:gap-14">
               <div>
-                <p className="text-clinic-brand mb-3 flex items-center gap-2 text-[10px] font-semibold tracking-[0.22em] uppercase sm:text-xs">
+                <HomeReveal
+                  as="p"
+                  className="text-clinic-brand mb-3 flex items-center gap-2 text-[10px] font-semibold tracking-[0.22em] uppercase sm:text-xs"
+                >
                   <Sparkles size={14} aria-hidden="true" /> Welcome to your kind of care
-                </p>
+                </HomeReveal>
                 <h1 className="font-display text-clinic-brand text-[2.6rem] leading-[1.08] font-medium tracking-tight sm:text-5xl lg:text-[3.5rem]">
                   {isHome ? (
-                    <>
-                      Two worlds.
-                      <br className="sm:hidden" /> One <span className="italic">Jasmine.</span>
-                    </>
+                    <AnimatedWords text="Two worlds. One Jasmine." italicLast />
                   ) : (
                     'Let us find your Jasmine.'
                   )}
                 </h1>
               </div>
-              <p className="text-clinic-muted max-w-md text-sm leading-7 lg:justify-self-end">
+              <HomeReveal
+                as="p"
+                index={2}
+                className="text-clinic-muted max-w-md text-sm leading-7 lg:justify-self-end"
+              >
                 {isHome
                   ? 'A little beauty. A little self-care. Discover our studio and skin clinic, and find the experience that feels right for you.'
                   : 'That page could not be found. Explore our aesthetic studio or skin clinic below.'}
-              </p>
+              </HomeReveal>
             </div>
             <div className="grid gap-6 md:grid-cols-2 lg:gap-8">
               {BUSINESSES.map((business, index) => (
-                <a
+                <HomeReveal
+                  as="a"
+                  index={index}
+                  hoverLift
                   key={business.href}
                   href={business.href}
                   aria-label={`Jasmine ${business.name}`}
-                  className="group border-clinic-line dark:border-clinic-gold/50 bg-primary text-background focus-visible:outline-clinic-brand flex min-w-0 flex-col overflow-hidden rounded-[1.25rem] border shadow-[0_16px_38px_-24px_rgba(76,34,25,0.55)] transition-[box-shadow,transform] duration-300 hover:shadow-[0_22px_45px_-20px_rgba(76,34,25,0.45)] focus-visible:outline-3 focus-visible:outline-offset-4 motion-safe:hover:-translate-y-1"
+                  className="group border-clinic-line dark:border-clinic-gold/50 bg-primary text-background focus-visible:outline-clinic-brand flex min-w-0 flex-col overflow-hidden rounded-[1.25rem] border shadow-[0_16px_38px_-24px_rgba(76,34,25,0.55)] transition-shadow duration-300 hover:shadow-[0_22px_45px_-20px_rgba(76,34,25,0.45)] focus-visible:outline-3 focus-visible:outline-offset-4"
                 >
                   <div className="relative aspect-[3/2] overflow-hidden">
-                    <img
-                      src={business.image}
-                      alt=""
-                      width="1536"
-                      height="1024"
-                      fetchPriority={index === 0 ? 'high' : 'auto'}
-                      className="h-full w-full object-cover transition-transform duration-700 motion-safe:group-hover:scale-[1.035] motion-reduce:transition-none"
-                    />
+                    <div className="h-full w-full transition-transform duration-700 motion-safe:group-hover:scale-[1.035] motion-safe:group-focus-visible:scale-[1.035] motion-reduce:transition-none">
+                      <EntranceImage
+                        src={business.image}
+                        alt=""
+                        width="1536"
+                        height="1024"
+                        fetchPriority={index === 0 ? 'high' : 'auto'}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
                     <div
                       aria-hidden="true"
                       className="from-brand-maroon/25 absolute inset-0 bg-gradient-to-t via-transparent to-transparent"
@@ -152,12 +162,12 @@ function GatewayContent() {
                       <span className="text-xs font-semibold tracking-wide sm:text-sm">
                         {business.action}
                       </span>
-                      <span className="bg-clinic-gold text-brand-maroon group-hover:bg-background flex h-10 w-10 items-center justify-center rounded-full transition-colors">
+                      <span className="bg-clinic-gold text-brand-maroon group-hover:bg-background flex h-10 w-10 items-center justify-center rounded-full transition-[background-color,transform] duration-300 motion-safe:group-hover:rotate-45 motion-safe:group-focus-visible:rotate-45">
                         <ArrowUpRight size={20} aria-hidden="true" />
                       </span>
                     </div>
                   </div>
-                </a>
+                </HomeReveal>
               ))}
             </div>
             {isHome && (
