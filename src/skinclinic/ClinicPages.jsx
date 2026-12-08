@@ -13,6 +13,8 @@ import { SocialIcons } from './SocialIcons'
 import { CertificateGallery } from './Certificates'
 import { MediaGallery } from './MediaGallery'
 import { YouTubeShorts } from './YouTubeShorts'
+import { FindUs } from '@/components/common/FindUs'
+import { CLINIC_BASE } from '@/constants/routes'
 import { Reveal } from './Reveal'
 import { priceLabel, priceNote, priceOptions } from '@/utils/priceLabel'
 import { pictureOf, TREATMENT_TYPES, typeOf } from './treatmentTypes'
@@ -262,7 +264,7 @@ function GalleryBand({ gallery, tinted }) {
 }
 
 export function HomePage() {
-  const { clinic, team, packages, treatments, hasTreatments, certificates = [], gallery = [] } = useClinicData()
+  const { clinic, team, packages, treatments, hasTreatments, certificates = [], gallery = [], isLoading } = useClinicData()
   // The section before the gallery: the packages (tinted only without certificates), else the certificates (tinted).
   const beforeGalleryTinted = packages.length > 0 ? certificates.length === 0 : certificates.length > 0
   const featured = hasTreatments ? treatments.filter((t) => t.is_featured).slice(0, 8) : []
@@ -323,8 +325,9 @@ export function HomePage() {
         </section>
       )}
       <GalleryBand gallery={gallery} tinted={!beforeGalleryTinted} />
-      <YouTubeShorts />
       <BookBand />
+      <YouTubeShorts />
+      <FindUs locations={[{ ...clinic, key: 'clinic', bookHref: `${CLINIC_BASE}/book` }]} isLoading={isLoading} />
     </>
   )
 }

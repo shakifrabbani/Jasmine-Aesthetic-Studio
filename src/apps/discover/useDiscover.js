@@ -33,6 +33,7 @@ async function load() {
     settings: publicApi.settings,
     staff: publicApi.staff,
     gallery: publicApi.gallery,
+    branches: publicApi.branches,
   }
   const results = await Promise.allSettled(Object.values(sources).map((fetch) => fetch()))
   const data = Object.fromEntries(
@@ -57,6 +58,30 @@ async function load() {
   return {
     ...data,
     unavailable,
+    locations: [
+      ...(data.branches?.length
+        ? data.branches.map((branch) => ({
+            ...branch,
+            key: `studio-${branch.uuid}`,
+            name: `Jasmine Aesthetic Studio - ${branch.name}`,
+            phone: branch.phone || data.settings?.phone,
+            email: branch.email || data.settings?.email,
+            bookHref: `${STUDIO_BASE}/book?branch=${encodeURIComponent(branch.slug || branch.uuid)}`,
+          }))
+        : data.settings
+          ? [
+              {
+                ...data.settings,
+                key: 'studio',
+                name: 'Jasmine Aesthetic Studio',
+                bookHref: `${STUDIO_BASE}/book`,
+              },
+            ]
+          : []),
+      ...(data.clinic?.clinic
+        ? [{ ...data.clinic.clinic, key: 'clinic', bookHref: `${CLINIC_BASE}/book` }]
+        : []),
+    ],
     catalog: interleave(
       studio.filter((s) => s.category !== 'Deals & Packages'),
       clinic,

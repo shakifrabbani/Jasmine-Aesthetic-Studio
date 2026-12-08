@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { MediaGallery } from '@/skinclinic/MediaGallery'
 import { YouTubeShorts } from '@/skinclinic/YouTubeShorts'
+import { FindUs } from '@/components/common/FindUs'
 import { Reveal } from '@/skinclinic/Reveal'
 import { priceLabel } from '@/utils/priceLabel'
 import { BUSINESS, useDiscover } from './useDiscover'
@@ -313,6 +314,7 @@ export function Discover() {
     media = [],
     clinic,
     settings,
+    locations = [],
     unavailable = [],
     isLoading,
   } = useDiscover()
@@ -326,6 +328,7 @@ export function Discover() {
     ...(people.length ? [['#discover-people', 'Our people']] : []),
     ...(media.length ? [['#discover-gallery', 'Gallery']] : []),
     ...(shorts.length ? [['#youtube-shorts', 'Shorts']] : []),
+    ['#find-us', 'Find Us'],
   ]
   return (
     <div id="discover" className="scroll-mt-16 border-t border-[#d2ac67]">
@@ -527,7 +530,6 @@ export function Discover() {
       )}
 
       <Gallery items={media} />
-      <YouTubeShorts items={shorts} />
       <section id="discover-visit" className={`${WRAP} scroll-mt-24 py-20`}>
         <div className="relative overflow-hidden rounded-3xl bg-[#45080f] px-6 py-14 text-center text-[#faf5ec] sm:px-12">
           <p className="text-xs font-semibold tracking-[0.24em] text-[#d2ac67] uppercase">
@@ -557,6 +559,9 @@ export function Discover() {
           </div>
         </div>
       </section>
+
+      <YouTubeShorts items={shorts} />
+      <FindUs locations={locations} isLoading={isLoading} />
 
       <footer className="border-t border-[#ead9b9] bg-[#f1e8df]">
         <div className={`${WRAP} grid gap-10 py-12 md:grid-cols-3`}>
