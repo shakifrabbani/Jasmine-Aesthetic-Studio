@@ -1,0 +1,16 @@
+{
+  "method": "Built-in image_gen",
+  "date": "2026-12-08",
+  "encoding": "1536 x 1024 JPEG, quality 88; generated composition unchanged",
+  "usage": "Illustrative campaign images, not actual staff, premises, or patient results.",
+  "assets": [
+    {
+      "file": "studio-editorial.jpg",
+      "prompt": "Use case: photorealistic-natural. Asset type: editorial photograph for Jasmine Aesthetic Studio website entrance card in Depalpur, Pakistan. Generate a beautiful premium salon campaign photograph, landscape 3:2. An adult Pakistani woman in her late twenties in an elegant modest deep burgundy embroidered dress, graceful three-quarter profile, softly smiling, with long glossy dark brown hair styled in luxurious loose waves falling over her shoulder, refined natural bridal-inspired makeup and understated gold earrings. Frame her from upper torso upward, her head fully visible with breathing room, subject centered slightly right, the flowing hair clearly visible. Warm ivory boutique salon backdrop with a softly blurred brass mirror and subtle jasmine blossoms, natural window light, creamy highlights, realistic skin texture and individual hair strands, tasteful high-end fashion editorial photography, 85mm lens feel. Cohesive burgundy, champagne and warm ivory palette. Photographic scene only, no collage, no frame, no arch shape, no text, no logo, no watermark. Visually rich yet calm, no plastic skin, no excessive retouching."
+    },
+    {
+      "file": "clinic-editorial.jpg",
+      "prompt": "Use case: photorealistic-natural. Asset type: editorial photograph for Jasmine Skin Clinic website entrance card in Depalpur, Pakistan. Generate a premium skin care campaign photograph, landscape 3:2. An adult Pakistani woman in her late twenties reclining comfortably on an ivory treatment bed, eyes softly closed, hair wrapped neatly in a warm ivory towel, shoulders fully covered by an ivory spa robe, healthy natural skin texture. A practitioner's two anatomically natural gloved hands gently applying a translucent facial mask with a small soft brush to the cheek, a calm noninvasive facial treatment, no injections and no medical devices. Face and hands arranged at the center of the frame with the woman's head fully visible; generous context around the face, not an extreme close-up. Softly blurred elegant clean skin care room, creamy stone counter, a few unlabeled skincare bottles and a subtle burgundy accent in the background. Natural window light, refined warm ivory and champagne color palette harmonizing with burgundy branding, luxury skincare editorial photography, realistic pores and skin highlights, 85mm lens feel. Photographic scene only, no text, no logos, no watermark, no collage, no border or arch, no plastic skin."
+    }
+  ]
+}
