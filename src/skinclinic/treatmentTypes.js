@@ -1,7 +1,7 @@
-import facial from '@/assets/clinic/treatments/facial.webp'
-import laser from '@/assets/clinic/treatments/laser.webp'
-import prp from '@/assets/clinic/treatments/prp.webp'
-import skin from '@/assets/clinic/treatments/skin.webp'
+import facial from '@/assets/service-imagery/clinic-korean-hydra.jpg'
+import laser from '@/assets/service-imagery/clinic-full-face.jpg'
+import prp from '@/assets/service-imagery/clinic-prp-face-exosome-serum-mesotherapy.jpg'
+import skin from '@/assets/service-imagery/clinic-chemical-peel.jpg'
 
 /**
  * The clinic's four kinds of treatment, each with its own picture. A treatment
