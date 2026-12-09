@@ -5,6 +5,7 @@ import { Clock, Mail, MapPin, Menu, MessageCircle, Phone, X } from 'lucide-react
 import { STUDIO_BASE } from '@/constants/routes'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
+import { WhatsAppButton } from '@/components/common/WhatsAppButton'
 import { cn } from '@/utils/cn'
 import { ClinicLogo, GoldenLine } from './brand'
 import { CLINIC_NAME, mapsLink, openingHours, socialLinks, useClinicData, whatsappLink } from './clinicData'
@@ -95,6 +96,7 @@ export function ClinicLayout() {
         </div>
         <p className="border-clinic-gold/30 border-t px-5 py-5 text-center text-xs text-[#ebcfc9]">© {new Date().getFullYear()} {clinic.name}. All rights reserved.</p>
       </footer>
+      <WhatsAppButton number={clinic.whatsapp} />
     </div>
   )
 }

@@ -14,6 +14,7 @@ import {
 import { MediaGallery } from '@/skinclinic/MediaGallery'
 import { YouTubeShorts } from '@/skinclinic/YouTubeShorts'
 import { FindUs } from '@/components/common/FindUs'
+import { WhatsAppButton } from '@/components/common/WhatsAppButton'
 import { HomeReveal as Reveal } from '../HomeMotion'
 import { priceLabel } from '@/utils/priceLabel'
 import { BUSINESS, useDiscover } from './useDiscover'
@@ -338,6 +339,7 @@ export function Discover() {
   ]
   return (
     <div id="discover" className="border-clinic-gold scroll-mt-16 border-t">
+      <WhatsAppButton number={clinic?.clinic?.whatsapp || settings?.phone} />
       <DiscoverNav links={nav} />
 
       <section

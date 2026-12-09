@@ -3,9 +3,12 @@ import { Header } from '@/components/common/Header'
 import { Footer } from '@/components/common/Footer'
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
 import { useScrollToHash } from '@/hooks/useScrollToHash'
+import { useWebsiteSettings } from '@/hooks/usePublicContent'
+import { WhatsAppButton } from '@/components/common/WhatsAppButton'
 
 export function MainLayout() {
   useScrollToHash()
+  const { data: settings } = useWebsiteSettings()
 
   return (
     <div className="bg-background flex min-h-screen flex-col">
@@ -19,6 +22,7 @@ export function MainLayout() {
         </ErrorBoundary>
       </main>
       <Footer />
+      <WhatsAppButton number={settings?.phone} />
     </div>
   )
 }
