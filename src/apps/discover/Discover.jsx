@@ -1,3 +1,4 @@
+import { responsiveImage } from '@/utils/responsiveImage'
 import { useState } from 'react'
 import {
   ArrowDown,
@@ -89,7 +90,7 @@ function CatalogCard({ item, currency, index = 0 }) {
     >
       <div className="bg-clinic-band relative aspect-[4/3] overflow-hidden">
         <img
-          src={item.image}
+          {...responsiveImage(item.image)}
           alt=""
           loading="lazy"
           decoding="async"
@@ -382,7 +383,7 @@ export function Discover() {
             className="group bg-clinic-band relative mt-10 block overflow-hidden rounded-t-[7rem] rounded-b-2xl"
           >
             <img
-              src="/hero/jasmine-hero-3.webp"
+              {...responsiveImage('/hero/jasmine-hero-3.webp')}
               alt="Discover the aesthetic studio"
               loading="lazy"
               className="aspect-[3/4] w-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transform-none"
@@ -399,7 +400,7 @@ export function Discover() {
             className="group bg-clinic-band relative block overflow-hidden rounded-t-[7rem] rounded-b-2xl"
           >
             <img
-              src="/hero/jasmine-clinic-hero.webp"
+              {...responsiveImage('/hero/jasmine-clinic-hero.webp')}
               alt="Discover the skin clinic"
               loading="lazy"
               className="aspect-[3/4] w-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transform-none"
@@ -486,7 +487,7 @@ export function Discover() {
                 <div className="border-clinic-field-line bg-clinic-band mx-auto aspect-square max-w-56 overflow-hidden rounded-full border p-2">
                   {p.image ? (
                     <img
-                      src={p.image}
+                      {...responsiveImage(p.image)}
                       alt={p.name}
                       loading="lazy"
                       className="h-full w-full rounded-full object-cover transition-transform group-hover:scale-105 motion-reduce:transform-none"

@@ -6,8 +6,7 @@ import { AnimatedWords, EntranceImage, HomeReveal } from './HomeMotion'
 import symbol from '@/assets/studio/studio-logo-symbol-gold.svg'
 import { ThemeProvider } from '@/providers/ThemeProvider'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
-import studioImage from '@/assets/gateway/studio-editorial.jpg'
-import clinicImage from '@/assets/gateway/clinic-editorial.jpg'
+import { responsiveImage, GATEWAY_SIZES } from '@/utils/responsiveImage'
 import { CLINIC_BASE, STUDIO_BASE } from '@/constants/routes'
 
 const BUSINESSES = [
@@ -17,7 +16,7 @@ const BUSINESSES = [
     eyebrow: 'The art of beauty',
     text: 'From an everyday refresh to your most memorable day.',
     services: ['Hair & styling', 'Nails & beauty', 'Bridal'],
-    image: studioImage,
+    image: 'gateway-studio-editorial',
     action: 'Explore the studio',
   },
   {
@@ -26,7 +25,7 @@ const BUSINESSES = [
     eyebrow: 'Where science meets radiance',
     text: 'Thoughtful skin care, with a personal approach to you.',
     services: ['Skin treatments', 'Facials', 'Consultations'],
-    image: clinicImage,
+    image: 'gateway-clinic-editorial',
     action: 'Explore the clinic',
   },
 ]
@@ -119,10 +118,9 @@ function GatewayContent() {
                   <div className="relative aspect-[3/2] overflow-hidden">
                     <div className="h-full w-full transition-transform duration-700 motion-safe:group-hover:scale-[1.035] motion-safe:group-focus-visible:scale-[1.035] motion-reduce:transition-none">
                       <EntranceImage
-                        src={business.image}
+                        {...responsiveImage(business.image, GATEWAY_SIZES)}
                         alt=""
-                        width="1536"
-                        height="1024"
+                        loading={index === 0 ? 'eager' : 'lazy'}
                         fetchPriority={index === 0 ? 'high' : 'auto'}
                         className="h-full w-full object-cover"
                       />

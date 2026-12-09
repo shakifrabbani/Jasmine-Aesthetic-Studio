@@ -1,3 +1,4 @@
+import { responsiveImage } from '@/utils/responsiveImage'
 import { memo } from 'react'
 import { motion } from 'framer-motion'
 import { Clock, Sparkles } from 'lucide-react'
@@ -30,7 +31,7 @@ export const ServiceCard = memo(function ServiceCard({ service, currency }) {
       <div className="bg-primary-tint relative aspect-4/5 shrink-0">
         <div className="h-full w-full overflow-hidden">
           <img
-            src={image}
+            {...responsiveImage(image)}
             alt={name}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"

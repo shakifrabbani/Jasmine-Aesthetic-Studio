@@ -1,0 +1,1311 @@
+{
+  "studio-classic-eyelash": {
+    "original": "/backend/storage/services/generated-20261208/studio-classic-eyelash.jpg",
+    "variants": [
+      {
+        "file": "studio-classic-eyelash-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 12728
+      },
+      {
+        "file": "studio-classic-eyelash-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 50052
+      }
+    ]
+  },
+  "studio-full-body": {
+    "original": "/backend/storage/services/generated-20261208/studio-full-body.jpg",
+    "variants": [
+      {
+        "file": "studio-full-body-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 17960
+      },
+      {
+        "file": "studio-full-body-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 54554
+      }
+    ]
+  },
+  "studio-full-body-massage": {
+    "original": "/backend/storage/services/generated-20261208/studio-full-body-massage.jpg",
+    "variants": [
+      {
+        "file": "studio-full-body-massage-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 14104
+      },
+      {
+        "file": "studio-full-body-massage-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 36684
+      }
+    ]
+  },
+  "studio-gel-x": {
+    "original": "/backend/storage/services/generated-20261208/studio-gel-x.jpg",
+    "variants": [
+      {
+        "file": "studio-gel-x-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 14368
+      },
+      {
+        "file": "studio-gel-x-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 49856
+      }
+    ]
+  },
+  "studio-keratin": {
+    "original": "/backend/storage/services/generated-20261208/studio-keratin.jpg",
+    "variants": [
+      {
+        "file": "studio-keratin-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 13406
+      },
+      {
+        "file": "studio-keratin-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 39648
+      }
+    ]
+  },
+  "studio-manicure": {
+    "original": "/backend/storage/services/generated-20261208/studio-manicure.jpg",
+    "variants": [
+      {
+        "file": "studio-manicure-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 17802
+      },
+      {
+        "file": "studio-manicure-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 45590
+      }
+    ]
+  },
+  "studio-party-makeup": {
+    "original": "/backend/storage/services/generated-20261208/studio-party-makeup.jpg",
+    "variants": [
+      {
+        "file": "studio-party-makeup-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 18308
+      },
+      {
+        "file": "studio-party-makeup-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 56854
+      }
+    ]
+  },
+  "studio-acrylics": {
+    "original": "/backend/storage/services/generated-20261208/studio-acrylics.jpg",
+    "variants": [
+      {
+        "file": "studio-acrylics-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 15008
+      },
+      {
+        "file": "studio-acrylics-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 69384
+      }
+    ]
+  },
+  "studio-hair-botox": {
+    "original": "/backend/storage/services/generated-20261208/studio-hair-botox.jpg",
+    "variants": [
+      {
+        "file": "studio-hair-botox-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 23044
+      },
+      {
+        "file": "studio-hair-botox-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 64086
+      }
+    ]
+  },
+  "studio-half-arm": {
+    "original": "/backend/storage/services/generated-20261208/studio-half-arm.jpg",
+    "variants": [
+      {
+        "file": "studio-half-arm-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 19144
+      },
+      {
+        "file": "studio-half-arm-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 53194
+      }
+    ]
+  },
+  "studio-head-massage": {
+    "original": "/backend/storage/services/generated-20261208/studio-head-massage.jpg",
+    "variants": [
+      {
+        "file": "studio-head-massage-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 15872
+      },
+      {
+        "file": "studio-head-massage-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 46766
+      }
+    ]
+  },
+  "studio-pedicure": {
+    "original": "/backend/storage/services/generated-20261208/studio-pedicure.jpg",
+    "variants": [
+      {
+        "file": "studio-pedicure-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 16236
+      },
+      {
+        "file": "studio-pedicure-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 44016
+      }
+    ]
+  },
+  "studio-simple-soft-makeup": {
+    "original": "/backend/storage/services/generated-20261208/studio-simple-soft-makeup.jpg",
+    "variants": [
+      {
+        "file": "studio-simple-soft-makeup-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 14118
+      },
+      {
+        "file": "studio-simple-soft-makeup-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 41270
+      }
+    ]
+  },
+  "studio-volume-eyelash": {
+    "original": "/backend/storage/services/generated-20261208/studio-volume-eyelash.jpg",
+    "variants": [
+      {
+        "file": "studio-volume-eyelash-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 12346
+      },
+      {
+        "file": "studio-volume-eyelash-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 43706
+      }
+    ]
+  },
+  "studio-foot-massage": {
+    "original": "/backend/storage/services/generated-20261208/studio-foot-massage.jpg",
+    "variants": [
+      {
+        "file": "studio-foot-massage-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 15074
+      },
+      {
+        "file": "studio-foot-massage-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 35968
+      }
+    ]
+  },
+  "studio-full-arm": {
+    "original": "/backend/storage/services/generated-20261208/studio-full-arm.jpg",
+    "variants": [
+      {
+        "file": "studio-full-arm-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 17024
+      },
+      {
+        "file": "studio-full-arm-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 45112
+      }
+    ]
+  },
+  "studio-mehndi-makeup": {
+    "original": "/backend/storage/services/generated-20261208/studio-mehndi-makeup.jpg",
+    "variants": [
+      {
+        "file": "studio-mehndi-makeup-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 26294
+      },
+      {
+        "file": "studio-mehndi-makeup-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 83726
+      }
+    ]
+  },
+  "studio-polygel-nails": {
+    "original": "/backend/storage/services/generated-20261208/studio-polygel-nails.jpg",
+    "variants": [
+      {
+        "file": "studio-polygel-nails-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 17154
+      },
+      {
+        "file": "studio-polygel-nails-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 45218
+      }
+    ]
+  },
+  "studio-rebonding": {
+    "original": "/backend/storage/services/generated-20261208/studio-rebonding.jpg",
+    "variants": [
+      {
+        "file": "studio-rebonding-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 11826
+      },
+      {
+        "file": "studio-rebonding-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 32450
+      }
+    ]
+  },
+  "studio-barat-makeup": {
+    "original": "/backend/storage/services/generated-20261208/studio-barat-makeup.jpg",
+    "variants": [
+      {
+        "file": "studio-barat-makeup-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 32488
+      },
+      {
+        "file": "studio-barat-makeup-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 103000
+      }
+    ]
+  },
+  "studio-extenso": {
+    "original": "/backend/storage/services/generated-20261208/studio-extenso.jpg",
+    "variants": [
+      {
+        "file": "studio-extenso-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 14306
+      },
+      {
+        "file": "studio-extenso-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 35488
+      }
+    ]
+  },
+  "studio-half-leg": {
+    "original": "/backend/storage/services/generated-20261208/studio-half-leg.jpg",
+    "variants": [
+      {
+        "file": "studio-half-leg-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 16114
+      },
+      {
+        "file": "studio-half-leg-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 42156
+      }
+    ]
+  },
+  "studio-hand-massage": {
+    "original": "/backend/storage/services/generated-20261208/studio-hand-massage.jpg",
+    "variants": [
+      {
+        "file": "studio-hand-massage-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 14048
+      },
+      {
+        "file": "studio-hand-massage-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 34828
+      }
+    ]
+  },
+  "studio-back-massage": {
+    "original": "/backend/storage/services/generated-20261208/studio-back-massage.jpg",
+    "variants": [
+      {
+        "file": "studio-back-massage-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 16810
+      },
+      {
+        "file": "studio-back-massage-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 41120
+      }
+    ]
+  },
+  "studio-full-leg": {
+    "original": "/backend/storage/services/generated-20261208/studio-full-leg.jpg",
+    "variants": [
+      {
+        "file": "studio-full-leg-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 15984
+      },
+      {
+        "file": "studio-full-leg-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 38898
+      }
+    ]
+  },
+  "studio-nanoplastia": {
+    "original": "/backend/storage/services/generated-20261208/studio-nanoplastia.jpg",
+    "variants": [
+      {
+        "file": "studio-nanoplastia-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 16932
+      },
+      {
+        "file": "studio-nanoplastia-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 52652
+      }
+    ]
+  },
+  "studio-walima-makeup": {
+    "original": "/backend/storage/services/generated-20261208/studio-walima-makeup.jpg",
+    "variants": [
+      {
+        "file": "studio-walima-makeup-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 25578
+      },
+      {
+        "file": "studio-walima-makeup-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 81538
+      }
+    ]
+  },
+  "studio-highlights": {
+    "original": "/backend/storage/services/generated-20261208/studio-highlights.jpg",
+    "variants": [
+      {
+        "file": "studio-highlights-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 15968
+      },
+      {
+        "file": "studio-highlights-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 48324
+      }
+    ]
+  },
+  "studio-nikkah-makeup": {
+    "original": "/backend/storage/services/generated-20261208/studio-nikkah-makeup.jpg",
+    "variants": [
+      {
+        "file": "studio-nikkah-makeup-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 25008
+      },
+      {
+        "file": "studio-nikkah-makeup-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 79910
+      }
+    ]
+  },
+  "studio-lowlights": {
+    "original": "/backend/storage/services/generated-20261208/studio-lowlights.jpg",
+    "variants": [
+      {
+        "file": "studio-lowlights-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 16338
+      },
+      {
+        "file": "studio-lowlights-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 50504
+      }
+    ]
+  },
+  "studio-hair-wash-blow": {
+    "original": "/backend/storage/services/generated-20261208/studio-hair-wash-blow.jpg",
+    "variants": [
+      {
+        "file": "studio-hair-wash-blow-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 17430
+      },
+      {
+        "file": "studio-hair-wash-blow-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 45092
+      }
+    ]
+  },
+  "studio-hair-coloring": {
+    "original": "/backend/storage/services/generated-20261208/studio-hair-coloring.jpg",
+    "variants": [
+      {
+        "file": "studio-hair-coloring-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 21078
+      },
+      {
+        "file": "studio-hair-coloring-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 58314
+      }
+    ]
+  },
+  "studio-protein-wash": {
+    "original": "/backend/storage/services/generated-20261208/studio-protein-wash.jpg",
+    "variants": [
+      {
+        "file": "studio-protein-wash-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 17646
+      },
+      {
+        "file": "studio-protein-wash-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 41998
+      }
+    ]
+  },
+  "studio-hair-smoothening": {
+    "original": "/backend/storage/services/generated-20261208/studio-hair-smoothening.jpg",
+    "variants": [
+      {
+        "file": "studio-hair-smoothening-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 15304
+      },
+      {
+        "file": "studio-hair-smoothening-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 43148
+      }
+    ]
+  },
+  "studio-balayage": {
+    "original": "/backend/storage/services/generated-20261208/studio-balayage.jpg",
+    "variants": [
+      {
+        "file": "studio-balayage-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 13500
+      },
+      {
+        "file": "studio-balayage-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 39432
+      }
+    ]
+  },
+  "studio-hair-cut": {
+    "original": "/backend/storage/services/generated-20261208/studio-hair-cut.jpg",
+    "variants": [
+      {
+        "file": "studio-hair-cut-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 16032
+      },
+      {
+        "file": "studio-hair-cut-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 42102
+      }
+    ]
+  },
+  "clinic-carbon-laser-full-face": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-carbon-laser-full-face.jpg",
+    "variants": [
+      {
+        "file": "clinic-carbon-laser-full-face-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 15382
+      },
+      {
+        "file": "clinic-carbon-laser-full-face-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 37376
+      }
+    ]
+  },
+  "clinic-full-face": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-full-face.jpg",
+    "variants": [
+      {
+        "file": "clinic-full-face-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 17046
+      },
+      {
+        "file": "clinic-full-face-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 43990
+      }
+    ]
+  },
+  "clinic-prp-face-exosome-serum-mesotherapy": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-prp-face-exosome-serum-mesotherapy.jpg",
+    "variants": [
+      {
+        "file": "clinic-prp-face-exosome-serum-mesotherapy-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 17670
+      },
+      {
+        "file": "clinic-prp-face-exosome-serum-mesotherapy-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 43818
+      }
+    ]
+  },
+  "clinic-simple-facial": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-simple-facial.jpg",
+    "variants": [
+      {
+        "file": "clinic-simple-facial-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 16590
+      },
+      {
+        "file": "clinic-simple-facial-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 46322
+      }
+    ]
+  },
+  "clinic-skin-glowing-drips": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-skin-glowing-drips.jpg",
+    "variants": [
+      {
+        "file": "clinic-skin-glowing-drips-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 17642
+      },
+      {
+        "file": "clinic-skin-glowing-drips-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 51548
+      }
+    ]
+  },
+  "clinic-cautery-for-warts-skin-tags": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-cautery-for-warts-skin-tags.jpg",
+    "variants": [
+      {
+        "file": "clinic-cautery-for-warts-skin-tags-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 20156
+      },
+      {
+        "file": "clinic-cautery-for-warts-skin-tags-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 55106
+      }
+    ]
+  },
+  "clinic-chin-upper-lip": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-chin-upper-lip.jpg",
+    "variants": [
+      {
+        "file": "clinic-chin-upper-lip-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 17106
+      },
+      {
+        "file": "clinic-chin-upper-lip-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 45870
+      }
+    ]
+  },
+  "clinic-co2-laser": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-co2-laser.jpg",
+    "variants": [
+      {
+        "file": "clinic-co2-laser-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 16194
+      },
+      {
+        "file": "clinic-co2-laser-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 42046
+      }
+    ]
+  },
+  "clinic-under-eyes-pdm": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-under-eyes-pdm.jpg",
+    "variants": [
+      {
+        "file": "clinic-under-eyes-pdm-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 18018
+      },
+      {
+        "file": "clinic-under-eyes-pdm-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 53762
+      }
+    ]
+  },
+  "clinic-zafrani-facial": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-zafrani-facial.jpg",
+    "variants": [
+      {
+        "file": "clinic-zafrani-facial-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 17514
+      },
+      {
+        "file": "clinic-zafrani-facial-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 47986
+      }
+    ]
+  },
+  "clinic-botox-for-facial-wrinkles": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-botox-for-facial-wrinkles.jpg",
+    "variants": [
+      {
+        "file": "clinic-botox-for-facial-wrinkles-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 18730
+      },
+      {
+        "file": "clinic-botox-for-facial-wrinkles-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 49314
+      }
+    ]
+  },
+  "clinic-full-arms": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-full-arms.jpg",
+    "variants": [
+      {
+        "file": "clinic-full-arms-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 18388
+      },
+      {
+        "file": "clinic-full-arms-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 48708
+      }
+    ]
+  },
+  "clinic-prp-hair-exosomes-prp-collagen": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-prp-hair-exosomes-prp-collagen.jpg",
+    "variants": [
+      {
+        "file": "clinic-prp-hair-exosomes-prp-collagen-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 20234
+      },
+      {
+        "file": "clinic-prp-hair-exosomes-prp-collagen-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 57246
+      }
+    ]
+  },
+  "clinic-silky-facial": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-silky-facial.jpg",
+    "variants": [
+      {
+        "file": "clinic-silky-facial-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 16710
+      },
+      {
+        "file": "clinic-silky-facial-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 44348
+      }
+    ]
+  },
+  "clinic-tattoo-removal": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-tattoo-removal.jpg",
+    "variants": [
+      {
+        "file": "clinic-tattoo-removal-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 19586
+      },
+      {
+        "file": "clinic-tattoo-removal-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 48752
+      }
+    ]
+  },
+  "clinic-chemical-peel": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-chemical-peel.jpg",
+    "variants": [
+      {
+        "file": "clinic-chemical-peel-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 17724
+      },
+      {
+        "file": "clinic-chemical-peel-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 47134
+      }
+    ]
+  },
+  "clinic-dermatic-facial": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-dermatic-facial.jpg",
+    "variants": [
+      {
+        "file": "clinic-dermatic-facial-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 16184
+      },
+      {
+        "file": "clinic-dermatic-facial-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 45730
+      }
+    ]
+  },
+  "clinic-exosomes-for-hair-face": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-exosomes-for-hair-face.jpg",
+    "variants": [
+      {
+        "file": "clinic-exosomes-for-hair-face-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 16318
+      },
+      {
+        "file": "clinic-exosomes-for-hair-face-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 39866
+      }
+    ]
+  },
+  "clinic-full-legs": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-full-legs.jpg",
+    "variants": [
+      {
+        "file": "clinic-full-legs-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 13614
+      },
+      {
+        "file": "clinic-full-legs-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 38746
+      }
+    ]
+  },
+  "clinic-full-body": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-full-body.jpg",
+    "variants": [
+      {
+        "file": "clinic-full-body-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 17376
+      },
+      {
+        "file": "clinic-full-body-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 44886
+      }
+    ]
+  },
+  "clinic-kashees-facial": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-kashees-facial.jpg",
+    "variants": [
+      {
+        "file": "clinic-kashees-facial-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 17720
+      },
+      {
+        "file": "clinic-kashees-facial-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 47104
+      }
+    ]
+  },
+  "clinic-gold-facial": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-gold-facial.jpg",
+    "variants": [
+      {
+        "file": "clinic-gold-facial-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 16164
+      },
+      {
+        "file": "clinic-gold-facial-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 41240
+      }
+    ]
+  },
+  "clinic-korean-hydra": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-korean-hydra.jpg",
+    "variants": [
+      {
+        "file": "clinic-korean-hydra-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 15456
+      },
+      {
+        "file": "clinic-korean-hydra-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 39624
+      }
+    ]
+  },
+  "clinic-skin-polish": {
+    "original": "/backend/storage/clinic/treatments/generated-20261208/clinic-skin-polish.jpg",
+    "variants": [
+      {
+        "file": "clinic-skin-polish-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 17536
+      },
+      {
+        "file": "clinic-skin-polish-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 47758
+      }
+    ]
+  },
+  "jasmine-clinic-hero": {
+    "original": "/hero/jasmine-clinic-hero.webp",
+    "variants": [
+      {
+        "file": "jasmine-clinic-hero-320.webp",
+        "width": 320,
+        "height": 480,
+        "bytes": 19508
+      },
+      {
+        "file": "jasmine-clinic-hero-640.webp",
+        "width": 640,
+        "height": 960,
+        "bytes": 50320
+      }
+    ]
+  },
+  "jasmine-clinic-laser": {
+    "original": "/hero/jasmine-clinic-laser.webp",
+    "variants": [
+      {
+        "file": "jasmine-clinic-laser-320.webp",
+        "width": 320,
+        "height": 480,
+        "bytes": 13028
+      },
+      {
+        "file": "jasmine-clinic-laser-640.webp",
+        "width": 640,
+        "height": 960,
+        "bytes": 31698
+      }
+    ]
+  },
+  "jasmine-hero-1": {
+    "original": "/hero/jasmine-hero-1.webp",
+    "variants": [
+      {
+        "file": "jasmine-hero-1-320.webp",
+        "width": 320,
+        "height": 444,
+        "bytes": 12992
+      },
+      {
+        "file": "jasmine-hero-1-553.webp",
+        "width": 553,
+        "height": 768,
+        "bytes": 25220
+      }
+    ]
+  },
+  "jasmine-hero-2": {
+    "original": "/hero/jasmine-hero-2.webp",
+    "variants": [
+      {
+        "file": "jasmine-hero-2-320.webp",
+        "width": 320,
+        "height": 445,
+        "bytes": 10866
+      },
+      {
+        "file": "jasmine-hero-2-532.webp",
+        "width": 532,
+        "height": 739,
+        "bytes": 20346
+      }
+    ]
+  },
+  "jasmine-hero-3": {
+    "original": "/hero/jasmine-hero-3.webp",
+    "variants": [
+      {
+        "file": "jasmine-hero-3-320.webp",
+        "width": 320,
+        "height": 444,
+        "bytes": 14494
+      },
+      {
+        "file": "jasmine-hero-3-523.webp",
+        "width": 523,
+        "height": 726,
+        "bytes": 27504
+      }
+    ]
+  },
+  "gateway-clinic-editorial": {
+    "original": null,
+    "variants": [
+      {
+        "file": "gateway-clinic-editorial-480.webp",
+        "width": 480,
+        "height": 320,
+        "bytes": 14500
+      },
+      {
+        "file": "gateway-clinic-editorial-960.webp",
+        "width": 960,
+        "height": 640,
+        "bytes": 42492
+      }
+    ]
+  },
+  "gateway-studio-editorial": {
+    "original": null,
+    "variants": [
+      {
+        "file": "gateway-studio-editorial-480.webp",
+        "width": 480,
+        "height": 320,
+        "bytes": 20332
+      },
+      {
+        "file": "gateway-studio-editorial-960.webp",
+        "width": 960,
+        "height": 640,
+        "bytes": 60102
+      }
+    ]
+  },
+  "cms-041206ed-e699-4174-8d6e-aa8c2b78e2b2": {
+    "original": "/backend/storage/clinic/staff/595b4caa-c4a5-438a-8921-0d4e8a0446fd.webp",
+    "variants": [
+      {
+        "file": "cms-041206ed-e699-4174-8d6e-aa8c2b78e2b2-480.webp",
+        "width": 480,
+        "height": 600,
+        "bytes": 21072
+      },
+      {
+        "file": "cms-041206ed-e699-4174-8d6e-aa8c2b78e2b2-800.webp",
+        "width": 800,
+        "height": 1000,
+        "bytes": 47784
+      }
+    ]
+  },
+  "cms-ef34dadf-2059-4dac-b204-883217784814": {
+    "original": "/backend/storage/clinic/gallery/e8214f9a-2010-4b92-85f4-a058cb9387c7.webp",
+    "variants": [
+      {
+        "file": "cms-ef34dadf-2059-4dac-b204-883217784814-480.webp",
+        "width": 480,
+        "height": 320,
+        "bytes": 14554
+      },
+      {
+        "file": "cms-ef34dadf-2059-4dac-b204-883217784814-960.webp",
+        "width": 960,
+        "height": 640,
+        "bytes": 33432
+      }
+    ]
+  },
+  "cms-c79f6256-2daa-4a9b-91be-061eeb3be43d": {
+    "original": "/backend/storage/clinic/certificates/0ccf6076-b536-46d4-bdba-d92e1632e4c7.webp",
+    "variants": [
+      {
+        "file": "cms-c79f6256-2daa-4a9b-91be-061eeb3be43d-480.webp",
+        "width": 480,
+        "height": 669,
+        "bytes": 81474
+      },
+      {
+        "file": "cms-c79f6256-2daa-4a9b-91be-061eeb3be43d-960.webp",
+        "width": 960,
+        "height": 1338,
+        "bytes": 267326
+      }
+    ]
+  },
+  "cms-94bbdf30-d3bb-4d96-9483-f1faa0ffbe90": {
+    "original": "/backend/storage/clinic/certificates/d5fdfa84-c4b8-4ed9-94b4-98f65176656b.webp",
+    "variants": [
+      {
+        "file": "cms-94bbdf30-d3bb-4d96-9483-f1faa0ffbe90-480.webp",
+        "width": 480,
+        "height": 674,
+        "bytes": 30910
+      },
+      {
+        "file": "cms-94bbdf30-d3bb-4d96-9483-f1faa0ffbe90-960.webp",
+        "width": 960,
+        "height": 1348,
+        "bytes": 76588
+      }
+    ]
+  },
+  "cms-a3883462-1a36-4549-bef8-8175d91d4d69": {
+    "original": "/backend/storage/clinic/certificates/b376a0ed-3137-4b53-8d90-f8a8082f314e.webp",
+    "variants": [
+      {
+        "file": "cms-a3883462-1a36-4549-bef8-8175d91d4d69-480.webp",
+        "width": 480,
+        "height": 679,
+        "bytes": 36406
+      },
+      {
+        "file": "cms-a3883462-1a36-4549-bef8-8175d91d4d69-960.webp",
+        "width": 960,
+        "height": 1358,
+        "bytes": 79688
+      }
+    ]
+  },
+  "cms-29060315-8eb1-48c0-b747-3300ae82e6ea": {
+    "original": "/backend/storage/clinic/certificates/e22362ae-58ad-4649-bdc8-a8bdb4672e9d.webp",
+    "variants": [
+      {
+        "file": "cms-29060315-8eb1-48c0-b747-3300ae82e6ea-480.webp",
+        "width": 480,
+        "height": 340,
+        "bytes": 16382
+      },
+      {
+        "file": "cms-29060315-8eb1-48c0-b747-3300ae82e6ea-960.webp",
+        "width": 960,
+        "height": 679,
+        "bytes": 39534
+      }
+    ]
+  },
+  "cms-b7b6aa36-afe5-4cc1-8dd1-444994727f3f": {
+    "original": "/backend/storage/clinic/certificates/a8e68ab7-c50c-408f-b5b5-eea409f494b8.webp",
+    "variants": [
+      {
+        "file": "cms-b7b6aa36-afe5-4cc1-8dd1-444994727f3f-480.webp",
+        "width": 480,
+        "height": 320,
+        "bytes": 18976
+      },
+      {
+        "file": "cms-b7b6aa36-afe5-4cc1-8dd1-444994727f3f-960.webp",
+        "width": 960,
+        "height": 640,
+        "bytes": 39964
+      }
+    ]
+  },
+  "cms-5738814b-d743-486a-a08d-1b3849d342bc": {
+    "original": "/backend/storage/clinic/certificates/53fc4f14-67b7-4fb5-9271-f41f0319a5e3.webp",
+    "variants": [
+      {
+        "file": "cms-5738814b-d743-486a-a08d-1b3849d342bc-480.webp",
+        "width": 480,
+        "height": 320,
+        "bytes": 14554
+      },
+      {
+        "file": "cms-5738814b-d743-486a-a08d-1b3849d342bc-960.webp",
+        "width": 960,
+        "height": 640,
+        "bytes": 33432
+      }
+    ]
+  },
+  "cms-5bd842d2-a0d9-4c5b-afdd-d2421fd5f613": {
+    "original": "/backend/storage/clinic/certificates/f88272a2-18c0-4425-9998-6d4995443178.webp",
+    "variants": [
+      {
+        "file": "cms-5bd842d2-a0d9-4c5b-afdd-d2421fd5f613-480.webp",
+        "width": 480,
+        "height": 320,
+        "bytes": 10412
+      },
+      {
+        "file": "cms-5bd842d2-a0d9-4c5b-afdd-d2421fd5f613-960.webp",
+        "width": 960,
+        "height": 640,
+        "bytes": 23822
+      }
+    ]
+  },
+  "cms-75fda366-e485-4ae5-a507-12215c1f63c9": {
+    "original": "/backend/storage/clinic/certificates/45ee6c72-e144-445a-8d02-7eb605a37742.webp",
+    "variants": [
+      {
+        "file": "cms-75fda366-e485-4ae5-a507-12215c1f63c9-480.webp",
+        "width": 480,
+        "height": 320,
+        "bytes": 11272
+      },
+      {
+        "file": "cms-75fda366-e485-4ae5-a507-12215c1f63c9-960.webp",
+        "width": 960,
+        "height": 640,
+        "bytes": 28414
+      }
+    ]
+  }
+}

@@ -1,3 +1,4 @@
+import { responsiveImage } from '@/utils/responsiveImage'
 import { memo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SearchX } from 'lucide-react'
@@ -21,7 +22,7 @@ const ServiceTile = memo(function ServiceTile({ service, categoryLabel, showPric
     <Link to={`${ROUTES.BOOK}?service=${service.uuid}`} className="group block focus-visible:outline-primary focus-visible:outline-2 focus-visible:outline-offset-4">
       <div className="bg-primary-tint shadow-soft group-hover:shadow-soft-lg aspect-square overflow-hidden rounded-lg transition-shadow duration-300">
         <img
-          src={src}
+          {...responsiveImage(src)}
           alt={service.name}
           loading="lazy"
           width={400}

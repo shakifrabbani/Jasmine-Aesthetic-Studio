@@ -8,12 +8,12 @@ export function HomeReveal({ as = 'div', index = 0, hoverLift = false, children,
   const Tag = motion[as]
   return (
     <Tag
-      initial={reduced ? false : { opacity: 0, y: 22 }}
+      initial={reduced ? false : { y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.12 }}
       transition={{
-        duration: reduced ? 0 : 0.7,
-        delay: reduced ? 0 : (index % 4) * 0.09,
+        duration: reduced ? 0 : 0.4,
+        delay: reduced ? 0 : (index % 4) * 0.04,
         ease: EASE,
       }}
       whileHover={!reduced && hoverLift ? { y: -5, transition: { duration: 0.25 } } : undefined}

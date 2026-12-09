@@ -1,3 +1,4 @@
+import { responsiveImage } from '@/utils/responsiveImage'
 import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Award, ChevronLeft, ChevronRight, X } from 'lucide-react'
@@ -30,7 +31,7 @@ export function CertificateGallery({ certificates }) {
             >
               <span className="ring-clinic-gold/70 flex aspect-[4/3] items-center justify-center overflow-hidden rounded-sm bg-[#faf6ee] p-3 ring-1 ring-inset">
                 {c.image_url ? (
-                  <img src={c.image_url} alt={c.title} loading="lazy" className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]" />
+                  <img {...responsiveImage(c.image_url)} alt={c.title} loading="lazy" className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]" />
                 ) : (
                   <Award className="text-clinic-gold" size={42} />
                 )}

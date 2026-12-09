@@ -1,3 +1,4 @@
+import { responsiveImage } from '@/utils/responsiveImage'
 import { motion } from 'framer-motion'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, CalendarCheck, CalendarDays, ClipboardCheck, Clock, Mail, MapPin, MessageCircle, Phone, Sparkles, Stethoscope } from 'lucide-react'
@@ -54,7 +55,8 @@ function PageBanner({ eyebrow, title, children }) {
           className="ring-clinic-gold mr-6 hidden h-48 w-44 shrink-0 overflow-hidden rounded-t-full ring-1 md:block lg:mr-16 lg:h-56 lg:w-52"
         >
           <motion.img
-            src="/hero/jasmine-clinic-hero.webp"
+            {...responsiveImage('/hero/jasmine-clinic-hero.webp', '208px')}
+            loading="lazy"
             alt=""
             initial={{ scale: 1.15 }}
             animate={{ scale: 1 }}
@@ -74,7 +76,7 @@ function ArchPicture({ src, alt, className, children }) {
   return (
     <div className={cn('from-clinic-media-from to-clinic-media-to flex items-center justify-center overflow-hidden rounded-t-full bg-linear-to-br', className)}>
       {src ? (
-        <img src={src} alt={alt} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
+        <img {...responsiveImage(src)} alt={alt} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
       ) : (
         (children ?? <ClinicLogo layout="symbol" onDark={theme === 'dark'} className="h-auto w-20 transition-transform duration-500 group-hover:scale-110" />)
       )}

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { responsiveImage } from '@/utils/responsiveImage'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, useInView } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react'
 import { cn } from '@/utils/cn'
 import { Reveal } from './Reveal'
@@ -49,10 +50,16 @@ export function MediaGallery({ items }) {
 
 function Thumbnail({ item }) {
   const cls = 'h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]'
-  if (item.kind !== 'video') return <img src={item.media_url} alt={item.title ?? ''} loading="lazy" className={cls} />
-  if (item.poster_url) return <img src={item.poster_url} alt={item.title ?? ''} loading="lazy" className={cls} />
+  if (item.kind !== 'video') return <img {...responsiveImage(item.media_url)} alt={item.title ?? ''} loading="lazy" className={cls} />
+  if (item.poster_url) return <img {...responsiveImage(item.poster_url)} alt={item.title ?? ''} loading="lazy" className={cls} />
   // No still (the browser that uploaded it could not read the video): its own frame, half a second in.
-  return <video src={`${item.media_url}#t=0.5`} muted playsInline preload="metadata" className={cls} />
+  return <VideoThumbnail src={item.media_url} className={cls} />
+}
+
+function VideoThumbnail({ src, className }) {
+  const ref = useRef(null)
+  const nearby = useInView(ref, { once: true, margin: '400px' })
+  return <video ref={ref} src={nearby ? `${src}#t=0.5` : undefined} muted playsInline preload={nearby ? 'metadata' : 'none'} className={className} />
 }
 
 function Lightbox({ item, count, position, onClose, onStep }) {
@@ -101,7 +108,7 @@ function Lightbox({ item, count, position, onClose, onStep }) {
           // eslint-disable-next-line jsx-a11y/media-has-caption
           <video src={item.media_url} poster={item.poster_url ?? undefined} controls autoPlay playsInline className={cn(media, 'bg-black')} />
         ) : (
-          <img src={item.media_url} alt={item.title ?? ''} className={cn(media, 'object-contain')} />
+          <img src={item.media_url} alt={item.title ?? ''} decoding="async" className={cn(media, 'object-contain')} />
         )}
         {(item.title || count > 1) && (
           <figcaption className="mt-4 text-center text-white">

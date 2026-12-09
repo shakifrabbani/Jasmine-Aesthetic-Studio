@@ -1,3 +1,4 @@
+import { responsiveImage, HERO_SIZES } from '@/utils/responsiveImage'
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -66,7 +67,16 @@ export function HeroCarousel({
   const nextIndex = (activeIndex + 1) % slides.length
   const nextArt = artFor(slides[nextIndex], nextIndex, defaultArt, brokenArt)
   useEffect(() => {
-    if (nextArt !== art) new Image().src = nextArt
+    if (nextArt === art) return
+    // Give the visible hero priority; the next slide starts at low priority afterwards.
+    const timer = window.setTimeout(() => {
+      const props = responsiveImage(nextArt, HERO_SIZES)
+      const image = new Image()
+      image.fetchPriority = 'low'
+      if (props.srcSet) { image.sizes = props.sizes; image.srcset = props.srcSet }
+      image.src = props.src
+    }, 2500)
+    return () => window.clearTimeout(timer)
   }, [art, nextArt])
 
   return (
@@ -177,7 +187,7 @@ export function HeroCarousel({
             <AnimatePresence initial={false}>
               <motion.img
                 key={art}
-                src={art}
+                {...responsiveImage(art, HERO_SIZES)}
                 alt=""
                 width="540"
                 height="750"

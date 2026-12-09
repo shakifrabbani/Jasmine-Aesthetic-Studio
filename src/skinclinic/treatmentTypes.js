@@ -1,7 +1,9 @@
-import facial from '@/assets/service-imagery/clinic-korean-hydra.jpg'
-import laser from '@/assets/service-imagery/clinic-full-face.jpg'
-import prp from '@/assets/service-imagery/clinic-prp-face-exosome-serum-mesotherapy.jpg'
-import skin from '@/assets/service-imagery/clinic-chemical-peel.jpg'
+import { responsiveImage } from '@/utils/responsiveImage'
+
+const facial = responsiveImage('clinic-korean-hydra').src
+const laser = responsiveImage('clinic-full-face').src
+const prp = responsiveImage('clinic-prp-face-exosome-serum-mesotherapy').src
+const skin = responsiveImage('clinic-chemical-peel').src
 
 /**
  * The clinic's four kinds of treatment, each with its own picture. A treatment
